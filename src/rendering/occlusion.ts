@@ -10,27 +10,34 @@ export function createOcclusion(meshes: Mesh[], towardCamera: Vector3) {
   // Apenas a face mais próxima contribui, inclusive em prédios com muitas peças.
   faded.needDepthPrePass = true
   const ray = new Ray(Vector3.Zero(), towardCamera, 34)
+  // Testa da cabeça às pernas para distinguir ocultação total de uma silhueta reconhecível.
   const samples = [
-    [0, 1.52],
+    [0, 1.74],
+    [-0.09, 1.52],
+    [0.09, 1.52],
     [0, 1],
     [-0.17, 1.15],
     [0.17, 1.15],
     [0, 0.55],
     [0, 0.24],
   ]
-  function hides(mesh: Mesh, position: Vector3) {
-    // Só as portas articuladas precisam transformar o raio para o espaço local.
+  const coverage = new Uint8Array(meshes.length)
+  const fullCoverage = (1 << samples.length) - 1
+  function blockedSamples(mesh: Mesh, position: Vector3) {
+    const frozen = mesh.isWorldMatrixFrozen
+    const bounds = mesh.getBoundingInfo().boundingBox
     ray.origin.set(position.x, position.y + 0.9, position.z)
-    if (mesh.isWorldMatrixFrozen && !ray.intersectsBox(mesh.getBoundingInfo().boundingBox, 1))
-      return false
-    for (const [side, height] of samples) {
+    if (frozen && !ray.intersectsBox(bounds, 0.9)) return 0
+    let blocked = 0
+    for (let index = 0; index < samples.length; index++) {
+      const [side, height] = samples[index]
       ray.origin.set(position.x + side, position.y + height, position.z + side)
-      if (
-        (mesh.isWorldMatrixFrozen ? mesh.intersects(ray, true) : ray.intersectsMesh(mesh, true)).hit
-      )
-        return true
+      // Só as portas articuladas precisam transformar o raio para o espaço local.
+      if (frozen && !ray.intersectsBox(bounds)) continue
+      if ((frozen ? mesh.intersects(ray, true) : ray.intersectsMesh(mesh, true)).hit)
+        blocked |= 1 << index
     }
-    return false
+    return blocked
   }
   function update(
     position: Vector3,
@@ -41,13 +48,23 @@ export function createOcclusion(meshes: Mesh[], towardCamera: Vector3) {
     ladder?: string,
   ) {
     const blend = 1 - Math.exp(-13 * seconds)
-    for (const mesh of meshes) {
+    let blocked = 0
+    if (enabled) {
+      for (let index = 0; index < meshes.length; index++) {
+        const mesh = meshes[index]
+        coverage[index] =
+          mesh.name === support || mesh.name === ladder ? 0 : blockedSamples(mesh, position)
+        blocked |= coverage[index]
+      }
+    }
+    for (let index = 0; index < meshes.length; index++) {
+      const mesh = meshes[index]
       if (mesh.name === support || mesh.name === ladder) {
         mesh.visibility = 1
         mesh.material = solid
         continue
       }
-      const target = enabled && hides(mesh, position) ? 1 - transparency : 1
+      const target = blocked === fullCoverage && coverage[index] ? 1 - transparency : 1
       if (mesh.visibility === target) continue
       const next = mesh.visibility + (target - mesh.visibility) * blend
       mesh.visibility = Math.abs(next - target) < 0.002 ? target : next

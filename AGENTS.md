@@ -23,7 +23,7 @@ Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use 
 - `src/ui/clock.ts`: relógio e painel F2. `src/ui/frameStats.ts` usa os mesmos intervalos visíveis de partida para o FPS recente e as médias por período.
 - `src/world/wind.ts`: direção em graus e vetor de intensidade no plano XZ, independente da renderização. Use essa fonte em integrações futuras.
 - `src/rendering/ambientMotion.ts`: atualiza posições de vegetação, bandeira, água e reflexos e recalcula as normais facetadas do lago. Reutilize os buffers e mantenha a atualização em torno de 30 Hz, independente da aceleração do relógio.
-- `src/rendering/occlusion.ts`: testa raios paralelos do personagem em direção à câmera e suaviza a visibilidade de cada malha obstrutora. Preserve os colisores e o material opaco compartilhado.
+- `src/rendering/occlusion.ts`: testa raios paralelos da cabeça às pernas em direção à câmera. Só suaviza a opacidade das malhas obstrutoras quando todos os pontos da silhueta ficam encobertos. Preserve os colisores e o material opaco compartilhado.
 - `src/rendering/colliders.ts`: linhas de depuração ativadas em F2. Reutilize os obstáculos, apoios e raio do jogador da simulação.
 - `src/world/surfaces.ts`: classificação das pedras e altura de apoio do personagem. Só sólidos entram em `obstacles`; os transponíveis entram em `steps`. Elementos decorativos ficam fora de ambas as listas.
 - `src/world/traversal.ts`: apoio por nível, limites da varanda e do teto, alinhamento, escadas e transposição da caixa revistada. Reutilize os pontos e superfícies na geometria, nas ações e no F2.

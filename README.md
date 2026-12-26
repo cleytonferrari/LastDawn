@@ -40,7 +40,7 @@ desbloqueio exclusivo por controle e a visualização de fontes ainda não estã
 `src/audio/model.ts` contém as consultas sem dependência do navegador; `src/audio/manager.ts`
 recebe IDs de efeitos e administra o mixer e as fontes. A troca por arquivos é trabalho futuro.
 
-Ao passar atrás de uma árvore, construção, veículo ou outro obstáculo, o personagem continua visível. Vários objetos podem ficar translúcidos ao mesmo tempo. Eles recuperam a opacidade ao sair da linha de visão e continuam bloqueando o caminho.
+Árvores, construções e veículos permanecem opacos quando escondem só parte do personagem, como quando a cabeça e os ombros ainda aparecem. A transparência só entra em ação quando a silhueta fica encoberta. Vários objetos podem ficar translúcidos se bloquearem a visão juntos. Eles recuperam a opacidade quando o personagem volta a aparecer e continuam bloqueando o caminho.
 
 O vento move as copas, as gramíneas, a vegetação aquática e a bandeira. O lago tem reflexos em movimento e pequenas ondas que aumentam com o vento. A luz do sol e da lua incide sobre as faces da água. Pausar o jogo congela os efeitos. Suspender apenas o relógio pelo F2 permite observar o movimento com a iluminação fixa.
 

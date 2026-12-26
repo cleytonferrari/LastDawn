@@ -49,28 +49,49 @@ test('raios ortográficos detectam dois obstáculos e preservam vizinhos e mater
   assert.ok(meshes.every((m) => m.visibility === 1 && m.material === original))
 })
 
-test('a caminhonete recupera a opacidade ao desligar o efeito e conserva os colisores', () => {
+test('a caminhonete continua opaca quando cobre apenas parte do personagem', () => {
   const copy = obstacles.map((obstacle) => ({ ...obstacle }))
   const meshes = batches.filter((b) => b.occluder).map((b) => b.mesh)
   const fade = createOcclusion(meshes, view)
   const player = new Vector3(-2.1, 0.0765, -2.2)
   fade(player, 1, true, 0.75)
-  assert.equal(scene.getMeshByName('truck').visibility, 0.25)
-  fade(player, 1, false, 0.75)
-  assert.ok(meshes.every((m) => m.visibility === 1))
+  assert.equal(scene.getMeshByName('truck').visibility, 1)
   assert.deepEqual(obstacles, copy)
 })
 
 test('a cabine oculta o jogador sem apagar seu piso, a escada ou os pilares', () => {
   const meshes = batches.filter((b) => b.occluder).map((b) => b.mesh)
   const fade = createOcclusion(meshes, view)
-  const position = new Vector3(-2.8, 3.255, 3.25)
+  const position = new Vector3(-3.8, 3.255, 1.18)
   fade(position, 1, true, 0.75, 'tower-deck')
   assert.equal(scene.getMeshByName('tower-cabin').visibility, 0.25)
   for (const name of ['tower-deck', 'tower-ladder', 'tower-pillars-1']) {
     assert.equal(scene.getMeshByName(name).visibility, 1)
   }
   fade(position, 1, false, 0.75)
+  assert.ok(meshes.every((m) => m.visibility === 1))
+})
+
+test('objetos só ficam transparentes quando a cobertura combinada esconde a silhueta', () => {
+  const shapes = createShapes(scene)
+  shapes.group('low-wall')
+  shapes.box('#ffeecc', 0, 0.52, -2, 2, 1.04, 0.3)
+  shapes.group('upper-wall')
+  shapes.box('#ffeecc', 0.68, 1.5, -2, 0.8, 0.95, 0.3)
+  const [low, upper] = shapes.bake(shadows).map(({ mesh }) => mesh)
+  const fade = createOcclusion([low, upper], new Vector3(0, 0, -1))
+  const player = new Vector3(0, 0, 0)
+  fade(player, 1, true, 0.75)
+  assert.equal(low.visibility, 1)
+  assert.equal(upper.visibility, 1)
+  player.x = 0.65
+  fade(player, 1, true, 0.75)
+  assert.equal(low.visibility, 0.25)
+  assert.equal(upper.visibility, 0.25)
+  player.x = 0
+  fade(player, 1, true, 0.75)
+  assert.equal(low.visibility, 1)
+  assert.equal(upper.visibility, 1)
 })
 
 test('vento move copas, vegetação e bandeira, mantendo bases e troncos imóveis', () => {
