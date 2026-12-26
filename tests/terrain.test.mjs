@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test, { after } from 'node:test'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
 import { Scene } from '@babylonjs/core/scene.js'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { createColliderView } from '../src/rendering/colliders.ts'
 import { buildWorld } from '../src/world/world.ts'
 import { cells, groundHeight } from '../src/world/terrain.ts'
 import {
@@ -16,13 +18,41 @@ import {
   side,
   waterY,
 } from '../src/world/layout.ts'
-import { move, walkSpeed } from '../src/world/movement.ts'
+import { move, walkSpeed, playerRadius } from '../src/world/movement.ts'
+import { walkHeight } from '../src/world/surfaces.ts'
 
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
 const engine = new NullEngine()
 const scene = new Scene(engine)
-const obstacles = buildWorld(scene, { addShadowCaster() {} })
+const { obstacles, steps } = buildWorld(scene, { addShadowCaster() {} })
 after(() => engine.dispose())
+
+test('a classificação no mapa distingue tronco, pedra decorativa, apoio e rocha sólida', () => {
+  const at = (x, z) => obstacles.find((o) => o.x === x && o.z === z)
+  assert.equal(at(-5.46, -0.29).radius, (3.4 * 0.093) / 2)
+  assert.equal(at(-6.93, 6.23), undefined)
+  assert.equal(walkHeight(-6.93, 6.23, steps), groundHeight(-6.93, 6.23))
+  assert.equal(at(6.64, 3.81), undefined)
+  assert.ok(walkHeight(6.64, 3.81, steps) > groundHeight(6.64, 3.81))
+  assert.equal(at(-6.42, 6.8).radius, 0.91 / 2)
+})
+
+test('a visualização acompanha os pés e reutiliza as linhas ao ligar e desligar', () => {
+  const view = createColliderView(scene, obstacles, steps)
+  const count = scene.meshes.length
+  const player = scene.getMeshByName('player-radius')
+  const position = new Vector3(2, 0.1, 3)
+  view(true, position)
+  assert.ok(player.position.equals(position))
+  assert.ok(Math.abs(player.getVerticesData('position')[0] - playerRadius) < 1e-6)
+  view(false, position)
+  for (const name of ['solids', 'steps', 'player-radius'])
+    assert.equal(scene.getMeshByName(name).isVisible, false)
+  position.x++
+  view(true, position)
+  assert.ok(player.position.equals(position))
+  assert.equal(scene.meshes.length, count)
+})
 
 test('a área quase triplica e o posto e a pista conservam a altura original', () => {
   assert.ok(Math.abs(side ** 2 / 13 ** 2 - 3) < 0.01)

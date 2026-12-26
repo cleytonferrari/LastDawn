@@ -32,5 +32,5 @@ export function createCamera(scene: Scene) {
     target.set(0, 1, 0)
     target.addToRef(offset, camera.position)
   }
-  return { follow, project, reset }
+  return { follow, project, reset, towardCamera: offset.normalizeToNew() }
 }

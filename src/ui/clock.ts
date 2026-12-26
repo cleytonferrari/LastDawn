@@ -1,4 +1,6 @@
 import type { WorldTime } from '../world/time'
+import type { Wind } from '../world/wind'
+import { FrameStats } from './frameStats'
 
 const periods = {
   dawn: { name: 'Amanhecer', icon: '🌅', hour: 7 },
@@ -7,27 +9,39 @@ const periods = {
   night: { name: 'Noite', icon: '🌙', hour: 0 },
 }
 
-export function bindClock(time: WorldTime, playing: () => boolean) {
+export function bindClock(time: WorldTime, wind: Wind, playing: () => boolean) {
   const display = document.querySelector<HTMLElement>('#clock')!
   const panel = document.querySelector<HTMLFormElement>('#time-panel')!
   const field = panel.querySelector('input')!
   const speed = panel.querySelector('select')!
-  const samples = new Map<WorldTime['period'], { frames: number; ms: number }>()
-  const stats = panel.querySelector<HTMLElement>('#time-fps')!
-  function sample(ms: number) {
-    const period = time.period
-    let entry = samples.get(period)
-    if (!entry) {
-      entry = { frames: 0, ms: 0 }
-      samples.set(period, entry)
+  const frames = new FrameStats()
+  const effects = { water: true, fading: true, transparency: 0.75, colliders: false }
+  const get = (id: string) => panel.querySelector<HTMLInputElement>(`#${id}`)!
+  function readEffects() {
+    wind.enabled = get('wind').checked
+    wind.intensity = get('strength').valueAsNumber / 100
+    wind.direction = get('angle').valueAsNumber
+    effects.water = get('waves').checked
+    effects.fading = get('fading').checked
+    effects.colliders = get('colliders').checked
+    effects.transparency = get('fade').valueAsNumber / 100
+    for (const id of ['strength', 'angle', 'fade']) {
+      panel.querySelector(`#${id}-value`)!.textContent =
+        get(id).value + (id === 'angle' ? '°' : '%')
     }
-    entry.frames++
-    entry.ms += ms
+  }
+  panel.addEventListener('input', (event) => {
+    if (event.target instanceof HTMLInputElement && event.target !== field) readEffects()
+  })
+  const stats = panel.querySelector<HTMLElement>('#time-fps')!
+  panel.querySelector<HTMLButtonElement>('#clear-fps')!.onclick = () => {
+    frames.reset()
+    showStats()
   }
   function showStats() {
     if (panel.hidden) return
     stats.textContent = Array.from(
-      samples,
+      frames.samples,
       ([period, { frames, ms }]) => `${periods[period].name}: ${Math.round((1000 * frames) / ms)}`,
     ).join(' · ')
   }
@@ -55,7 +69,7 @@ export function bindClock(time: WorldTime, playing: () => boolean) {
   })
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'F2' || event.key === 'Escape') return
-    if (event.target === field || event.target === speed) event.stopPropagation()
+    if (event.target instanceof HTMLInputElement || event.target === speed) event.stopPropagation()
   })
   panel.onsubmit = (event) => {
     event.preventDefault()
@@ -79,9 +93,10 @@ export function bindClock(time: WorldTime, playing: () => boolean) {
   }
   function reset() {
     panel.hidden = true
-    samples.clear()
-    speed.value = '1'
+    frames.reset()
+    panel.reset()
+    readEffects()
     update()
   }
-  return { update, reset, sample, showStats }
+  return { update, reset, frames, showStats, effects }
 }

@@ -7,12 +7,27 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 
+type Part = { mesh: Mesh; color: Color3; anchor?: number }
+export type Batch = { mesh: Mesh; anchors: Float32Array | null; occluder: boolean }
+
 export function createShapes(scene: Scene) {
-  const groups = new Map<string, Mesh[]>()
+  const groups: { name: string; parts: Part[]; occluder: boolean }[] = []
+  let parts: Part[]
+  let anchor: number | undefined
+  // Cada grupo obstrutor pode perder opacidade independentemente dos demais.
+  function group(name = 'static', occluder = true) {
+    anchor = undefined
+    parts = []
+    groups.push({ name, parts, occluder: occluder && name !== 'static' })
+  }
+  function bend(base?: number) {
+    // Marca as próximas peças até a troca de grupo. Sem base, ficam imóveis.
+    anchor = base
+  }
+  group()
   function add(mesh: Mesh, color: string, x: number, y: number, z: number) {
     mesh.position.set(x, y, z)
-    if (!groups.has(color)) groups.set(color, [])
-    groups.get(color)!.push(mesh)
+    parts.push({ mesh, color: Color3.FromHexString(color), anchor })
     return mesh
   }
   function box(
@@ -44,21 +59,45 @@ export function createShapes(scene: Scene) {
     mesh.convertToFlatShadedMesh()
     return add(mesh, color, x, y, z)
   }
-  // Agrupa por cor apenas peças que se movem juntas.
+  // Uma chamada de desenho por objeto ou articulação, com cores por vértice.
+  const mat = new StandardMaterial('facets', scene)
+  mat.specularColor = Color3.Black()
   function bake(shadows: ShadowGenerator, parent?: TransformNode) {
-    for (const [color, parts] of groups) {
-      const mesh = Mesh.MergeMeshes(parts, true, true)!
+    const batches: Batch[] = []
+    for (const { name, parts, occluder } of groups) {
+      if (!parts.length) continue
+      const count = parts.reduce((n, p) => n + p.mesh.getTotalVertices(), 0)
+      const colors = new Float32Array(count * 4)
+      const anchors = parts.some((p) => p.anchor !== undefined)
+        ? new Float32Array(count).fill(NaN)
+        : null
+      let index = 0
+      for (const part of parts) {
+        const end = index + part.mesh.getTotalVertices()
+        if (part.anchor !== undefined) anchors!.fill(part.anchor, index, end)
+        for (; index < end; index++) {
+          part.color.toArray(colors, index * 4)
+          colors[index * 4 + 3] = 1
+        }
+      }
+      const mesh = Mesh.MergeMeshes(
+        parts.map((p) => p.mesh),
+        true,
+        true,
+      )!
+      mesh.name = parent?.name ?? name
+      mesh.setVerticesData('color', colors)
       if (parent) mesh.parent = parent
       else mesh.freezeWorldMatrix()
-      const mat = new StandardMaterial(color, scene)
-      mat.diffuseColor = Color3.FromHexString(color)
-      mat.specularColor = Color3.Black()
       mesh.material = mat
       mesh.receiveShadows = true
       shadows.addShadowCaster(mesh)
+      batches.push({ mesh, anchors, occluder })
     }
-    groups.clear()
+    groups.length = 0
+    group()
+    return batches
   }
-  return { box, cylinder, bake }
+  return { box, cylinder, bake, group, bend }
 }
 export type Shapes = ReturnType<typeof createShapes>

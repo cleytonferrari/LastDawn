@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import test, { after } from 'node:test'
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
+import { Scene } from '@babylonjs/core/scene.js'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { buildWorld } from '../src/world/world.ts'
+import { Wind } from '../src/world/wind.ts'
+import { createAmbientMotion } from '../src/rendering/ambientMotion.ts'
+import { createOcclusion } from '../src/rendering/occlusion.ts'
+import { createShapes } from '../src/graphics/shapes.ts'
+import { FrameStats } from '../src/ui/frameStats.ts'
+
+const engine = new NullEngine()
+after(() => engine.dispose())
+const scene = new Scene(engine)
+const shadows = { addShadowCaster() {} }
+const { batches, water, obstacles } = buildWorld(scene, shadows)
+const motion = createAmbientMotion(batches, water)
+const view = new Vector3(1, 1, -1).normalize()
+const positions = (mesh) => Float32Array.from(mesh.getVerticesData('position'))
+
+test('raios ortográficos detectam dois obstáculos e preservam vizinhos e material', () => {
+  const shapes = createShapes(scene)
+  for (const [x, y, z] of [
+    [6, 2, 4],
+    [7, 3, 3],
+    [4, 0, 6],
+    [10, 2, 4],
+  ]) {
+    shapes.group('test')
+    shapes.box('#ffeecc', x, y, z, 0.5, 1.2, 0.5)
+  }
+  const meshes = shapes.bake(shadows).map((b) => b.mesh)
+  const original = meshes[0].material
+  const fade = createOcclusion(meshes, view)
+  const player = new Vector3(5, 0, 5)
+  fade(player, 0.05, true, 0.75)
+  assert.ok(meshes[0].visibility > 0.25 && meshes[0].visibility < 1)
+  fade(player, 1, true, 0.75)
+  assert.deepEqual(
+    meshes.map((m) => m.visibility),
+    [0.25, 0.25, 1, 1],
+  )
+  assert.equal(original.alpha, 1)
+  assert.equal(meshes[2].material, original)
+  fade(player, 1, true, 0.5)
+  assert.equal(meshes[0].visibility, 0.5)
+  fade(Vector3.Zero(), 1, true, 0.5)
+  assert.ok(meshes.every((m) => m.visibility === 1 && m.material === original))
+})
+
+test('a caminhonete recupera a opacidade ao desligar o efeito e conserva os colisores', () => {
+  const copy = obstacles.map((obstacle) => ({ ...obstacle }))
+  const meshes = batches.filter((b) => b.occluder).map((b) => b.mesh)
+  const fade = createOcclusion(meshes, view)
+  const player = new Vector3(-2.1, 0.0765, -2.2)
+  fade(player, 1, true, 0.75)
+  assert.equal(scene.getMeshByName('truck').visibility, 0.25)
+  fade(player, 1, false, 0.75)
+  assert.ok(meshes.every((m) => m.visibility === 1))
+  assert.deepEqual(obstacles, copy)
+})
+
+test('vento move copas, vegetação e bandeira, mantendo bases e troncos imóveis', () => {
+  const wind = new Wind()
+  wind.direction = 90
+  assert.ok(Math.abs(wind.x) < 1e-8)
+  assert.equal(wind.z, wind.strength)
+  const parts = batches.filter((b) => b.anchors && b.mesh.name !== 'glints')
+  const originals = parts.map((b) => positions(b.mesh))
+  const counts = [scene.meshes.length, scene.materials.length]
+  motion(0.1, wind, false)
+  parts.forEach(({ mesh, anchors }, k) => {
+    const before = originals[k],
+      after = positions(mesh)
+    assert.ok(
+      after.some((v, i) => v !== before[i]),
+      mesh.name,
+    )
+    for (let i = 0; i < anchors.length; i++) {
+      if (Number.isNaN(anchors[i]) || (mesh.name !== 'tower' && before[i * 3 + 1] <= anchors[i]))
+        assert.equal(after[i * 3 + 2], before[i * 3 + 2])
+    }
+  })
+  wind.enabled = false
+  motion(0.1, wind, false)
+  parts.forEach(({ mesh }, i) => assert.deepEqual(positions(mesh), originals[i]))
+  assert.deepEqual([scene.meshes.length, scene.materials.length], counts)
+})
+
+test('água responde ao vento, move os reflexos e volta ao plano original', () => {
+  const wind = new Wind()
+  const glints = scene.getMeshByName('glints')
+  const flat = positions(water),
+    still = positions(glints)
+  const height = () => Math.max(...positions(water).filter((_, i) => i % 3 === 1)) - flat[1]
+  wind.intensity = 0
+  motion(0.1, wind, true)
+  const calm = height()
+  assert.ok(calm > 0)
+  wind.intensity = 1
+  motion(0.1, wind, true)
+  assert.ok(height() > calm * 2)
+  assert.notDeepEqual(positions(glints), still)
+  assert.ok(water.getVerticesData('normal').some((n, i) => i % 3 === 0 && Math.abs(n) > 0.01))
+  motion(0.1, wind, false)
+  assert.deepEqual(positions(water), flat)
+  assert.deepEqual(positions(glints), still)
+})
+
+test('FPS separa a janela de 30 quadros da média e exclui pausas e mudanças de período', () => {
+  const stats = new FrameStats()
+  stats.sample(0, 'day')
+  stats.sample(5000, 'night')
+  stats.sample(5100, 'night')
+  for (let i = 1; i <= 30; i++) stats.sample(5100 + i * 20, 'night')
+  assert.equal(stats.recent, 50)
+  assert.deepEqual(stats.samples.get('night'), { frames: 31, ms: 700 })
+  stats.interrupt()
+  stats.sample(20000, 'night')
+  assert.equal(stats.recent, 0)
+  assert.equal(stats.samples.get('night').ms, 700)
+  stats.reset()
+  assert.equal(stats.samples.size, 0)
+})

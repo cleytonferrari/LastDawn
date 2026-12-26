@@ -1,6 +1,12 @@
 # LastDawn
 
-Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 05**, o Posto de vigia ganha um relógio e um ciclo dinâmico de dia e noite.
+Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. A **Fase 06** acrescenta vento, ondulações no lago e transparência gradual dos obstáculos que escondem o sobrevivente.
+
+## Ambientação e visibilidade
+
+Ao passar atrás de uma árvore, construção, veículo ou outro obstáculo, o personagem continua visível. Vários objetos podem ficar translúcidos ao mesmo tempo. Eles recuperam a opacidade ao sair da linha de visão e continuam bloqueando o caminho.
+
+O vento move as copas, as gramíneas, a vegetação aquática e a bandeira. O lago tem reflexos em movimento e pequenas ondas que aumentam com o vento. A luz do sol e da lua incide sobre as faces da água. Pausar o jogo congela os efeitos. Suspender apenas o relógio pelo F2 permite observar o movimento com a iluminação fixa.
 
 ## Tempo do mundo
 
@@ -12,7 +18,30 @@ O ícone marca o amanhecer às 05:00, o dia às 08:00, o entardecer às 17:00 e 
 
 Durante a partida, pressione **F2** para abrir ou fechar o painel. Digite um horário e clique em **Aplicar**, ou escolha um período para ir às 07:00, 12:00, 18:00 ou 00:00 do dia atual. Selecione 5×, 30× ou 120× para acelerar. **Suspenso** congela só o relógio e a iluminação, permitindo explorar o cenário. **Restaurar velocidade** volta a 1× e mantém o horário.
 
-Para comparar o desempenho, mantenha a câmera e o zoom fixos e percorra um ciclo a 30× (40 segundos). O painel mostra a média de FPS por período desde o início da partida, excluindo os menus e a pausa. O indicador no canto superior direito continua mostrando o FPS recente.
+Em **Ambientação**, os três efeitos começam ligados:
+
+- **Vento:** ajuste a intensidade (60% inicialmente) e a direção (55°). 0° sopra para +X e 90° para +Z.
+- **Água animada:** desligue para manter a superfície plana e os reflexos imóveis. Com a animação ligada e o vento desligado, ainda há uma ondulação leve.
+- **Occlusion Fading:** ajuste a transparência de 10% a 95% (padrão: 75%). Quanto maior o valor, mais visível fica o sobrevivente.
+
+### Comparação de FPS
+
+O indicador no canto superior direito usa até 30 intervalos recentes. O painel acumula os quadros e o tempo de todas as visitas a cada período até **Zerar médias** ou iniciar outra partida. Assim, uma queda breve pode continuar influenciando a média da noite depois que o indicador já se recuperou. Ambos excluem menus, pausas, abas ocultas e intervalos que atravessam uma troca de período.
+
+Para comparar efeitos, fique atrás da caminhonete, selecione **Noite** e **Suspenso** e mantenha o mesmo zoom. Alterne um efeito por vez, espere a transição terminar e zere as médias antes de cada leitura. Para comparar períodos, use 30× (40 segundos por ciclo).
+
+Na validação da Fase 06, o Chrome em modo headless com Intel UHD 770 manteve aproximadamente 60 FPS nas oito combinações. Medição a 1280 × 720, zoom de 160%, 00:00, painel fechado, duas passagens de três segundos por combinação em ordem inversa. A tabela mostra o tempo de tarefas da thread principal por quadro (`TaskDuration` do Chrome DevTools Protocol). Os valores incluem o restante do jogo e variam com a máquina; o tempo de GPU não foi medido.
+
+| Efeitos ativos  | ms/quadro |
+| --------------- | --------: |
+| Nenhum          |      1,30 |
+| Vento           |      2,30 |
+| Água            |      1,53 |
+| Oclusão         |      1,33 |
+| Vento e água    |      2,45 |
+| Vento e oclusão |      2,41 |
+| Água e oclusão  |      1,52 |
+| Todos           |      2,61 |
 
 ## Campo de experimentação
 
@@ -27,7 +56,7 @@ As construções e o veículo são elementos do cenário. Construção, coleta, 
 
 ### Como o terreno funciona
 
-O relevo é uma grade de 90 × 90 células. Cada célula tem dois triângulos. Depois de resolver as colisões no plano XZ, o jogo identifica o triângulo sob o personagem e interpola a altura Y dos três vértices. Essa consulta usa os mesmos dados da malha visível. Caminhos de terra, asfalto, margens e água compartilham uma malha estática com cores por vértice.
+O relevo é uma grade de 90 × 90 células. Cada célula tem dois triângulos. Depois de resolver as colisões no plano XZ, o jogo identifica o triângulo sob o personagem e interpola a altura Y dos três vértices. Essa consulta usa os mesmos dados da malha visível. Caminhos, asfalto e margens compartilham a malha estática. A água usa uma malha independente com cores por profundidade.
 
 ## Executar localmente
 
@@ -65,9 +94,17 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
 - Tecla `0` ou botão de seta circular: voltar a 100%.
 
-A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. O zoom inicial enquadra a maquete ampliada. O indicador no canto superior direito mostra os quadros por segundo medidos pelo Babylon.js.
+A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. O zoom inicial enquadra a maquete ampliada.
 
-O personagem gira na direção do deslocamento e alterna entre caminhada e repouso. Árvores, pedras, postes, caixas, barris, torre, caminhonete e barreira bloqueiam o caminho. A movimentação fica limitada às bordas do terreno.
+### Movimento e colisões
+
+Ao caminhar na diagonal contra uma parede, você continua se deslocando ao longo dela. Um impacto de frente interrompe a caminhada. Em quinas e troncos, a direção do deslizamento acompanha a superfície. A orientação, o ritmo e a amplitude da passada respondem ao deslocamento realizado, inclusive com inclinação parcial do analógico.
+
+Use **F2 → Ver colisores** durante a partida. O círculo ciano representa o personagem (raio de 0,31 unidade). O painel pode ser fechado sem apagar as linhas.
+
+- **Decorativos:** gramíneas, estacas de demarcação e pedras de até 0,20 unidade de altura estimada ficam sem contorno e sem colisão.
+- **Transponíveis (amarelo):** pedras acima de 0,20 e até 0,27 unidade elevam suavemente os pés durante a passagem. As rampas e a estrada continuam seguindo a altura do terreno.
+- **Sólidos (rosa):** troncos, rochas maiores, construções, caminhonete, postes, caixas, barris, barreira, lago e limites do mapa bloqueiam o corpo do jogador. As copas não aumentam a área bloqueada pelos troncos.
 
 ### DualSense e outros controles
 
@@ -88,14 +125,14 @@ O suporte depende de o navegador expor o dispositivo com `mapping: "standard"` p
 
 ## Verificações
 
-| Comando                | Função                                                                  |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `npm test`             | Testar tempo, luz, telas, entradas, movimento, relevo, colisões e rotas |
-| `npm run lint`         | Verificar o código com ESLint                                           |
-| `npm run format:check` | Conferir a formatação com Prettier                                      |
-| `npm run format`       | Aplicar a formatação                                                    |
-| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                 |
-| `npm run preview`      | Servir o último build localmente                                        |
+| Comando                | Função                                                                   |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `npm test`             | Testar ambiente, oclusão, FPS, tempo, telas, entradas, relevo e colisões |
+| `npm run lint`         | Verificar o código com ESLint                                            |
+| `npm run format:check` | Conferir a formatação com Prettier                                       |
+| `npm run format`       | Aplicar a formatação                                                     |
+| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                  |
+| `npm run preview`      | Servir o último build localmente                                         |
 
 O Vite pode avisar que o módulo do jogo excede 500 kB minificado. Ele inclui o motor 3D e é carregado depois da interface inicial.
 

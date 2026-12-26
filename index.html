@@ -151,7 +151,7 @@
           </button>
         </div>
       </header>
-      <form id="time-panel" hidden aria-label="Controle do tempo">
+      <form id="time-panel" hidden aria-label="Painel de desenvolvimento">
         <small>F2 · TEMPO DO MUNDO</small>
         <div class="time-row">
           <input type="time" required aria-label="Horário" />
@@ -169,7 +169,26 @@
           </select>
         </label>
         <button type="button" id="normal-speed">Restaurar velocidade (1×)</button>
-        <div><small>FPS MÉDIO · PARTIDA</small><span id="time-fps"></span></div>
+        <label>Ver colisores<input id="colliders" type="checkbox" /></label>
+        <div class="collider-key">Rosa: sólidos · Amarelo: transponíveis · Ciano: personagem</div>
+        <small>AMBIENTAÇÃO</small>
+        <label>Vento<input id="wind" type="checkbox" checked /></label>
+        <label
+          >Intensidade <span id="strength-value"></span
+          ><input id="strength" type="range" value="60"
+        /></label>
+        <label
+          >Direção <span id="angle-value"></span
+          ><input id="angle" type="range" max="360" value="55"
+        /></label>
+        <label>Água animada<input id="waves" type="checkbox" checked /></label>
+        <label>Occlusion Fading<input id="fading" type="checkbox" checked /></label>
+        <label
+          >Transparência <span id="fade-value"></span
+          ><input id="fade" type="range" min="10" max="95" value="75"
+        /></label>
+        <div><small>FPS MÉDIO · PERÍODO</small><span id="time-fps"></span></div>
+        <button type="button" id="clear-fps">Zerar médias</button>
       </form>
       <footer>
         <div class="location"><small>SETOR 01</small>Posto de vigia</div>

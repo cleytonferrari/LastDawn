@@ -2,6 +2,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import type { Scene } from '@babylonjs/core/scene'
 import { createShapes } from '../graphics/shapes'
+import { walkSpeed } from '../world/movement.ts'
 
 export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
   const { box, cylinder, bake } = createShapes(scene)
@@ -76,7 +77,8 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
     if (walking) root.rotation.y = Math.atan2(dx, dz)
     time += seconds
     phase += distance * 5.6
-    stride += ((walking ? 1 : 0) - stride) * (1 - Math.exp(-18 * seconds))
+    const pace = walking && seconds > 0 ? Math.min(1, distance / (walkSpeed * seconds)) : 0
+    stride += (pace - stride) * (1 - Math.exp(-18 * seconds))
     const breath = Math.sin(time * 2.6) * (1 - stride)
     const swing = Math.sin(phase) * stride
     torso.position.y = 0.67 + 0.012 * breath + 0.031 * Math.abs(swing)

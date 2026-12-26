@@ -62,11 +62,6 @@ export function createTerrainMesh(scene: Scene, shadows: ShadowGenerator) {
         submerged.push(...corners)
     }
   }
-  // Uma lâmina de água com cor por profundidade, recortada pelo próprio leito.
-  for (const i of submerged) {
-    const depth = Math.max(0, (waterY - heights[i]) / 0.12)
-    vertex(i, Color3.Lerp(shallow, deep, depth), waterY)
-  }
   function skirt(a: number, b: number) {
     vertex(a, grass)
     vertex(a, fern, -0.24)
@@ -96,4 +91,31 @@ export function createTerrainMesh(scene: Scene, shadows: ShadowGenerator) {
   mesh.receiveShadows = true
   mesh.freezeWorldMatrix()
   shadows.addShadowCaster(mesh)
+
+  // Só a lâmina de água precisa de posições e normais atualizáveis.
+  const water = new Mesh('water', scene)
+  const surface = new VertexData()
+  const points = new Float32Array(submerged.length * 3)
+  const tint = new Float32Array(submerged.length * 4)
+  const faces = new Uint16Array(submerged.length)
+  const up = new Float32Array(points.length)
+  submerged.forEach((i, j) => {
+    const depth = Math.max(0, (waterY - heights[i]) / 0.12)
+    Color3.Lerp(shallow, deep, depth).toArray(tint, j * 4)
+    tint[j * 4 + 3] = 1
+    faces[j] = j
+    points[j * 3] = gridX(i % columns)
+    points[j * 3 + 1] = waterY
+    points[j * 3 + 2] = gridZ(Math.floor(i / columns))
+    up[j * 3 + 1] = 1
+  })
+  surface.positions = points
+  surface.normals = up
+  surface.indices = faces
+  surface.colors = tint
+  surface.applyToMesh(water, true)
+  water.material = material
+  water.receiveShadows = true
+  water.freezeWorldMatrix()
+  return water
 }

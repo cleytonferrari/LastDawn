@@ -6,14 +6,14 @@ import { buildLake } from './lake.ts'
 import { clearing, edge, pathDistance, shoreDistance, roadZ } from './layout.ts'
 import { groundHeight } from './terrain.ts'
 import type { Obstacle } from './movement'
+import type { Rock } from './surfaces.ts'
 
-function markClearing({ box }: Shapes, obstacles: Obstacle[]) {
+function markClearing({ box }: Shapes) {
   const { x, z, width, depth } = clearing
   for (const a of [-1, 1]) {
     for (const b of [-1, 1]) {
       const px = x + a * (width / 2 + 0.28),
         pz = z + b * (depth / 2 + 0.28)
-      obstacles.push({ x: px, z: pz, radius: 0.065 })
       box('#845133', px, 0.18, pz, 0.085, 0.36, 0.085)
       box('#ffebbb', px, 0.32, pz, 0.09, 0.07, 0.09)
       box('#da542b', px, 0.39, pz, 0.09, 0.075, 0.09)
@@ -21,10 +21,14 @@ function markClearing({ box }: Shapes, obstacles: Obstacle[]) {
   }
 }
 
-export function buildExpansion(shapes: Shapes, obstacles: Obstacle[]) {
-  obstacles.push(abandonedHouse(shapes), shippingContainer(shapes))
-  buildLake(shapes, obstacles)
-  markClearing(shapes, obstacles)
+export function buildExpansion(shapes: Shapes, obstacles: Obstacle[], rocks: Rock[]) {
+  shapes.group('house')
+  obstacles.push(abandonedHouse(shapes))
+  shapes.group('container')
+  obstacles.push(shippingContainer(shapes))
+  buildLake(shapes, obstacles, rocks)
+  shapes.group()
+  markClearing(shapes)
 
   for (const [x, z, height] of [
     [-9.78, 3.5, 3.48],
@@ -74,14 +78,16 @@ export function buildExpansion(shapes: Shapes, obstacles: Obstacle[]) {
     [8.22, -6.16, 0.42],
     [6.13, -10.24, 0.82],
   ]) {
-    obstacles.push(boulder(shapes, x, z, size))
+    rocks.push(boulder(shapes, x, z, size))
   }
   // Distribuição independente da semente original do posto.
   let seed = 137
+  const occupied = obstacles.concat(rocks)
   function random() {
     seed = (seed * 16807) % 2147483647
     return seed / 2147483647
   }
+  shapes.group('grass', false)
   for (let i = 0; i < 450; i++) {
     const x = (random() * 2 - 1) * (edge - 0.23),
       z = (random() * 2 - 1) * (edge - 0.23)
@@ -93,7 +99,7 @@ export function buildExpansion(shapes: Shapes, obstacles: Obstacle[]) {
       continue
     if (shoreDistance(x, z) < 0.32 || pathDistance(x, z) < 0.52) continue
     if (
-      obstacles.some((o) =>
+      occupied.some((o) =>
         'radius' in o
           ? Math.hypot(x - o.x, z - o.z) < o.radius * 0.7
           : Math.abs(x - o.x) < o.width / 2 + 0.1 && Math.abs(z - o.z) < o.depth / 2 + 0.1,
@@ -102,6 +108,7 @@ export function buildExpansion(shapes: Shapes, obstacles: Obstacle[]) {
       continue
     const y = groundHeight(x, z)
     const color = i % 4 ? '#72863b' : '#e6bf57'
+    shapes.bend(y)
     for (const sign of [-1, 0, 1]) {
       shapes.cylinder(
         color,

@@ -9,13 +9,15 @@ import { buildExpansion } from './expansion.ts'
 import { edge, roadZ, side } from './layout.ts'
 import { groundHeight } from './terrain.ts'
 import type { Obstacle } from './movement'
+import { rockKind, type Rock } from './surfaces.ts'
 
 export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
   const shapes = createShapes(scene)
   const obstacles: Obstacle[] = []
+  const rocks: Rock[] = []
   const { box, cylinder } = shapes
   const wood = '#845133'
-  createTerrainMesh(scene, shadows)
+  const water = createTerrainMesh(scene, shadows)
   box('#614838', 0, -1.05, 0, side - 0.1, 0.42, side - 0.1)
   box('#926444', 0, -0.58, 0, side - 0.04, 0.75, side - 0.04)
   // Semente fixa para manter a mesma distribuição em cada carregamento.
@@ -50,10 +52,14 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
         i % 2 ? -0.76 : 0.76
     }
   }
+  shapes.group('tower')
   tower(shapes, -2, 1.55)
   obstacles.push({ x: -1.96, z: 1.55, width: 2.56, depth: 2.48 })
+  shapes.group('truck')
   truck(shapes, -1.13, -3.56)
-  obstacles.push({ x: -1.06, z: -3.56, width: 3.72, depth: 1.93 })
+  // Carroceria e eixos: os pneus só alargam a passagem junto às rodas.
+  obstacles.push({ x: -1.055, z: -3.56, width: 3.71, depth: 1.66 })
+  for (const x of [-2.26, 0]) obstacles.push({ x, z: -3.56, width: 0.81, depth: 1.89 })
   for (const [x, z, h] of [
     [-5.46, -0.29, 3.4],
     [-5.15, 2.33, 4.7],
@@ -69,17 +75,20 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
   ]) {
     obstacles.push(pine(shapes, x, z, h))
   }
+  shapes.group('grass', false)
   for (let i = 0; i < 135; i++) {
     const x = random() * 12.4 - 6.2,
       z = random() * 12.4 - 6.2
     if (z > -5.15 && z < -1.42) continue
     const y = groundHeight(x, z)
+    shapes.bend()
     cylinder(i % 2 ? '#b1b154' : '#899842', x, y + 0.006, z, 0.2 + random() * 0.65, 0.012)
     if (i % 5 === 0) {
       const size = 0.26 + random() * 0.55
-      obstacles.push({ x, z, radius: size / 2 })
+      rocks.push({ x, z, radius: size / 2 })
       cylinder('#92877a', x, y + size * 0.2, z, size, size * 0.47, size * 0.58, 6).rotation.z = 0.21
     } else {
+      shapes.bend(y)
       for (const j of [-1, 0, 1])
         cylinder(
           i % 3 ? '#72863b' : '#e6bf57',
@@ -94,11 +103,13 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     }
   }
   for (const x of [-5, 4.3]) {
+    shapes.group('pole')
     obstacles.push({ x, z: -1.15, width: 0.18, depth: 0.18 })
     box(wood, x, 1.93, -1.15, 0.18, 3.86, 0.18)
     box('#543e32', x, 3.56, -1.15, 0.16, 0.13, 1.47)
     for (const side of [-1, 1]) cylinder('#343638', x, 3.72, -1.15 + side * 0.52, 0.14, 0.22)
   }
+  shapes.group('wires')
   for (const side of [-1, 1]) {
     const sag = (t: number) => 3.8 - (0.78 + side * 0.15) * 4 * t * (1 - t)
     for (let i = 0; i < 12; i++) {
@@ -120,8 +131,9 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     [1.62, 1.21],
     [-3.86, -0.67],
   ]) {
+    shapes.group('barrel')
     cylinder('#b73e24', x, 0.41, z, 0.59, 0.82, 0.59, 12)
-    obstacles.push({ x, z, radius: 0.31 })
+    obstacles.push({ x, z, radius: 0.615 / 2 })
     for (const y of [0.17, 0.62]) cylinder('#543e32', x, y, z, 0.615, 0.065, 0.615, 12)
   }
   for (const [x, z] of [
@@ -129,6 +141,7 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     [3.9, 2.51],
     [3.6, 1.44],
   ]) {
+    shapes.group('crate')
     box('#b87b48', x, 0.45, z, 0.91, 0.9, 0.91)
     obstacles.push({ x, z, width: 0.96, depth: 0.96 })
     for (const y of [0.12, 0.8]) box(wood, x, y, z, 0.96, 0.12, 0.96)
@@ -136,7 +149,9 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     box(wood, x, 0.46, z - 0.46, 1, 0.12, 0.05).rotation.z = 0.65
   }
   // Barreira na pista.
-  obstacles.push({ x: 3.12, z: -3.65, width: 0.7, depth: 2 })
+  shapes.group('barrier')
+  // Os pés baixos da barreira não estendem a largura da travessa inteira.
+  obstacles.push({ x: 3.18, z: -3.65, width: 0.26, depth: 2 })
   for (const z of [-4.35, -2.95]) {
     box(wood, 3.12, 0.52, z, 0.14, 0.94, 0.13)
     box('#543e32', 3.12, 0.15, z, 0.7, 0.14, 0.18)
@@ -144,7 +159,12 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
   box('#ffebbb', 3.2, 0.83, -3.65, 0.12, 0.38, 2)
   for (let i = -2; i <= 2; i++)
     box('#da542b', 3.27, 0.83, -3.65 + i * 0.37, 0.03, 0.415, 0.18).rotation.x = -0.45
-  buildExpansion(shapes, obstacles)
-  shapes.bake(shadows)
-  return obstacles
+  buildExpansion(shapes, obstacles, rocks)
+  const steps: Rock[] = []
+  for (const rock of rocks) {
+    const kind = rockKind(rock)
+    if (kind === 'solid') obstacles.push(rock)
+    if (kind === 'walkable') steps.push(rock)
+  }
+  return { obstacles, steps, batches: shapes.bake(shadows), water }
 }

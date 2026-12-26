@@ -1,6 +1,6 @@
 import type { Shapes } from '../graphics/shapes'
 
-export function tower({ box, cylinder }: Shapes, x: number, z: number) {
+export function tower({ box, cylinder, bend }: Shapes, x: number, z: number) {
   const wood = '#845133',
     beam = '#543e32',
     trim = '#ffd89a',
@@ -44,6 +44,9 @@ export function tower({ box, cylinder }: Shapes, x: number, z: number) {
   box('#893625', x, 5.84, z, 3.22, 0.14, 0.16)
   for (let i = 0; i < 6; i++) box(wood, x, 5.16 + i * 0.1, z, 2.55, 0.1, 2.5 - i * 0.42)
   cylinder(beam, x - 0.98, 6.12, z + 0.25, 0.065, 2.56)
-  box('#f05728', x - 0.44, 7.03, z + 0.25, 1.06, 0.55, 0.04)
+  bend(x - 0.97)
+  const width = 1.06 / 10
+  for (let i = 0; i < 10; i++)
+    box('#f05728', x - 0.97 + (i + 0.5) * width, 7.03, z + 0.25, width, 0.55, 0.04)
   box('#ffd89a', x - 0.8, 7.03, z + 0.22, 0.11, 0.55, 0.025)
 }

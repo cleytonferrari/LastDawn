@@ -2,7 +2,7 @@
 
 ## Propósito e escopo
 
-Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 05 acrescenta o ciclo de dia e noite ao mapa permanente. Preserve o posto, o sobrevivente, as telas e os controles. Mantenha clima, mecânicas de sobrevivência, NPCs, combate, inimigos, inventário, coleta, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
+Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 06 acrescenta vento, água dinâmica e transparência de obstáculos. Preserve o posto, o sobrevivente, as telas e os controles. Mantenha chuva, neblina, outros efeitos climáticos, mecânicas de sobrevivência, NPCs, combate, inimigos, inventário, coleta, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
 
 ## Direção artística
 
@@ -13,7 +13,12 @@ Construa maquetes estilizadas em 3D low-poly. Combine silhuetas simples, vegeta�
 - `src/main.ts`: carregamento progressivo por etapas concluídas, sem espera artificial.
 - `src/game.ts`: inicialização da cena, ciclo de renderização, FPS e redimensionamento.
 - `src/world/time.ts`: `WorldTime` fornece dia, hora, minuto, hora fracionária, período e velocidade sem depender do DOM ou do Babylon.js. Use esta instância como fonte de tempo para sistemas futuros.
-- `src/ui/clock.ts`: relógio, painel F2 e médias de FPS por período.
+- `src/ui/clock.ts`: relógio e painel F2. `src/ui/frameStats.ts` usa os mesmos intervalos visíveis de partida para o FPS recente e as médias por período.
+- `src/world/wind.ts`: direção em graus e vetor de intensidade no plano XZ, independente da renderização. Use essa fonte em integrações futuras.
+- `src/rendering/ambientMotion.ts`: atualiza posições de vegetação, bandeira, água e reflexos e recalcula as normais facetadas do lago. Reutilize os buffers e mantenha a atualização em torno de 30 Hz, independente da aceleração do relógio.
+- `src/rendering/occlusion.ts`: testa raios paralelos do personagem em direção à câmera e suaviza a visibilidade de cada malha obstrutora. Preserve os colisores e o material opaco compartilhado.
+- `src/rendering/colliders.ts`: linhas de depuração ativadas em F2. Reutilize os obstáculos, apoios e raio do jogador da simulação.
+- `src/world/surfaces.ts`: classificação das pedras e altura de apoio do personagem. Só sólidos entram em `obstacles`; os transponíveis entram em `steps`. Elementos decorativos ficam fora de ambas as listas.
 - `src/rendering/daylight.ts`: trajetória e interpolação das luzes, sombras e fundo. Reutilize a luz hemisférica, a direcional e o único mapa de sombras de 2048 pixels. Confira a continuidade inclusive à meia-noite.
 - `src/ui/flow.ts`: estados e transições. `src/ui/screens.ts`: navegação, foco e ações dos menus.
 - `src/rendering/`: motor Babylon.js, cena, iluminação e sombras.
@@ -32,13 +37,13 @@ Use TypeScript estrito, Vite e npm. Mantenha `package-lock.json` atualizado e pr
 
 Iniciar jogo redefine o relógio para 07:00 do dia 1 a 1×. O ciclo padrão dura 1.200 segundos reais. Passe `performance.now()` em milissegundos nas mudanças de estado e nos quadros ativos. O limite de 250 ms do movimento não se aplica ao relógio. A pausa suspende a contagem preservando a velocidade escolhida em F2. Para avaliar o desempenho, compare o FPS médio dos quatro períodos a 30× com posição e zoom fixos; confira também a legibilidade à noite.
 
-O eixo Y representa altura. A distribuição da vegetação usa uma semente fixa para facilitar comparações visuais. `bake()` combina malhas por cor no cenário e separadamente em cada articulação. As sombras são atualizadas a cada quadro para acompanhar o personagem.
+O eixo Y representa altura. A distribuição da vegetação usa uma semente fixa para facilitar comparações visuais. `bake()` combina peças por objeto ou articulação com cores por vértice. Abra um `group(nome)` para cada obstáculo independente e `group(nome, false)` para detalhes sem oclusão. Use `bend(base)` para marcar peças flexíveis e `bend()` para voltar às rígidas. A troca de grupo limpa essa marca. Os vértices do cenário consolidado ficam em coordenadas mundiais. As sombras são atualizadas a cada quadro para acompanhar a animação.
 
 O mapa mede 22,5 × 22,5 unidades, centrado na origem. Preserve a semente e as coordenadas do posto. Mantenha `clearing` plana e livre de obstáculos e vegetação. Os arcos de `lake` definem tanto o leito quanto os bloqueios temporários da água. Os caminhos são pintados na superfície e não alteram o movimento.
 
 `groundHeight(x, z)` interpola os vértices do triângulo sob o jogador depois de resolver as colisões horizontais. A grade tem espaçamento nominal de 0,25 unidade, com linhas ajustadas às bordas da pista. Preserve a mesma diagonal na consulta e na malha. Use a consulta também para posicionar novos objetos nas encostas.
 
-O modelo olha para +Z em repouso local. Os controles convertem os eixos da tela em direções no plano XZ. A velocidade horizontal máxima é de 2,35 unidades por segundo, e a animação usa a distância percorrida. O tempo por quadro é limitado a 250 ms para evitar saltos após pausas. Registre obstáculos circulares ou retangulares junto da geometria correspondente. A colisão usa um círculo de raio 0,31 para o jogador, com resolução separada por eixo.
+O modelo olha para +Z em repouso local. Os controles convertem os eixos da tela em direções no plano XZ. A velocidade horizontal máxima é de 2,35 unidades por segundo, e a animação usa a distância percorrida. O tempo por quadro é limitado a 250 ms para evitar saltos após pausas. Registre obstáculos circulares ou retangulares junto da geometria correspondente. Varra o círculo de raio 0,31 do jogador em passos de até 0,025 unidade. No primeiro contato, preserve apenas a componente tangencial e teste o trecho restante contra os sólidos vizinhos. Mantenha impactos frontais sem desvio. Após resolver XZ, `walkHeight` soma ao relevo um apoio suave limitado a 0,27 unidade, sem acumular alturas ou alterar a velocidade horizontal.
 
 `tests/terrain.test.mjs` usa o `NullEngine` do Babylon.js para conferir a geometria e os caminhos com os colisores reais. Nos módulos importados diretamente pelo Node.js, mantenha as extensões `.ts` nos imports locais e `.js` nos imports do Babylon.js.
 
