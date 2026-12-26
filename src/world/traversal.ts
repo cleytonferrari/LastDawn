@@ -1,7 +1,7 @@
 import { container, crates, edge } from './layout.ts'
 import { move, playerRadius, walkSpeed, type Obstacle } from './movement.ts'
 import { walkHeight, type Rock } from './surfaces.ts'
-import { ladderPose, vaultPose, type ContactPose } from './contacts.ts'
+import { crateTop, crateWidth, ladderPose, vaultPose, type ContactPose } from './contacts.ts'
 
 type Point = { x: number; z: number }
 type Feet = Point & { y: number }
@@ -18,13 +18,21 @@ export const ladders = {
     yaw: -Math.PI / 2,
   },
   container: {
-    bottom: { x: container.x, z: container.z + container.depth / 2 + 0.48 },
-    top: { x: container.x, z: container.z + container.depth / 2 - 0.4 },
-    yaw: Math.PI,
+    bottom: { x: container.x, z: container.z - container.depth / 2 - 0.48 },
+    top: { x: container.x, z: container.z - container.depth / 2 + 0.4 },
+    yaw: 0,
   },
 }
 export const vaultCrate = crates.find(({ id }) => id === 'crate-road')!
-export const vaultEnds = [-1, 1].map((side) => ({ x: vaultCrate.x + side * 0.88, z: vaultCrate.z }))
+export const barrier = { x: 3.2, z: -3.65, width: 0.12, top: 1.02 }
+function endpoints(center: Point, distance: number) {
+  return [-1, 1].map((side) => ({ x: center.x + side * distance, z: center.z }))
+}
+export const vaults = {
+  'crate-road': { ends: endpoints(vaultCrate, 0.88), width: crateWidth, top: crateTop },
+  barrier: { ends: endpoints(barrier, 0.62), width: barrier.width, top: barrier.top },
+}
+type Vault = keyof typeof vaults
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 
@@ -40,7 +48,7 @@ function free(point: Point, obstacles: Obstacle[]) {
 
 type Passage =
   | { kind: 'climb'; id: Platform; progress: number; yaw: number }
-  | { kind: 'vault'; end: number; progress: number; yaw: number }
+  | { kind: 'vault'; id: Vault; end: number; progress: number; yaw: number }
 
 export class Traversal {
   platform?: Platform
@@ -81,10 +89,16 @@ export class Traversal {
     this.aligning = true
   }
 
-  startVault(end: number) {
-    if (this.passage || this.platform || !vaultEnds.every((p) => free(p, this.obstacles)))
+  startVault(end: number, id: Vault) {
+    if (this.passage || this.platform || !vaults[id].ends.every((p) => free(p, this.obstacles)))
       return 'Destino bloqueado.'
-    this.passage = { kind: 'vault', end, progress: 0, yaw: end === 0 ? Math.PI / 2 : -Math.PI / 2 }
+    this.passage = {
+      kind: 'vault',
+      id,
+      end,
+      progress: 0,
+      yaw: end === 0 ? Math.PI / 2 : -Math.PI / 2,
+    }
     this.aligning = true
   }
 
@@ -110,7 +124,7 @@ export class Traversal {
     const climbing = action.kind === 'climb'
     const { bottom, top } = climbing
       ? ladders[action.id]
-      : { bottom: vaultEnds[action.end], top: vaultEnds[1 - action.end] }
+      : { bottom: vaults[action.id].ends[action.end], top: vaults[action.id].ends[1 - action.end] }
     if (this.aligning) {
       const target = this.platform ? top : bottom
       const gap = distance(p, target)
@@ -143,12 +157,15 @@ export class Traversal {
         this.passage = undefined
       }
     } else {
-      action.progress = Math.min(1, action.progress + dt / 1.4)
+      const obstacle = vaults[action.id]
+      action.progress = Math.min(1, action.progress + dt / (0.84 + obstacle.width * 0.26))
       this.pose = vaultPose(
         action.progress,
         this.groundY(bottom),
         this.groundY(top),
         distance(bottom, top),
+        obstacle,
+        action.end === 0 ? 1 : -1,
       )
       if (action.progress === 1) this.passage = undefined
     }

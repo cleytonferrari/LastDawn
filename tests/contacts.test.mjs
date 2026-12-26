@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { crateTop, ladderPose, rungs, vaultPose } from '../src/world/contacts.ts'
-import { ladders, platforms, Traversal } from '../src/world/traversal.ts'
+import { ladderPose, rungs, vaultPose } from '../src/world/contacts.ts'
+import { ladders, platforms, vaults, Traversal } from '../src/world/traversal.ts'
 
 for (const id of ['tower', 'container']) {
   test(`${id}: apoio alternado nos degraus e transferência contínua até o piso`, () => {
@@ -33,18 +33,31 @@ for (const id of ['tower', 'container']) {
   })
 }
 
-test('a caixa recebe as palmas antes do impulso e sempre sustenta um pé durante a passada superior', () => {
-  const pose = (t) => vaultPose(t, 0.005, 0.005, 1.76)
-  const plant = pose(0.16)
-  assert.ok(plant.hands.every((h) => h.y === crateTop + 0.055))
-  assert.equal(plant.root.y, 0.005)
-  for (let i = 39; i <= 67; i++) {
-    const p = pose(i / 100)
-    assert.ok(p.feet.some((foot) => Math.abs(foot.y - crateTop) < 1e-8))
-    assert.ok(p.root.y <= crateTop)
-  }
-  assert.ok(pose(1).feet.every((p) => Math.abs(p.y - 0.005) < 1e-9))
-})
+for (const [id, surface] of Object.entries(vaults)) {
+  test(`${id}: as palmas apoiam o giro enquanto os dois pés passam de lado`, () => {
+    const run = surface.ends[1].x - surface.ends[0].x
+    for (const sign of [-1, 1]) {
+      const pose = (t) => vaultPose(t, 0.005, 0.01, run, surface, sign)
+      const plant = pose(0.2)
+      assert.deepEqual(plant.hands, pose(0.25).hands)
+      for (const hand of plant.hands) {
+        assert.ok(Math.abs(hand.y - surface.top - 0.055) < 1e-8)
+        assert.ok(Math.abs(hand.forward - run / 2) < surface.width / 2)
+      }
+      let last = -1
+      for (let i = 0; i <= 100; i++) {
+        const p = pose(i / 100)
+        assert.ok(p.root.forward > last)
+        last = p.root.forward
+        for (const foot of p.feet) {
+          if (Math.abs(foot.forward - run / 2) <= surface.width / 2) assert.ok(foot.y > surface.top)
+        }
+      }
+      assert.ok(pose(0.5).feet.every((foot) => foot.lateral * sign > 0.4))
+      assert.ok(pose(1).feet.every((foot) => Math.abs(foot.y - 0.01) < 1e-9))
+    }
+  })
+}
 
 test('a subida aguarda o alinhamento mesmo com o comando vertical pressionado', () => {
   const nav = new Traversal([], [])

@@ -151,7 +151,7 @@ export async function initialize(advance: () => Promise<void>) {
       seconds,
       fading,
       transparency,
-      support ? `${support}-deck` : traversalPose?.kind === 'vault' ? 'crate-road' : undefined,
+      support ? `${support}-deck` : traversalPose?.kind === 'vault' ? traversalPose.id : undefined,
       climbing && `${climbing}-ladder`,
     )
     scene.render()

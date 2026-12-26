@@ -4,7 +4,7 @@ import { createDoors, entrance } from '../entities/container.ts'
 import { crates, lake } from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { Interactions } from './interactions.ts'
-import { Traversal, ladders, platforms, vaultCrate, vaultEnds } from './traversal.ts'
+import { Traversal, ladders, platforms, vaults } from './traversal.ts'
 import type { Rock } from './surfaces.ts'
 
 export function createWorldActions(
@@ -34,17 +34,20 @@ export function createWorldActions(
       })
     }
   }
-  vaultEnds.forEach((point, end) => {
-    const id = `vault-${end}`
-    highlights.set(id, [meshByName(vaultCrate.id)])
-    interactions.register({
-      id,
-      areas: [{ ...point, radius: 0.44 }],
-      available: () => grounded() && searched.has(vaultCrate.id),
-      label: () => 'Transpor caixa',
-      execute: () => traversal.startVault(end),
+  for (const target of ['crate-road', 'barrier'] as const) {
+    const crate = target === 'crate-road'
+    vaults[target].ends.forEach((point, end) => {
+      const id = crate ? `vault-${end}` : `barrier-vault-${end}`
+      highlights.set(id, [meshByName(target)])
+      interactions.register({
+        id,
+        areas: [{ ...point, radius: 0.44 }],
+        available: () => grounded() && (!crate || searched.has(target)),
+        label: () => (crate ? 'Transpor caixa' : 'Transpor barreira'),
+        execute: () => traversal.startVault(end, target),
+      })
     })
-  })
+  }
   for (const { id, x, z } of crates) {
     highlights.set(id, [meshByName(id)])
     interactions.register({

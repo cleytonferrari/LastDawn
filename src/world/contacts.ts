@@ -1,11 +1,12 @@
 // Coordenadas no plano da ação: avanço a partir da base e altura no mundo.
-export type Contact = { forward: number; y: number }
+export type Contact = { forward: number; y: number; lateral?: number }
 export type ContactPose = {
   root: Contact
   hip: number
   lean: number
   feet: Contact[]
   hands: Contact[]
+  vault?: { roll: number; twist: number; shift: number }
 }
 
 export const rungs = {
@@ -93,45 +94,50 @@ export function vaultPose(
   ground: number,
   destination: number,
   run: number,
+  surface: { top: number; width: number },
+  direction: number,
 ): ContactPose {
-  const lip = (run - crateWidth) / 2
-  const near = point(lip + 0.12, crateTop),
-    far = point(run - lip - 0.13, crateTop)
-  // Aproximação e impulso: as mãos já estão no tampo quando o último pé sai do solo.
-  const up = ramp(t, 0.17, 0.45),
-    across = ramp(t, 0.42, 0.68),
-    down = ramp(t, 0.66, 0.91)
-  const root = point(
-    near.forward * up + (far.forward - near.forward) * across + (run - far.forward) * down,
-    mix(mix(ground, crateTop, up), destination, down),
-  )
-  const low = ramp(t, 0, 0.22) - ramp(t, 0.89, 1)
-  const hip = 0.67 - 0.37 * low
-  const lean = 0.78 * (ramp(t, 0, 0.15) - ramp(t, 0.45, 0.67))
-  function boot(lead: boolean) {
-    const rise = ramp(t, lead ? 0.17 : 0.24, lead ? 0.39 : 0.49)
-    const drop = ramp(t, lead ? 0.67 : 0.74, lead ? 0.84 : 0.94)
-    const lift = ramp(rise, 0, 0.7)
-    const step = ramp(t, lead ? 0.49 : 0.58, lead ? 0.58 : 0.67)
-    const forward =
-      near.forward * ramp(rise, 0.42, 1) +
-      (far.forward - near.forward) * step +
-      (run - far.forward) * ramp(drop, 0, 0.58)
-    return point(
-      forward,
-      mix(mix(ground, crateTop, lift), destination, ramp(drop, 0.36, 1)) +
-        0.075 * (Math.sin(rise * Math.PI) + Math.sin(drop * Math.PI) + Math.sin(step * Math.PI)),
-    )
+  const lip = (run - surface.width) / 2
+  const travel = ramp(t, 0, 1)
+  const base = mix(ground, destination, travel)
+  const flight = ramp(t, 0.18, 0.46) - ramp(t, 0.55, 0.89)
+  const sweep = Math.sin(Math.PI * ramp(t, 0.14, 0.86))
+  const root = point(run * travel, mix(base, surface.top, flight))
+  const compress = ramp(t, 0, 0.14) - ramp(t, 0.14, 0.32) + ramp(t, 0.74, 0.88) - ramp(t, 0.88, 1)
+  const hip = mix(0.67, 0.23, flight) - 0.14 * compress
+  const lean = 0.78 * (ramp(t, 0, 0.18) - ramp(t, 0.35, 0.78))
+  const vault = {
+    roll: direction * 1.22 * sweep,
+    twist: -direction * 0.85 * sweep,
+    shift: direction * 0.2 * sweep,
   }
-  const hands = [0, 1].map((side) => {
-    const rest = point(root.forward + 0.06, root.y + hip - 0.03)
-    const palm = point(
-      mix(lip + 0.045, run - lip - 0.045, ramp(t, 0.4 + side * 0.07, 0.56 + side * 0.07)),
-      crateTop + 0.055,
-    )
-    const push = ramp(t, 0, 0.16) - ramp(t, 0.31, 0.42)
-    const lower = ramp(t, 0.71 + side * 0.02, 0.77) - ramp(t, 0.85, 0.97)
-    return between(rest, palm, push + lower)
+  const hands = [-1, 1].map((side) => {
+    const supporting = side === -direction
+    const grip = ramp(t, 0, 0.18) - (supporting ? ramp(t, 0.62, 0.84) : ramp(t, 0.3, 0.46))
+    const release = supporting ? 0 : sweep
+    return {
+      forward: mix(
+        root.forward + 0.06 + 0.12 * release,
+        lip + surface.width * (supporting ? 0.5 : 0.16),
+        grip,
+      ),
+      y: mix(root.y + hip - 0.03 + 0.32 * release, surface.top + 0.055, grip),
+      lateral: mix(
+        side * 0.284 + vault.shift - direction * 0.32 * release,
+        side * 0.17 - direction * 0.1,
+        grip,
+      ),
+    }
   })
-  return { root, hip, lean, hands, feet: [boot(true), boot(false)] }
+  const feet = [-1, 1].map((side) => {
+    const delay = side === direction ? 0 : 0.045
+    const phase = t - delay
+    const lift = ramp(phase, 0.17, 0.36) - ramp(phase, 0.66, 0.84)
+    return {
+      forward: run * ramp(phase, 0.18, 0.81),
+      y: mix(base, surface.top + 0.08, lift) + 0.055 * sweep,
+      lateral: side * 0.119 + direction * 0.56 * lift,
+    }
+  })
+  return { root, hip, lean, vault, hands, feet }
 }

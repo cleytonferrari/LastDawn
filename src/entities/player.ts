@@ -1,4 +1,5 @@
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import type { Scene } from '@babylonjs/core/scene'
 import { createShapes } from '../graphics/shapes'
@@ -97,6 +98,44 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
     return { leg, knee, ankle, arm, elbow, side }
   })
 
+  const torsoMatrix = Matrix.Identity(),
+    pelvisMatrix = Matrix.Identity()
+  const target = Vector3.Zero(),
+    axis = Vector3.Zero(),
+    pole = Vector3.Zero(),
+    upper = Vector3.Zero(),
+    lower = Vector3.Zero()
+  const down = new Vector3(0, -1, 0),
+    lowerRotation = Quaternion.Identity(),
+    inverse = Quaternion.Identity()
+  // No vault o alvo sai do plano sagital. O polo escolhe o lado de flexão do joelho/cotovelo.
+  function reach3D(
+    first: TransformNode,
+    second: TransformNode,
+    a: number,
+    b: number,
+    bend: number,
+    twist: number,
+  ) {
+    target.subtractToRef(first.position, axis)
+    const span = Math.max(Math.abs(a - b) + 0.0001, Math.min(a + b - 0.0001, axis.length()))
+    axis.normalize()
+    pole.set(Math.sin(twist) * bend, 0, Math.cos(twist) * bend)
+    axis.scaleAndAddToRef(-Vector3.Dot(pole, axis), pole)
+    pole.normalize()
+    const along = (span * span + a * a - b * b) / (2 * span)
+    axis.scaleToRef(along, upper)
+    pole.scaleAndAddToRef(Math.sqrt(Math.max(0, a * a - along * along)), upper)
+    axis.scaleToRef(span, lower)
+    lower.subtractInPlace(upper)
+    first.rotationQuaternion ??= Quaternion.Identity()
+    second.rotationQuaternion ??= Quaternion.Identity()
+    Quaternion.FromUnitVectorsToRef(down, upper.normalize(), first.rotationQuaternion)
+    Quaternion.FromUnitVectorsToRef(down, lower.normalize(), lowerRotation)
+    first.rotationQuaternion.conjugateToRef(inverse)
+    inverse.multiplyToRef(lowerRotation, second.rotationQuaternion)
+  }
+
   let phase = 0
   let time = 0
   let stride = 0
@@ -144,12 +183,50 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
     torso.position.y +=
       (height + 0.012 * breath + 0.031 * Math.abs(swing) - torso.position.y) * blend
     torso.rotation.y = 0.095 * swing
+    const vault = pose?.vault
+    torso.position.x = vault?.shift ?? 0
+    torso.rotation.z = vault?.roll ?? 0
     if (pose) {
       torso.position.y = pose.hip
       torso.rotation.x = pose.lean
-      torso.rotation.y = 0
+      torso.rotation.y = (vault?.twist ?? 0) * 0.68
+    }
+    if (vault) {
+      Matrix.RotationYawPitchRollToRef(
+        torso.rotation.y,
+        torso.rotation.x,
+        torso.rotation.z,
+        torsoMatrix,
+      )
+      Matrix.RotationYawPitchRollToRef(vault.twist, 0, vault.roll * 0.75, pelvisMatrix)
     }
     for (const { leg, knee, ankle, arm, elbow, side } of limbs) {
+      const index = side < 0 ? 0 : 1
+      if (vault && pose) {
+        target.set(side * 0.119, 0, 0)
+        Vector3.TransformNormalToRef(target, pelvisMatrix, leg.position)
+        leg.position.addInPlace(torso.position)
+        const foot = pose.feet[index]
+        target.set(foot.lateral!, foot.y - pose.root.y + 0.09, foot.forward - pose.root.forward)
+        reach3D(leg, knee, 0.31, 0.27, 1, vault.twist)
+        ankle.rotationQuaternion ??= Quaternion.Identity()
+        lowerRotation.conjugateToRef(inverse)
+        Quaternion.RotationYawPitchRollToRef(vault.twist, 0, vault.roll * 0.22, lowerRotation)
+        inverse.multiplyToRef(lowerRotation, ankle.rotationQuaternion)
+        target.set(side * 0.284, 0.5, 0)
+        Vector3.TransformNormalToRef(target, torsoMatrix, arm.position)
+        arm.position.addInPlace(torso.position)
+        const hand = pose.hands[index]
+        target.set(hand.lateral!, hand.y - pose.root.y, hand.forward - pose.root.forward)
+        reach3D(arm, elbow, 0.265, 0.255, -1, vault.twist)
+        continue
+      }
+      if (leg.rotationQuaternion) {
+        leg.rotationQuaternion = knee.rotationQuaternion = ankle.rotationQuaternion = null
+        arm.rotationQuaternion = elbow.rotationQuaternion = null
+        leg.position.set(side * 0.119, 0.67, 0)
+        arm.position.x = side * 0.284
+      }
       const lift = bend
       leg.rotation.x += (side * swing * 0.43 - lift - leg.rotation.x) * blend
       knee.rotation.x += (lift * 2 - knee.rotation.x) * blend
@@ -166,7 +243,6 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
       arm.rotation.z += (side * 0.115 - arm.rotation.z) * blend
       elbow.rotation.x *= 1 - blend
       ankle.rotation.x *= 1 - blend
-      const index = side < 0 ? 0 : 1
       const hand = pose?.hands[index]
       if (pose && hand) {
         const foot = pose.feet[index]

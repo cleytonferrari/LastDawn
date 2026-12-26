@@ -9,7 +9,7 @@ import { buildExpansion } from './expansion.ts'
 import { crates, edge, roadZ, side } from './layout.ts'
 import { createWorldActions } from './actions.ts'
 import { groundHeight } from './terrain.ts'
-import { ladders } from './traversal.ts'
+import { barrier, ladders } from './traversal.ts'
 import { crateTop, crateWidth } from './contacts.ts'
 import type { Obstacle } from './movement'
 import { rockKind, type Rock } from './surfaces.ts'
@@ -160,7 +160,7 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     box(wood, 3.12, 0.52, z, 0.14, 0.94, 0.13)
     box('#543e32', 3.12, 0.15, z, 0.7, 0.14, 0.18)
   }
-  box('#ffebbb', 3.2, 0.83, -3.65, 0.12, 0.38, 2)
+  box('#ffebbb', barrier.x, barrier.top - 0.19, barrier.z, barrier.width, 0.38, 2)
   for (let i = -2; i <= 2; i++)
     box('#da542b', 3.27, 0.83, -3.65 + i * 0.37, 0.03, 0.415, 0.18).rotation.x = -0.45
   buildExpansion(shapes, obstacles, rocks)

@@ -38,11 +38,11 @@ export function shippingContainer({ box, group }: Shapes) {
   for (let i = -9; i <= 9; i++) box(rib, x + i * 0.22, 1.902, z, 0.1, 0.05, depth - 0.19)
   group('container-ladder')
   const r = rungs.container
-  const railZ = ladders.container.bottom.z - r.forward
-  walls.push({ x, z: railZ - 0.03, width: 0.84, depth: 0.09 })
+  const railZ = ladders.container.bottom.z + r.forward
+  walls.push({ x, z: railZ + 0.03, width: 0.84, depth: 0.09 })
   for (const side of [-1, 1]) {
     box(rust, x + side * 0.38, 1.17, railZ, 0.08, 2.34, 0.08)
-    for (const y of [0.3, 1.75]) box(rust, x + side * 0.38, y, railZ - 0.08, 0.08, 0.08, 0.22)
+    for (const y of [0.3, 1.75]) box(rust, x + side * 0.38, y, railZ + 0.08, 0.08, 0.08, 0.22)
   }
   for (let i = 0; i < r.count; i++)
     box('#d3ae72', x, r.first + i * r.spacing, railZ, 0.76, r.thickness, 0.07)

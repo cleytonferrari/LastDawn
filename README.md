@@ -109,6 +109,7 @@ Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, co
 
 - **Contêiner:** use as portas junto à clareira para abrir ou fechar. As folhas giram para dentro e param se o personagem estiver no caminho. Afaste-se para liberar o movimento. É possível entrar e operar as portas pelo lado de dentro.
 - **Caixas:** cada uma das três caixas de madeira do posto pode ser revistada uma vez por partida. A busca leva dois segundos.
+- **Barreira rodoviária:** aproxime-se do centro da travessa por qualquer lado e pressione **E / Cruz**. O personagem apoia as mãos, gira o quadril e passa as pernas lateralmente. A caixa revistada junto à estrada usa o mesmo movimento.
 - **Lago:** na margem, coletar água leva dois segundos. A coleta é simulada e pode ser repetida.
 
 **Continuar** mantém o estado das portas e das caixas. **Iniciar jogo** fecha o contêiner e libera todas as buscas. Em **F2 → Ver interações**, as áreas disponíveis aparecem em azul e a selecionada em verde. O campo **Alvo** mostra o identificador do objeto.

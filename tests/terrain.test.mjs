@@ -20,7 +20,7 @@ import {
 } from '../src/world/layout.ts'
 import { move, walkSpeed, playerRadius } from '../src/world/movement.ts'
 import { walkHeight } from '../src/world/surfaces.ts'
-import { platforms, ladders, vaultEnds, vaultCrate } from '../src/world/traversal.ts'
+import { platforms, ladders, vaults, vaultCrate } from '../src/world/traversal.ts'
 
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
 const engine = new NullEngine()
@@ -33,7 +33,8 @@ for (const [id, { bottom, top }] of Object.entries(ladders)) {
     actions.reset()
     const { traversal, interactions } = actions
     const p = { ...bottom, y: traversal.groundY(bottom) }
-    p.z += 0.12
+    if (id === 'container') p.z -= 0.4
+    else p.z += 0.12
     const still = { x: 0, z: 0 }
     const up = { x: -Math.SQRT1_2, z: Math.SQRT1_2 }
     const down = { x: -up.x, z: -up.z }
@@ -79,6 +80,7 @@ for (const [id, { bottom, top }] of Object.entries(ladders)) {
 test('transposição exige destino livre e exclui caminhada, escalada e outras ações', () => {
   actions.reset()
   const { traversal, interactions } = actions
+  const vaultEnds = vaults['crate-road'].ends
   const p = { ...vaultEnds[0], y: traversal.groundY(vaultEnds[0]) }
   const press = () => interactions.update(p, 0, false, true, 0)
   actions.searched.add(vaultCrate.id)
@@ -93,7 +95,7 @@ test('transposição exige destino livre e exclui caminhada, escalada e outras a
   press()
   assert.equal(traversal.passage?.kind, 'vault')
   traversal.startClimb('tower')
-  traversal.update(p, { x: 0, z: 1 }, 0.7)
+  traversal.update(p, { x: 0, z: 1 }, 0.53)
   assert.equal(p.z, vaultCrate.z)
   assert.ok(p.y >= 0.9)
   traversal.update(p, { x: 0, z: 1 }, 0.7)
@@ -102,6 +104,24 @@ test('transposição exige destino livre e exclui caminhada, escalada e outras a
   press()
   actions.reset()
   assert.equal(traversal.passage, undefined)
+})
+
+test('a barreira continua sólida a pé e permite transposição nos dois sentidos', () => {
+  actions.reset()
+  const { ends } = vaults.barrier
+  const { interactions, traversal } = actions
+  const p = { ...ends[0], y: traversal.groundY(ends[0]) }
+  for (const end of [0, 1]) {
+    const heading = end === 0 ? 1 : -1
+    move(p, { x: heading, z: 0 }, 1, obstacles)
+    assert.ok((p.x - 3.2) * heading < 0)
+    interactions.update(p, (heading * Math.PI) / 2, false, true, 0)
+    assert.equal(traversal.passage.id, 'barrier')
+    for (let i = 0; i < 120 && traversal.passage; i++) traversal.update(p, { x: 0, z: 0 }, 1 / 60)
+    assert.equal(traversal.passage, undefined)
+    assert.ok(Math.abs(p.x - ends[1 - end].x) < 1e-8)
+  }
+  actions.reset()
 })
 
 test('as caixas são independentes, a água é repetível e nova partida restaura a busca', () => {
