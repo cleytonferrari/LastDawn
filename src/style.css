@@ -1,0 +1,137 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #213833;
+  font:
+    16px 'Segoe UI',
+    system-ui,
+    sans-serif;
+  background: radial-gradient(ellipse at 48% 44%, #faf8e9, #dce6df 66%, #c4d5d2);
+  user-select: none;
+  --gap: clamp(18px, 3vw, 50px);
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+  outline: none;
+}
+header,
+footer,
+h1,
+.zoom,
+.fps,
+small {
+  display: flex;
+  align-items: center;
+}
+header,
+footer {
+  position: fixed;
+  left: var(--gap);
+  right: var(--gap);
+  justify-content: space-between;
+  pointer-events: none;
+}
+header {
+  top: var(--gap);
+}
+footer {
+  bottom: var(--gap);
+}
+h1 {
+  margin: 0;
+  letter-spacing: -0.055em;
+  font-weight: 800;
+  font-size: clamp(23px, 2.3vw, 34px);
+  gap: 10px;
+}
+h1 img {
+  width: 1.45em;
+}
+.zoom,
+.fps {
+  background: #fcfff4ce;
+  box-shadow:
+    0 2px 8px #19372b0c,
+    0 0 0 1px #24372c12;
+  border-radius: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.fps {
+  padding: 9px 14px;
+  gap: 5px;
+  font: bold 13px monospace;
+  border-radius: 24px;
+}
+i {
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: #55a271;
+  margin-right: 4px;
+}
+.location {
+  font-weight: 700;
+  font-size: clamp(17px, 1.7vw, 26px);
+  letter-spacing: -0.04em;
+}
+small {
+  font: bold 11px monospace;
+  letter-spacing: 0.16em;
+  margin-bottom: 5px;
+  gap: 8px;
+}
+small:before {
+  content: '';
+  width: 22px;
+  height: 3px;
+  background: #e47439;
+}
+.zoom {
+  pointer-events: auto;
+  padding: 4px;
+  font-size: 14px;
+}
+output {
+  width: 52px;
+  text-align: center;
+}
+button {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  font-size: 23px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+button:hover {
+  background: #21383310;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#reset {
+  margin-left: 5px;
+  box-shadow: -6px 0 0 -5px #21383340;
+}
+@media (max-width: 420px) {
+  button {
+    width: 34px;
+  }
+  .zoom {
+    font-size: 12px;
+  }
+  output {
+    width: 44px;
+  }
+}
