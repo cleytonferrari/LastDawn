@@ -1,6 +1,6 @@
 # LastDawn
 
-Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. A primeira etapa apresenta o **Posto de vigia**, um diorama 3D com câmera isométrica fixa, sombras e indicador de FPS. As mecânicas de sobrevivência ainda não fazem parte desta versão.
+Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 02**, você controla um sobrevivente no diorama do **Posto de vigia**. Combate, inimigos, inventário e coleta estão fora desta versão.
 
 ## Executar localmente
 
@@ -15,21 +15,42 @@ Abra o endereço exibido pelo Vite (normalmente `http://localhost:5173`). Não �
 
 ## Controles
 
+- `W`, `A`, `S`, `D` ou setas: caminhar para cima, esquerda, baixo e direita na tela. Combine duas direções para andar na diagonal.
 - Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 60% a 220%.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
 - Tecla `0` ou botão de seta circular: voltar a 100%.
 
-A câmera preserva o zoom ao redimensionar a janela. O indicador no canto superior direito mostra os quadros por segundo medidos pelo Babylon.js.
+A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. O indicador no canto superior direito mostra os quadros por segundo medidos pelo Babylon.js.
+
+O personagem gira na direção do deslocamento e alterna entre caminhada e repouso. Árvores, pedras, postes, caixas, barris, torre, caminhonete e barreira bloqueiam o caminho. A movimentação fica limitada às bordas do terreno.
+
+### DualSense e outros controles
+
+Conecte o controle por USB ou Bluetooth e abra o jogo em `localhost` ou HTTPS. Com a página em foco, pressione um botão para que o navegador reconheça o controle. Um ícone aparece ao lado do FPS enquanto houver um controle compatível. É possível conectar, desconectar e alternar para o teclado durante a partida.
+
+| Entrada            | Ação                                              |
+| ------------------ | ------------------------------------------------- |
+| Analógico esquerdo | Caminhar com velocidade proporcional à inclinação |
+| Direcional digital | Caminhar em oito direções na velocidade normal    |
+| L2 / LT            | Afastar a câmera                                  |
+| R2 / RT            | Aproximar a câmera                                |
+
+Quanto maior a pressão no gatilho, mais rápido o zoom muda, respeitando os limites de 60% a 220%. Se houver entradas simultâneas de movimento, o teclado tem prioridade, seguido pelo direcional e pelo analógico.
+
+A zona morta radial padrão é de 16%. Para compensar desvios do analógico, ajuste `gamepadConfig.deadzone` em `src/controls/gamepad.ts` para um valor de `0` a menos de `1`. O restante do curso é reescalado até a velocidade máxima.
+
+O suporte depende de o navegador expor o dispositivo com `mapping: "standard"` pela Gamepad API. Se o ícone não aparecer, confira a conexão, o foco da página e as permissões do navegador.
 
 ## Verificações
 
-| Comando                | Função                                                  |
-| ---------------------- | ------------------------------------------------------- |
-| `npm run lint`         | Verificar o código com ESLint                           |
-| `npm run format:check` | Conferir a formatação com Prettier                      |
-| `npm run format`       | Aplicar a formatação                                    |
-| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/` |
-| `npm run preview`      | Servir o último build localmente                        |
+| Comando                | Função                                                                     |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `npm test`             | Testar entradas simuladas, velocidade, colisões e limites sem abrir o jogo |
+| `npm run lint`         | Verificar o código com ESLint                                              |
+| `npm run format:check` | Conferir a formatação com Prettier                                         |
+| `npm run format`       | Aplicar a formatação                                                       |
+| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                    |
+| `npm run preview`      | Servir o último build localmente                                           |
 
 O Vite pode avisar que o arquivo principal excede 500 kB minificado. Ele inclui o motor 3D usado desde a primeira cena.
 

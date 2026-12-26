@@ -25,6 +25,5 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   shadows.bias = 0.00015
   shadows.normalBias = 0.016
   shadows.setDarkness(0.18)
-  shadows.getShadowMap()!.refreshRate = 0 // Geometria e luz estáticas.
   return { engine, scene, shadows }
 }

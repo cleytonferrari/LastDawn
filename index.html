@@ -10,7 +10,29 @@
     <canvas id="game" aria-label="Maquete 3D do posto de vigia"></canvas>
     <header>
       <h1><img src="/dawn.svg" alt="" />LastDawn</h1>
-      <div class="fps"><i></i><span id="fps">—</span> FPS</div>
+      <div class="fps">
+        <span
+          id="gamepad"
+          hidden
+          role="img"
+          aria-label="Controle conectado"
+          title="Controle conectado"
+        >
+          <svg
+            width="21"
+            height="16"
+            viewBox="0 0 24 18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          >
+            <path d="M8 2h8q4 0 5 5l1 6q.5 5-3 3l-4-4H9l-4 4q-3.5 2-3-3l1-6q1-5 5-5Z" />
+            <path d="M6 7.5h4m-2-2v4m7-1h.1m2.4-2h.1" />
+          </svg>
+        </span>
+        <i></i><span id="fps">—</span> FPS
+      </div>
     </header>
     <footer>
       <div class="location"><small>SETOR 01</small>Posto de vigia</div>

@@ -3,6 +3,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 
@@ -43,10 +44,11 @@ export function createShapes(scene: Scene) {
     mesh.convertToFlatShadedMesh()
     return add(mesh, color, x, y, z)
   }
-  // Agrupa apenas peças imóveis, reduzindo as chamadas de desenho.
-  function bake(shadows: ShadowGenerator) {
+  // Agrupa por cor apenas peças que se movem juntas.
+  function bake(shadows: ShadowGenerator, parent?: TransformNode) {
     for (const [color, parts] of groups) {
       const mesh = Mesh.MergeMeshes(parts, true, true)!
+      if (parent) mesh.parent = parent
       const mat = new StandardMaterial(color, scene)
       mat.diffuseColor = Color3.FromHexString(color)
       mat.specularColor = Color3.Black()
