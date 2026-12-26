@@ -1,6 +1,12 @@
 # LastDawn
 
-Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 07**, o sobrevivente pode abrir o contêiner, revistar caixas e simular a coleta de água.
+Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 08**, o sobrevivente explora a varanda do posto de vigia e o teto do contêiner. As portas continuam dando acesso ao piso interno.
+
+Use **E / Cruz** perto de uma das pontas da escada para se alinhar. **W/S**, **↑/↓** ou o analógico esquerdo permitem subir, parar e inverter o sentido. Ao alcançar uma ponta, os controles voltam à caminhada. As bordas e a cabine limitam o percurso na plataforma. Depois de revistar a caixa mais próxima da estrada, aproxime-se de uma das laterais e use **E / Cruz** para atravessá-la.
+
+`src/world/traversal.ts` mantém a plataforma de apoio até o desembarque pela escada. No nível inferior, a altura vem do piso do contêiner ou do terreno e das pedras; no superior, só a plataforma e seus sólidos participam da caminhada. Em F2, **Colisores, escadas e superfícies** mostra os contornos e os percursos verticais em verde.
+
+Os degraus e o tampo usam as medidas de `src/world/contacts.ts`. A partir delas, cada pose indica onde ficam as palmas e as solas durante o apoio. Parar ou inverter o sentido na escada conserva esses contatos. A oclusão trata cabine, telhado, guarda-corpos, pilares, piso e escada separadamente; os apoios em uso ficam opacos.
 
 ## Ambientação e visibilidade
 
@@ -111,7 +117,7 @@ Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, co
 
 Ao caminhar na diagonal contra uma parede, você continua se deslocando ao longo dela. Um impacto de frente interrompe a caminhada. Em quinas e troncos, a direção do deslizamento acompanha a superfície. A orientação, o ritmo e a amplitude da passada respondem ao deslocamento realizado, inclusive com inclinação parcial do analógico.
 
-Use **F2 → Ver colisores** durante a partida. O círculo ciano representa o personagem (raio de 0,31 unidade). O painel pode ser fechado sem apagar as linhas.
+Use **F2 → Colisores, escadas e superfícies** durante a partida. O círculo ciano representa o personagem (raio de 0,31 unidade). O painel pode ser fechado sem apagar as linhas.
 
 - **Decorativos:** gramíneas, estacas de demarcação e pedras de até 0,20 unidade de altura estimada ficam sem contorno e sem colisão.
 - **Transponíveis (amarelo):** pedras acima de 0,20 e até 0,27 unidade elevam suavemente os pés durante a passagem. As rampas e a estrada continuam seguindo a altura do terreno.

@@ -10,9 +10,8 @@ import { bindClock } from './ui/clock'
 import { bindInteraction } from './ui/interaction'
 import { WorldTime } from './world/time'
 import { Wind } from './world/wind'
-import { move } from './world/movement'
+import { entrance } from './entities/container'
 import { buildWorld } from './world/world'
-import { walkHeight } from './world/surfaces'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -24,7 +23,7 @@ export async function initialize(advance: () => Promise<void>) {
   const camera = createCamera(scene)
   await advance()
   const { obstacles, steps, batches, water, actions } = buildWorld(scene, shadows)
-  const { interactions, doors } = actions
+  const { interactions, doors, traversal } = actions
   const actionView = bindInteraction(actions)
   let colliderView: ReturnType<typeof createColliderView> | undefined
   const motion = createAmbientMotion(batches, water)
@@ -92,8 +91,8 @@ export async function initialize(advance: () => Promise<void>) {
     clock.update()
     const { position } = player
     const { x, z } = position
-    move(position, direction, seconds, obstacles)
-    position.y = walkHeight(position.x, position.z, steps)
+    const passage = traversal.passage
+    traversal.update(position, direction, seconds, player.yaw)
     const dx = position.x - x,
       dz = position.z - z
     const moving = Math.hypot(dx, dz) > 1e-6
@@ -101,17 +100,38 @@ export async function initialize(advance: () => Promise<void>) {
       position,
       moving ? Math.atan2(dx, dz) : player.yaw,
       moving,
-      direction.interact,
+      !passage && direction.interact,
       actionSeconds,
     )
-    const clear = doors.update(seconds, position)
+    const clear = doors.update(seconds, traversal.platform ? undefined : position)
     actionView.update(actionSeconds, direction.gamepad, clear ? message : 'Afaste-se das portas.')
+    const traversalPose = traversal.passage ?? passage
+    const doorGesture =
+      clear &&
+      doors.moving &&
+      !moving &&
+      !traversal.platform &&
+      Math.hypot(position.x - entrance.x, position.z - entrance.z) <= entrance.radius
+    const gesture =
+      (traversal.pose ? traversalPose?.kind : undefined) ??
+      (interactions.progress !== null
+        ? interactions.selected?.id === 'lake'
+          ? 'water'
+          : 'search'
+        : doorGesture
+          ? 'door'
+          : undefined)
     player.animate(
       dx,
       dz,
       seconds,
-      interactions.progress !== null || (doors.moving && clear),
-      interactions.facing,
+      gesture,
+      traversalPose?.progress ?? interactions.progress ?? doors.progress,
+      traversalPose?.yaw ??
+        (doorGesture
+          ? Math.atan2(entrance.x - position.x, entrance.z - position.z)
+          : interactions.facing),
+      traversal.pose,
     )
     camera.follow(position, seconds)
     const { water: waves, fading, transparency, colliders } = clock.effects
@@ -119,7 +139,21 @@ export async function initialize(advance: () => Promise<void>) {
       colliderView ??= createColliderView(scene, obstacles, steps, actions)
     colliderView?.(colliders, position, clock.effects.interactions)
     motion(seconds, wind, waves)
-    fade(position, seconds, fading, transparency)
+    const climbing = traversalPose?.kind === 'climb' ? traversalPose.id : undefined
+    const support =
+      traversalPose?.kind === 'climb'
+        ? traversalPose.progress >= 0.64
+          ? climbing
+          : undefined
+        : traversal.platform
+    fade(
+      position,
+      seconds,
+      fading,
+      transparency,
+      support ? `${support}-deck` : traversalPose?.kind === 'vault' ? 'crate-road' : undefined,
+      climbing && `${climbing}-ladder`,
+    )
     scene.render()
     redraw = false
     const now = performance.now()

@@ -3,6 +3,28 @@ import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGener
 import type { Scene } from '@babylonjs/core/scene'
 import { createShapes } from '../graphics/shapes'
 import { walkSpeed } from '../world/movement.ts'
+import type { ContactPose } from '../world/contacts.ts'
+import { lake, waterY } from '../world/layout.ts'
+import { groundHeight } from '../world/terrain.ts'
+
+export type Gesture = 'water' | 'search' | 'door' | 'climb' | 'vault'
+
+// Cadeia de dois segmentos no plano de flexão. O alcance é limitado pelo rig.
+function aim(
+  first: TransformNode,
+  second: TransformNode,
+  forward: number,
+  dy: number,
+  a: number,
+  b: number,
+  bend: number,
+) {
+  const cosine = (forward * forward + dy * dy - a * a - b * b) / (2 * a * b)
+  const joint = bend * Math.acos(Math.max(-1, Math.min(1, cosine)))
+  first.rotation.x =
+    Math.atan2(-forward, -dy) - Math.atan2(b * Math.sin(joint), a + b * Math.cos(joint))
+  second.rotation.x = joint
+}
 
 export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
   const { box, cylinder, bake } = createShapes(scene)
@@ -53,51 +75,154 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
   const limbs = [-1, 1].map((side) => {
     const leg = joint('hip', side * 0.119, 0.67)
     cylinder(shorts, 0, -0.12, 0, 0.21, 0.33, 0.236)
-    cylinder(skin, 0, -0.335, 0, 0.136, 0.18, 0.165)
-    cylinder(boots, 0, -0.485, 0, 0.154, 0.193, 0.181)
-    box(leather, 0, -0.586, 0.042, 0.188, 0.123, 0.286)
-    box(boots, 0, -0.649, 0.042, 0.195, 0.042, 0.298)
     bake(shadows, leg)
+    const knee = joint('knee', 0, -0.31, leg)
+    cylinder(skin, 0, -0.025, 0, 0.136, 0.18, 0.165)
+    cylinder(boots, 0, -0.175, 0, 0.154, 0.193, 0.181)
+    bake(shadows, knee)
+    const ankle = joint('ankle', 0, -0.27, knee)
+    box(leather, 0, -0.006, 0.042, 0.188, 0.123, 0.286)
+    box(boots, 0, -0.069, 0.042, 0.195, 0.042, 0.298)
+    bake(shadows, ankle)
 
-    const arm = joint('shoulder', side * 0.284, 0.5, torso)
+    const arm = joint('shoulder', side * 0.284, 1.17)
     arm.rotation.z = side * 0.115
     cylinder(shirt, 0, -0.056, 0, 0.189, 0.244, 0.205)
-    cylinder(skin, 0, -0.316, 0.021, 0.117, 0.314, 0.163).rotation.x = -0.145
-    cylinder(skin, 0, -0.494, 0.064, 0.12, 0.133, 0.142)
+    cylinder(skin, 0, -0.2, 0, 0.144, 0.15, 0.163)
     bake(shadows, arm)
-    return { leg, arm, side }
+    const elbow = joint('elbow', 0, -0.265, arm)
+    cylinder(skin, 0, -0.11, 0, 0.117, 0.24, 0.15)
+    cylinder(skin, 0, -0.255, 0, 0.12, 0.12, 0.142)
+    bake(shadows, elbow)
+    return { leg, knee, ankle, arm, elbow, side }
   })
 
   let phase = 0
   let time = 0
   let stride = 0
-  let reach = 0
-  function animate(dx: number, dz: number, seconds: number, interacting = false, facing?: number) {
+  function animate(
+    dx: number,
+    dz: number,
+    seconds: number,
+    gesture?: Gesture,
+    progress = 0,
+    facing?: number,
+    pose?: ContactPose,
+  ) {
     const distance = Math.hypot(dx, dz)
-    const walking = distance > 1e-6
-    if (walking) root.rotation.y = Math.atan2(dx, dz)
-    else if (facing !== undefined) root.rotation.y = facing
+    const walking = !gesture && distance > 1e-6
+    const blend = seconds ? 1 - Math.exp(-16 * seconds) : 1
+    let yaw = facing ?? (walking ? Math.atan2(dx, dz) : undefined)
+    let shore = Infinity
+    if (gesture === 'water') {
+      for (const arc of lake) {
+        const dx = arc.x - root.position.x,
+          dz = arc.z - root.position.z
+        const gap = Math.hypot(dx, dz) - arc.radius
+        if (gap < shore) {
+          shore = gap
+          yaw = Math.atan2(dx, dz)
+        }
+      }
+    }
+    if (yaw !== undefined) {
+      const diff = yaw - root.rotation.y
+      root.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * blend
+    }
     time += seconds
     phase += distance * 5.6
     const pace = walking && seconds > 0 ? Math.min(1, distance / (walkSpeed * seconds)) : 0
     stride += (pace - stride) * (1 - Math.exp(-18 * seconds))
     const breath = Math.sin(time * 2.6) * (1 - stride)
     const swing = Math.sin(phase) * stride
-    reach += (Number(interacting && !walking) - reach) * (1 - Math.exp(-12 * seconds))
-    torso.rotation.x = reach * 0.36
-    torso.position.y = 0.67 + 0.012 * breath + 0.031 * Math.abs(swing)
+    const reach = gesture ? Math.min(1, progress * 6, (1 - progress) * 6) : 0
+    const beat = Math.sin(progress * Math.PI * 10)
+    const bend = reach * (gesture === 'water' ? 1.25 : 0.32)
+    const height = 0.67 * Math.cos(bend)
+    const lean = reach * (gesture === 'water' ? 1.22 : gesture === 'search' ? 0.72 : 0.24)
+    torso.rotation.x += (lean - torso.rotation.x) * blend
+    torso.position.y +=
+      (height + 0.012 * breath + 0.031 * Math.abs(swing) - torso.position.y) * blend
     torso.rotation.y = 0.095 * swing
-    for (const { leg, arm, side } of limbs) {
-      leg.rotation.x = side * swing * 0.43
-      leg.position.y = 0.67 + 0.064 * Math.max(0, -side * Math.cos(phase)) * stride
-      arm.rotation.x =
-        -side * swing * 0.47 + 0.034 * breath - reach * (1.42 + side * 0.23 * Math.sin(time * 9))
+    if (pose) {
+      torso.position.y = pose.hip
+      torso.rotation.x = pose.lean
+      torso.rotation.y = 0
+    }
+    for (const { leg, knee, ankle, arm, elbow, side } of limbs) {
+      const lift = bend
+      leg.rotation.x += (side * swing * 0.43 - lift - leg.rotation.x) * blend
+      knee.rotation.x += (lift * 2 - knee.rotation.x) * blend
+      leg.position.y +=
+        (height + 0.064 * Math.max(0, -side * Math.cos(phase)) * stride - leg.position.y) * blend
+      let extension = reach * (1.4 + side * beat * 0.22)
+      if (gesture === 'door') extension = reach * (1.85 - progress * 0.65 + side * 0.28)
+      arm.position.y = torso.position.y + 0.5 * Math.cos(torso.rotation.x)
+      arm.position.z = 0.5 * Math.sin(torso.rotation.x)
+      arm.rotation.x +=
+        (torso.rotation.x - side * swing * 0.47 + 0.034 * breath - extension - arm.rotation.x) *
+        blend
+      arm.rotation.y *= 1 - blend
+      arm.rotation.z += (side * 0.115 - arm.rotation.z) * blend
+      elbow.rotation.x *= 1 - blend
+      ankle.rotation.x *= 1 - blend
+      const index = side < 0 ? 0 : 1
+      const hand = pose?.hands[index]
+      if (pose && hand) {
+        const foot = pose.feet[index]
+        leg.position.y = pose.hip
+        aim(
+          leg,
+          knee,
+          foot.forward - pose.root.forward,
+          foot.y + 0.09 - pose.root.y - pose.hip,
+          0.31,
+          0.27,
+          1,
+        )
+        ankle.rotation.x = -leg.rotation.x - knee.rotation.x
+        arm.rotation.y = arm.rotation.z = 0
+        aim(
+          arm,
+          elbow,
+          hand.forward - pose.root.forward - arm.position.z,
+          hand.y - pose.root.y - arm.position.y,
+          0.265,
+          0.255,
+          -1,
+        )
+      } else if (gesture === 'water') {
+        const scoop = Math.max(0, Math.min(1, (progress - 0.25) / 0.34))
+        const liftWater = 0.18 * Math.sin(Math.PI * Math.max(0, (progress - 0.53) / 0.47))
+        const forward = (Math.min(0.89, shore + 0.07) - liftWater * 0.65) * reach
+        const lateral = -side * (0.08 + 0.145 * scoop) * reach
+        const handX = arm.position.x + lateral
+        const sin = Math.sin(root.rotation.y),
+          cos = Math.cos(root.rotation.y)
+        const surface = Math.max(
+          waterY,
+          groundHeight(
+            root.position.x + forward * sin + handX * cos,
+            root.position.z + forward * cos - handX * sin,
+          ),
+        )
+        const palmY =
+          (arm.position.y - 0.52) * (1 - reach) +
+          (surface - root.position.y + 0.07 + liftWater) * reach
+        const dz = forward - arm.position.z
+        arm.rotation.y = Math.atan2(lateral, dz)
+        arm.rotation.z = 0
+        aim(arm, elbow, Math.hypot(lateral, dz), palmY - arm.position.y, 0.265, 0.255, -1)
+        leg.position.y = torso.position.y
+        aim(leg, knee, 0, 0.09 - leg.position.y, 0.31, 0.27, 1)
+        ankle.rotation.x = -leg.rotation.x - knee.rotation.x
+      }
     }
   }
   function reset() {
     root.position.set(0, 0, 0)
     root.rotation.y = (3 * Math.PI) / 4
-    phase = time = stride = reach = 0
+    phase = time = stride = 0
     animate(0, 0, 0)
   }
   return {

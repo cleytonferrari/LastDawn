@@ -32,9 +32,21 @@ export function createOcclusion(meshes: Mesh[], towardCamera: Vector3) {
     }
     return false
   }
-  function update(position: Vector3, seconds: number, enabled: boolean, transparency: number) {
+  function update(
+    position: Vector3,
+    seconds: number,
+    enabled: boolean,
+    transparency: number,
+    support?: string,
+    ladder?: string,
+  ) {
     const blend = 1 - Math.exp(-13 * seconds)
     for (const mesh of meshes) {
+      if (mesh.name === support || mesh.name === ladder) {
+        mesh.visibility = 1
+        mesh.material = solid
+        continue
+      }
       const target = enabled && hides(mesh, position) ? 1 - transparency : 1
       if (mesh.visibility === target) continue
       const next = mesh.visibility + (target - mesh.visibility) * blend

@@ -1,0 +1,160 @@
+import { container, crates, edge } from './layout.ts'
+import { move, playerRadius, walkSpeed, type Obstacle } from './movement.ts'
+import { walkHeight, type Rock } from './surfaces.ts'
+import { ladderPose, vaultPose, type ContactPose } from './contacts.ts'
+
+type Point = { x: number; z: number }
+type Feet = Point & { y: number }
+const tower = { x: -2, z: 1.55, width: 4.4, depth: 4.2 }
+export const platforms = {
+  tower: { ...tower, y: 3.255, solids: [{ x: tower.x, z: tower.z, width: 2.56, depth: 2.25 }] },
+  container: { ...container, y: 1.927, solids: [] },
+}
+type Platform = keyof typeof platforms
+export const ladders = {
+  tower: {
+    bottom: { x: 0.64, z: 1.07 },
+    top: { x: -0.2, z: 1.07 },
+    yaw: -Math.PI / 2,
+  },
+  container: {
+    bottom: { x: container.x, z: container.z + container.depth / 2 + 0.48 },
+    top: { x: container.x, z: container.z + container.depth / 2 - 0.4 },
+    yaw: Math.PI,
+  },
+}
+export const vaultCrate = crates.find(({ id }) => id === 'crate-road')!
+export const vaultEnds = [-1, 1].map((side) => ({ x: vaultCrate.x + side * 0.88, z: vaultCrate.z }))
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
+
+function free(point: Point, obstacles: Obstacle[]) {
+  if (Math.max(Math.abs(point.x), Math.abs(point.z)) > edge - playerRadius) return false
+  return obstacles.every((o) => {
+    if ('radius' in o) return distance(point, o) >= playerRadius + o.radius
+    const dx = Math.max(0, Math.abs(point.x - o.x) - o.width / 2)
+    const dz = Math.max(0, Math.abs(point.z - o.z) - o.depth / 2)
+    return Math.hypot(dx, dz) >= playerRadius
+  })
+}
+
+type Passage =
+  | { kind: 'climb'; id: Platform; progress: number; yaw: number }
+  | { kind: 'vault'; end: number; progress: number; yaw: number }
+
+export class Traversal {
+  platform?: Platform
+  passage?: Passage
+  pose?: ContactPose
+  private aligning = false
+  private obstacles: Obstacle[]
+  private steps: Rock[]
+
+  constructor(obstacles: Obstacle[], steps: Rock[]) {
+    this.obstacles = obstacles
+    this.steps = steps
+  }
+
+  reset() {
+    this.platform = this.passage = undefined
+    this.pose = undefined
+    this.aligning = false
+  }
+
+  groundY(p: Point) {
+    if (
+      Math.abs(p.x - container.x) < container.width / 2 &&
+      Math.abs(p.z - container.z) < container.depth / 2
+    )
+      return 0.02
+    return walkHeight(p.x, p.z, this.steps)
+  }
+
+  startClimb(id: Platform) {
+    if (
+      this.passage ||
+      (this.platform && this.platform !== id) ||
+      !free(ladders[id].bottom, this.obstacles)
+    )
+      return
+    this.passage = { kind: 'climb', id, progress: this.platform ? 1 : 0, yaw: ladders[id].yaw }
+    this.aligning = true
+  }
+
+  startVault(end: number) {
+    if (this.passage || this.platform || !vaultEnds.every((p) => free(p, this.obstacles)))
+      return 'Destino bloqueado.'
+    this.passage = { kind: 'vault', end, progress: 0, yaw: end === 0 ? Math.PI / 2 : -Math.PI / 2 }
+    this.aligning = true
+  }
+
+  private walk(p: Feet, direction: Point, dt: number) {
+    if (!this.platform) {
+      move(p, direction, dt, this.obstacles)
+      p.y = this.groundY(p)
+      return
+    }
+    const deck = platforms[this.platform]
+    move(p, direction, dt, deck.solids)
+    const w = deck.width / 2 - playerRadius,
+      d = deck.depth / 2 - playerRadius
+    p.x = clamp(p.x, deck.x - w, deck.x + w)
+    p.z = clamp(p.z, deck.z - d, deck.z + d)
+    p.y = deck.y
+  }
+
+  update(p: Feet, direction: Point, dt: number, yaw = this.passage?.yaw) {
+    const action = this.passage
+    this.pose = undefined
+    if (!action) return this.walk(p, direction, dt)
+    const climbing = action.kind === 'climb'
+    const { bottom, top } = climbing
+      ? ladders[action.id]
+      : { bottom: vaultEnds[action.end], top: vaultEnds[1 - action.end] }
+    if (this.aligning) {
+      const target = this.platform ? top : bottom
+      const gap = distance(p, target)
+      if (gap > 0.00001) {
+        this.walk(
+          p,
+          { x: (target.x - p.x) / gap, z: (target.z - p.z) / gap },
+          Math.min(dt, gap / walkSpeed),
+        )
+        // Uma aproximação obstruída não pode teletransportar o jogador.
+        if (dt > 0 && distance(p, target) >= gap - 1e-9) this.passage = undefined
+        return
+      }
+      if (yaw !== undefined && Math.cos(action.yaw - yaw) < 0.999) return
+      this.aligning = false
+    }
+    if (climbing) {
+      const deck = platforms[action.id]
+      const axis = (direction.z - direction.x) / Math.SQRT2
+      action.progress = clamp(action.progress + (axis * dt * 1.25) / (deck.y + 0.8), 0, 1)
+      this.pose = ladderPose(
+        action.id,
+        action.progress,
+        this.groundY(bottom),
+        deck.y,
+        distance(bottom, top),
+      )
+      if ((action.progress === 0 && axis < 0) || (action.progress === 1 && axis > 0)) {
+        this.platform = action.progress === 1 ? action.id : undefined
+        this.passage = undefined
+      }
+    } else {
+      action.progress = Math.min(1, action.progress + dt / 1.4)
+      this.pose = vaultPose(
+        action.progress,
+        this.groundY(bottom),
+        this.groundY(top),
+        distance(bottom, top),
+      )
+      if (action.progress === 1) this.passage = undefined
+    }
+    const fraction = this.pose.root.forward / distance(bottom, top)
+    p.x = bottom.x + (top.x - bottom.x) * fraction
+    p.z = bottom.z + (top.z - bottom.z) * fraction
+    p.y = this.pose.root.y
+  }
+}

@@ -7,6 +7,8 @@ import { playerRadius, type Obstacle } from '../world/movement.ts'
 import type { Rock } from '../world/surfaces.ts'
 import { groundHeight } from '../world/terrain.ts'
 import type { createWorldActions } from '../world/actions.ts'
+import { platforms, ladders } from '../world/traversal.ts'
+import { container } from '../world/layout.ts'
 
 function outline(shape: Obstacle, local = false) {
   const points: Vector3[] = []
@@ -54,7 +56,7 @@ export function createColliderView(
     object,
     mesh: draw(
       object.id + '-range',
-      object.areas.map((area) => outline(area)),
+      object.areas.map((area) => outline(area).map((p) => new Vector3(p.x, area.y ?? p.y, p.z))),
       '#71aaff',
     ),
   }))
@@ -63,6 +65,26 @@ export function createColliderView(
   const solids = obstacles.filter((o) => !moving.has(o)).map((o) => outline(o))
   solids.push(outline({ x: 0, z: 0, width: edge * 2, depth: edge * 2 }))
   const world = draw('solids', solids, '#ff407a')
+  const levels = draw(
+    'navigation-levels',
+    [
+      outline(container, true).map((p) => new Vector3(p.x, 0.02, p.z)),
+      ...Object.values(platforms).flatMap((deck) =>
+        [deck, ...deck.solids].map((shape) =>
+          outline(shape, true).map((p) => new Vector3(p.x, deck.y, p.z)),
+        ),
+      ),
+      ...Object.entries(ladders).map(([id, { bottom, top }]) => {
+        const y = platforms[id as keyof typeof platforms].y
+        return [
+          new Vector3(bottom.x, groundHeight(bottom.x, bottom.z), bottom.z),
+          new Vector3(bottom.x, y, bottom.z),
+          new Vector3(top.x, y, top.z),
+        ]
+      }),
+    ],
+    '#72f4ad',
+  )
   const supports = draw(
     'steps',
     steps.map((o) => outline(o)),
@@ -83,6 +105,7 @@ export function createColliderView(
       mesh.color = object === actions?.interactions.selected ? selected : normal
     }
     world.isVisible = supports.isVisible = player.isVisible = visible
+    levels.isVisible = visible
     if (visible) player.position.copyFrom(position)
   }
 }

@@ -61,6 +61,18 @@ test('a caminhonete recupera a opacidade ao desligar o efeito e conserva os coli
   assert.deepEqual(obstacles, copy)
 })
 
+test('a cabine oculta o jogador sem apagar seu piso, a escada ou os pilares', () => {
+  const meshes = batches.filter((b) => b.occluder).map((b) => b.mesh)
+  const fade = createOcclusion(meshes, view)
+  const position = new Vector3(-2.8, 3.255, 3.25)
+  fade(position, 1, true, 0.75, 'tower-deck')
+  assert.equal(scene.getMeshByName('tower-cabin').visibility, 0.25)
+  for (const name of ['tower-deck', 'tower-ladder', 'tower-pillars-1']) {
+    assert.equal(scene.getMeshByName(name).visibility, 1)
+  }
+  fade(position, 1, false, 0.75)
+})
+
 test('vento move copas, vegetação e bandeira, mantendo bases e troncos imóveis', () => {
   const wind = new Wind()
   wind.direction = 90
@@ -78,7 +90,10 @@ test('vento move copas, vegetação e bandeira, mantendo bases e troncos imóvei
       mesh.name,
     )
     for (let i = 0; i < anchors.length; i++) {
-      if (Number.isNaN(anchors[i]) || (mesh.name !== 'tower' && before[i * 3 + 1] <= anchors[i]))
+      if (
+        Number.isNaN(anchors[i]) ||
+        (mesh.name !== 'tower-flag' && before[i * 3 + 1] <= anchors[i])
+      )
         assert.equal(after[i * 3 + 2], before[i * 3 + 2])
     }
   })

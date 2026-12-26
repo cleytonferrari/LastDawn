@@ -11,7 +11,7 @@ function movingParts(mesh: Mesh, anchors: Float32Array) {
   const base = new Float32Array(mesh.getVerticesData('position')!)
   const points = base.slice()
   mesh.setVerticesData('position', points, true)
-  const flag = mesh.name === 'tower'
+  const flag = mesh.name === 'tower-flag'
   const glints = mesh.name === 'glints'
   const lilies = mesh.name === 'lilies'
   const tree = mesh.name === 'pine' || mesh.name === 'broadleaf'

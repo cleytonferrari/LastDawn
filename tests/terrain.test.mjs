@@ -20,12 +20,89 @@ import {
 } from '../src/world/layout.ts'
 import { move, walkSpeed, playerRadius } from '../src/world/movement.ts'
 import { walkHeight } from '../src/world/surfaces.ts'
+import { platforms, ladders, vaultEnds, vaultCrate } from '../src/world/traversal.ts'
 
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
 const engine = new NullEngine()
 const scene = new Scene(engine)
 const { obstacles, steps, actions } = buildWorld(scene, { addShadowCaster() {} })
 after(() => engine.dispose())
+
+for (const [id, { bottom, top }] of Object.entries(ladders)) {
+  test(`${id}: alinhar, parar, inverter, caminhar no alto e desembarcar no solo`, () => {
+    actions.reset()
+    const { traversal, interactions } = actions
+    const p = { ...bottom, y: traversal.groundY(bottom) }
+    p.z += 0.12
+    const still = { x: 0, z: 0 }
+    const up = { x: -Math.SQRT1_2, z: Math.SQRT1_2 }
+    const down = { x: -up.x, z: -up.z }
+    const frames = (input, count) => {
+      for (let i = 0; i < count; i++) traversal.update(p, input, 1 / 60)
+    }
+    interactions.update(p, 0, false, true, 0)
+    assert.equal(traversal.passage?.kind, 'climb')
+    assert.equal(interactions.selected, undefined)
+    frames(still, 30)
+    assert.ok(Math.hypot(p.x - bottom.x, p.z - bottom.z) < 1e-5)
+    frames(up, 40)
+    const midway = { ...p }
+    frames({ x: 0.7, z: 0.7 }, 10)
+    assert.deepEqual(p, midway)
+    frames(down, 10)
+    assert.ok(p.y < midway.y && p.y > traversal.groundY(bottom))
+    for (let i = 0; i < 300 && traversal.passage; i++) frames(up, 1)
+    assert.equal(traversal.platform, id)
+    assert.ok(Math.hypot(p.x - top.x, p.z - top.z) < 1e-8)
+    assert.ok(p.y - traversal.groundY(p) > 1.8)
+    if (id === 'container') assert.equal(traversal.groundY(p), 0.02)
+    if (id === 'tower') {
+      frames({ x: -1, z: 0 }, 120)
+      assert.ok(
+        p.x >= platforms.tower.x + platforms.tower.solids[0].width / 2 + playerRadius - 1e-8,
+      )
+    }
+    frames({ x: 1, z: 0 }, 240)
+    assert.ok(p.x <= platforms[id].x + platforms[id].width / 2 - playerRadius + 1e-8)
+    assert.equal(p.y, platforms[id].y)
+    Object.assign(p, top)
+    interactions.update(p, 0, false, true, 0)
+    assert.equal(traversal.passage?.kind, 'climb')
+    for (let i = 0; i < 300 && traversal.passage; i++) frames(down, 1)
+    assert.equal(traversal.platform, undefined)
+    assert.equal(traversal.passage, undefined)
+    assert.equal(p.y, traversal.groundY(bottom))
+    actions.reset()
+  })
+}
+
+test('transposição exige destino livre e exclui caminhada, escalada e outras ações', () => {
+  actions.reset()
+  const { traversal, interactions } = actions
+  const p = { ...vaultEnds[0], y: traversal.groundY(vaultEnds[0]) }
+  const press = () => interactions.update(p, 0, false, true, 0)
+  actions.searched.add(vaultCrate.id)
+  const blocker = { ...vaultEnds[1], radius: 0.2 }
+  obstacles.push(blocker)
+  try {
+    assert.equal(press(), 'Destino bloqueado.')
+    assert.equal(traversal.passage, undefined)
+  } finally {
+    obstacles.pop()
+  }
+  press()
+  assert.equal(traversal.passage?.kind, 'vault')
+  traversal.startClimb('tower')
+  traversal.update(p, { x: 0, z: 1 }, 0.7)
+  assert.equal(p.z, vaultCrate.z)
+  assert.ok(p.y >= 0.9)
+  traversal.update(p, { x: 0, z: 1 }, 0.7)
+  assert.equal(traversal.passage, undefined)
+  assert.equal(p.x, vaultEnds[1].x)
+  press()
+  actions.reset()
+  assert.equal(traversal.passage, undefined)
+})
 
 test('as caixas são independentes, a água é repetível e nova partida restaura a busca', () => {
   const { interactions } = actions

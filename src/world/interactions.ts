@@ -1,5 +1,5 @@
 type Point = { x: number; z: number }
-export type Area = Point & { radius: number }
+export type Area = Point & { radius: number; y?: number }
 export type Interaction = {
   id: string
   areas: Area[]
@@ -63,11 +63,12 @@ export class Interactions {
     if (moving || this.active !== target) this.active = undefined
     if (!target) return
     if (this.active) {
+      this.facing = this.targetYaw
       this.elapsed += seconds
       if (this.elapsed < target.duration! - 1e-9) return
     } else {
       if (!pressed) return
-      if (!moving) this.facing = this.targetYaw
+      this.facing = this.targetYaw
       if (target.duration) {
         if (moving) return
         this.active = target

@@ -9,6 +9,8 @@ import { buildExpansion } from './expansion.ts'
 import { crates, edge, roadZ, side } from './layout.ts'
 import { createWorldActions } from './actions.ts'
 import { groundHeight } from './terrain.ts'
+import { ladders } from './traversal.ts'
+import { crateTop, crateWidth } from './contacts.ts'
 import type { Obstacle } from './movement'
 import { rockKind, type Rock } from './surfaces.ts'
 
@@ -53,8 +55,13 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
         i % 2 ? -0.76 : 0.76
     }
   }
-  shapes.group('tower')
   tower(shapes, -2, 1.55)
+  obstacles.push({
+    x: ladders.tower.bottom.x - 0.36,
+    z: ladders.tower.bottom.z,
+    width: 0.09,
+    depth: 0.86,
+  })
   obstacles.push({ x: -1.96, z: 1.55, width: 2.56, depth: 2.48 })
   shapes.group('truck')
   truck(shapes, -1.13, -3.56)
@@ -139,7 +146,7 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
   }
   for (const { id, x, z } of crates) {
     shapes.group(id)
-    box('#b87b48', x, 0.45, z, 0.91, 0.9, 0.91)
+    box('#b87b48', x, crateTop / 2, z, crateWidth, crateTop, crateWidth)
     obstacles.push({ x, z, width: 0.96, depth: 0.96 })
     for (const y of [0.12, 0.8]) box(wood, x, y, z, 0.96, 0.12, 0.96)
     box(wood, x + 0.46, 0.46, z, 0.05, 0.12, 1).rotation.x = 0.65
@@ -164,6 +171,6 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     if (kind === 'walkable') steps.push(rock)
   }
   const batches = shapes.bake(shadows)
-  const actions = createWorldActions(obstacles, batches, water)
+  const actions = createWorldActions(obstacles, batches, water, steps)
   return { obstacles, steps, batches, water, actions }
 }

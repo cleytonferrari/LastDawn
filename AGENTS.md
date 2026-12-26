@@ -2,7 +2,7 @@
 
 ## Propósito e escopo
 
-Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 07 acrescenta interações contextuais com o contêiner, as caixas e o lago. Preserve o posto, o sobrevivente, a ambientação, as telas e os controles. Mantenha chuva, neblina, outros efeitos climáticos, mecânicas de sobrevivência, NPCs, combate, inimigos, inventário, armazenamento de recursos, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
+Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 08 acrescenta escadas, plataformas elevadas e transposição contextual às interações com o contêiner, as caixas e o lago. Preserve o posto, o sobrevivente, a ambientação, as telas e os controles. Mantenha salto livre, chuva, neblina, outros efeitos climáticos, mecânicas de sobrevivência, NPCs, combate, inimigos, inventário, armazenamento de recursos, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
 
 ## Direção artística
 
@@ -22,6 +22,7 @@ Construa maquetes estilizadas em 3D low-poly. Combine silhuetas simples, vegeta�
 - `src/rendering/occlusion.ts`: testa raios paralelos do personagem em direção à câmera e suaviza a visibilidade de cada malha obstrutora. Preserve os colisores e o material opaco compartilhado.
 - `src/rendering/colliders.ts`: linhas de depuração ativadas em F2. Reutilize os obstáculos, apoios e raio do jogador da simulação.
 - `src/world/surfaces.ts`: classificação das pedras e altura de apoio do personagem. Só sólidos entram em `obstacles`; os transponíveis entram em `steps`. Elementos decorativos ficam fora de ambas as listas.
+- `src/world/traversal.ts`: apoio por nível, limites da varanda e do teto, alinhamento, escadas e transposição da caixa revistada. Reutilize os pontos e superfícies na geometria, nas ações e no F2.
 - `src/rendering/daylight.ts`: trajetória e interpolação das luzes, sombras e fundo. Reutilize a luz hemisférica, a direcional e o único mapa de sombras de 2048 pixels. Confira a continuidade inclusive à meia-noite.
 - `src/ui/flow.ts`: estados e transições. `src/ui/screens.ts`: navegação, foco e ações dos menus.
 - `src/rendering/`: motor Babylon.js, cena, iluminação e sombras.

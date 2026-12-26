@@ -1,5 +1,7 @@
 import type { Shapes } from '../graphics/shapes'
 import { container } from '../world/layout.ts'
+import { ladders } from '../world/traversal.ts'
+import { rungs } from '../world/contacts.ts'
 import { playerRadius, type Obstacle } from '../world/movement.ts'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
@@ -15,7 +17,6 @@ export function shippingContainer({ box, group }: Shapes) {
   const back = x - width / 2 + 0.05
   const walls = [{ x: back, z, width: 0.1, depth }]
   box(paint, back, 0.96, z, 0.1, 1.86, depth)
-  box(paint, x, 1.85, z, width, 0.08, depth)
   box(rust, x, 0.01, z, width, 0.02, depth)
   for (const sign of [-1, 1]) {
     const side = z + sign * (depth / 2 - 0.05)
@@ -28,11 +29,23 @@ export function shippingContainer({ box, group }: Shapes) {
       box(rust, x + end * (width / 2 - 0.065), 0.965, side, 0.14, 1.93, 0.13)
     for (const y of [0.09, 1.84]) box(rust, x, y, side, width, 0.15, 0.13)
   }
-  for (let i = -9; i <= 9; i++) box(rib, x + i * 0.22, 1.902, z, 0.1, 0.05, depth - 0.19)
   box('#ffebbb', x - 0.94, 1.22, z - depth / 2, 0.98, 0.48, 0.04)
   for (let i = -1; i <= 1; i++)
     box('#343638', x - 0.94 + i * 0.23, 1.22, z - depth / 2 - 0.03, 0.106, 0.38, 0.03).rotation.z =
       -0.4
+  group('container-deck')
+  box(paint, x, 1.85, z, width, 0.08, depth)
+  for (let i = -9; i <= 9; i++) box(rib, x + i * 0.22, 1.902, z, 0.1, 0.05, depth - 0.19)
+  group('container-ladder')
+  const r = rungs.container
+  const railZ = ladders.container.bottom.z - r.forward
+  walls.push({ x, z: railZ - 0.03, width: 0.84, depth: 0.09 })
+  for (const side of [-1, 1]) {
+    box(rust, x + side * 0.38, 1.17, railZ, 0.08, 2.34, 0.08)
+    for (const y of [0.3, 1.75]) box(rust, x + side * 0.38, y, railZ - 0.08, 0.08, 0.08, 0.22)
+  }
+  for (let i = 0; i < r.count; i++)
+    box('#d3ae72', x, r.first + i * r.spacing, railZ, 0.76, r.thickness, 0.07)
   for (const sign of [-1, 1]) {
     group(`door-${sign}`)
     const panel = z + sign * 0.46
@@ -98,6 +111,9 @@ export function createDoors(obstacles: Obstacle[], meshByName: (name: string) =>
     get moving() {
       return angle !== (open ? end : 0)
     },
+    get progress() {
+      return open ? angle / end : 1 - angle / end
+    },
     toggle() {
       open = !open
     },
@@ -105,7 +121,7 @@ export function createDoors(obstacles: Obstacle[], meshByName: (name: string) =>
       open = false
       pose(0)
     },
-    update(seconds: number, player: { x: number; z: number }) {
+    update(seconds: number, player?: { x: number; z: number }) {
       const goal = open ? end : 0
       let remaining = (seconds * end) / 0.65
       while (angle !== goal && remaining > 0) {
