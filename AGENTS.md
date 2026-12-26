@@ -19,6 +19,7 @@ Construa maquetes estilizadas em 3D low-poly. Combine silhuetas simples, vegeta�
 - `tests/`: testes unitários com o executor nativo do Node.js 24.
 - `src/graphics/`: primitivas, materiais e agrupamento de malhas.
 - `index.html`, `src/style.css` e `public/`: interface e recursos estáticos.
+- `prints/`: histórico visual do desenvolvimento. Ao receber um pedido de prints, siga [prints/AGENTS.md](prints/AGENTS.md) para criar o próximo conjunto de três capturas.
 
 ## Decisões técnicas
 
