@@ -6,6 +6,11 @@ export const asphaltHalfWidth = 1.55
 export const shoulderHalfWidth = 1.835
 export const house = { x: -8.7, z: 0.45, width: 3.5, depth: 3.1 }
 export const container = { x: -4.1, z: -8.4, width: 4.6, depth: 1.95 }
+export const crates = [
+  { id: 'crate-west', x: 2.85, z: 2.5 },
+  { id: 'crate-east', x: 3.9, z: 2.51 },
+  { id: 'crate-road', x: 3.6, z: 1.44 },
+]
 export const clearing = { x: 1.2, z: -8.65, width: 4.4, depth: 3.9 }
 
 export const lake = [

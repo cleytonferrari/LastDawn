@@ -7,6 +7,7 @@ import { createOcclusion } from './rendering/occlusion'
 import { createColliderView } from './rendering/colliders'
 import { createScreens } from './ui/screens'
 import { bindClock } from './ui/clock'
+import { bindInteraction } from './ui/interaction'
 import { WorldTime } from './world/time'
 import { Wind } from './world/wind'
 import { move } from './world/movement'
@@ -22,7 +23,9 @@ export async function initialize(advance: () => Promise<void>) {
   illuminate(time.decimalHour)
   const camera = createCamera(scene)
   await advance()
-  const { obstacles, steps, batches, water } = buildWorld(scene, shadows)
+  const { obstacles, steps, batches, water, actions } = buildWorld(scene, shadows)
+  const { interactions, doors } = actions
+  const actionView = bindInteraction(actions)
   let colliderView: ReturnType<typeof createColliderView> | undefined
   const motion = createAmbientMotion(batches, water)
   const fade = createOcclusion(
@@ -33,9 +36,12 @@ export async function initialize(advance: () => Promise<void>) {
   const player = createPlayer(scene, shadows)
   await advance()
 
+  let lastActionTime = 0
   const screens = createScreens(
     () => {
       player.reset()
+      actions.reset()
+      actionView.reset()
       camera.reset()
       input.reset()
       time.reset()
@@ -43,8 +49,10 @@ export async function initialize(advance: () => Promise<void>) {
       fade(player.position, 1, false, 0)
     },
     (playing) => {
+      input.clearAction()
       clock.frames.interrupt()
-      time.setPlaying(playing, performance.now())
+      lastActionTime = performance.now()
+      time.setPlaying(playing, lastActionTime)
     },
   )
   const clock = bindClock(time, wind, () => screens.flow.playing)
@@ -76,18 +84,40 @@ export async function initialize(advance: () => Promise<void>) {
       }
       return
     }
-    time.update(performance.now())
+    const frameTime = performance.now()
+    const actionSeconds = (frameTime - lastActionTime) / 1000
+    lastActionTime = frameTime
+    time.update(frameTime)
     illuminate(time.decimalHour)
     clock.update()
     const { position } = player
     const { x, z } = position
     move(position, direction, seconds, obstacles)
     position.y = walkHeight(position.x, position.z, steps)
-    player.animate(position.x - x, position.z - z, seconds)
+    const dx = position.x - x,
+      dz = position.z - z
+    const moving = Math.hypot(dx, dz) > 1e-6
+    const message = interactions.update(
+      position,
+      moving ? Math.atan2(dx, dz) : player.yaw,
+      moving,
+      direction.interact,
+      actionSeconds,
+    )
+    const clear = doors.update(seconds, position)
+    actionView.update(actionSeconds, direction.gamepad, clear ? message : 'Afaste-se das portas.')
+    player.animate(
+      dx,
+      dz,
+      seconds,
+      interactions.progress !== null || (doors.moving && clear),
+      interactions.facing,
+    )
     camera.follow(position, seconds)
     const { water: waves, fading, transparency, colliders } = clock.effects
-    if (colliders) colliderView ??= createColliderView(scene, obstacles, steps)
-    colliderView?.(colliders, position)
+    if (colliders || clock.effects.interactions)
+      colliderView ??= createColliderView(scene, obstacles, steps, actions)
+    colliderView?.(colliders, position, clock.effects.interactions)
     motion(seconds, wind, waves)
     fade(position, seconds, fading, transparency)
     scene.render()

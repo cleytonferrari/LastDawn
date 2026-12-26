@@ -49,6 +49,28 @@ canvas {
   font-size: 14px;
   z-index: 1;
 }
+#interaction {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--gap) + 60px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88vw;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: #162e29ed;
+  color: #fff9e8;
+  font-size: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+#interaction progress:not([hidden]) {
+  display: block;
+  margin-top: 6px;
+  height: 8px;
+  accent-color: #ebbd65;
+}
+#playing[inert] #interaction,
 #playing[inert] #time-panel {
   visibility: hidden;
 }

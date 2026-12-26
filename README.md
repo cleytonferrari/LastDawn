@@ -1,6 +1,6 @@
 # LastDawn
 
-Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. A **Fase 06** acrescenta vento, ondulações no lago e transparência gradual dos obstáculos que escondem o sobrevivente.
+Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 07**, o sobrevivente pode abrir o contêiner, revistar caixas e simular a coleta de água.
 
 ## Ambientação e visibilidade
 
@@ -52,7 +52,7 @@ A base passou de 13 × 13 para 22,5 × 22,5 unidades. São 506,25 unidades² de 
 - Do outro lado da estrada ficam o contêiner marítimo e a clareira plana de 4,4 × 3,9 unidades. Quatro estacas com pontas laranja demarcam o espaço para construções futuras.
 - Cinco elevações podem ser percorridas com os controles habituais. O personagem acompanha a superfície, e a câmera segue a mudança de altura sem alterar o ângulo isométrico.
 
-As construções e o veículo são elementos do cenário. Construção, coleta, inventário, natação, direção de veículos e combate estão fora desta fase.
+Construção, armazenamento de recursos, inventário, natação, direção de veículos e combate estão fora desta fase.
 
 ### Como o terreno funciona
 
@@ -90,11 +90,22 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 ## Controles da partida
 
 - `W`, `A`, `S`, `D` ou setas: caminhar para cima, esquerda, baixo e direita na tela. Combine duas direções para andar na diagonal.
+- `E` ou Cruz (✕): executar a ação indicada na tela.
 - Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 60% a 220%.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
 - Tecla `0` ou botão de seta circular: voltar a 100%.
 
 A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. O zoom inicial enquadra a maquete ampliada.
+
+### Interações contextuais
+
+Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, considerando a distância e a direção do sobrevivente. Pressione uma vez e solte. Durante uma ação com barra de progresso, caminhar cancela a ação e pausar preserva o progresso. A velocidade do relógio em F2 não altera a duração.
+
+- **Contêiner:** use as portas junto à clareira para abrir ou fechar. As folhas giram para dentro e param se o personagem estiver no caminho. Afaste-se para liberar o movimento. É possível entrar e operar as portas pelo lado de dentro.
+- **Caixas:** cada uma das três caixas de madeira do posto pode ser revistada uma vez por partida. A busca leva dois segundos.
+- **Lago:** na margem, coletar água leva dois segundos. A coleta é simulada e pode ser repetida.
+
+**Continuar** mantém o estado das portas e das caixas. **Iniciar jogo** fecha o contêiner e libera todas as buscas. Em **F2 → Ver interações**, as áreas disponíveis aparecem em azul e a selecionada em verde. O campo **Alvo** mostra o identificador do objeto.
 
 ### Movimento e colisões
 
@@ -116,6 +127,7 @@ Conecte o controle por USB ou Bluetooth e abra o jogo em `localhost` ou HTTPS. C
 | Direcional digital | Caminhar em oito direções na velocidade normal    |
 | L2 / LT            | Afastar a câmera                                  |
 | R2 / RT            | Aproximar a câmera                                |
+| Cruz / A           | Interagir                                         |
 
 Quanto maior a pressão no gatilho, mais rápido o zoom muda, respeitando os limites de 60% a 220%. Se houver entradas simultâneas de movimento, o teclado tem prioridade, seguido pelo direcional e pelo analógico.
 
@@ -125,14 +137,14 @@ O suporte depende de o navegador expor o dispositivo com `mapping: "standard"` p
 
 ## Verificações
 
-| Comando                | Função                                                                   |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `npm test`             | Testar ambiente, oclusão, FPS, tempo, telas, entradas, relevo e colisões |
-| `npm run lint`         | Verificar o código com ESLint                                            |
-| `npm run format:check` | Conferir a formatação com Prettier                                       |
-| `npm run format`       | Aplicar a formatação                                                     |
-| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                  |
-| `npm run preview`      | Servir o último build localmente                                         |
+| Comando                | Função                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `npm test`             | Testar interações, ambiente, oclusão, FPS, tempo, telas, entradas, relevo e colisões |
+| `npm run lint`         | Verificar o código com ESLint                                                        |
+| `npm run format:check` | Conferir a formatação com Prettier                                                   |
+| `npm run format`       | Aplicar a formatação                                                                 |
+| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                              |
+| `npm run preview`      | Servir o último build localmente                                                     |
 
 O Vite pode avisar que o módulo do jogo excede 500 kB minificado. Ele inclui o motor 3D e é carregado depois da interface inicial.
 

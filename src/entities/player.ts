@@ -71,29 +71,41 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
   let phase = 0
   let time = 0
   let stride = 0
-  function animate(dx: number, dz: number, seconds: number) {
+  let reach = 0
+  function animate(dx: number, dz: number, seconds: number, interacting = false, facing?: number) {
     const distance = Math.hypot(dx, dz)
     const walking = distance > 1e-6
     if (walking) root.rotation.y = Math.atan2(dx, dz)
+    else if (facing !== undefined) root.rotation.y = facing
     time += seconds
     phase += distance * 5.6
     const pace = walking && seconds > 0 ? Math.min(1, distance / (walkSpeed * seconds)) : 0
     stride += (pace - stride) * (1 - Math.exp(-18 * seconds))
     const breath = Math.sin(time * 2.6) * (1 - stride)
     const swing = Math.sin(phase) * stride
+    reach += (Number(interacting && !walking) - reach) * (1 - Math.exp(-12 * seconds))
+    torso.rotation.x = reach * 0.36
     torso.position.y = 0.67 + 0.012 * breath + 0.031 * Math.abs(swing)
     torso.rotation.y = 0.095 * swing
     for (const { leg, arm, side } of limbs) {
       leg.rotation.x = side * swing * 0.43
       leg.position.y = 0.67 + 0.064 * Math.max(0, -side * Math.cos(phase)) * stride
-      arm.rotation.x = -side * swing * 0.47 + 0.034 * breath
+      arm.rotation.x =
+        -side * swing * 0.47 + 0.034 * breath - reach * (1.42 + side * 0.23 * Math.sin(time * 9))
     }
   }
   function reset() {
     root.position.set(0, 0, 0)
     root.rotation.y = (3 * Math.PI) / 4
-    phase = time = stride = 0
+    phase = time = stride = reach = 0
     animate(0, 0, 0)
   }
-  return { position: root.position, animate, reset }
+  return {
+    position: root.position,
+    get yaw() {
+      return root.rotation.y
+    },
+    animate,
+    reset,
+  }
 }

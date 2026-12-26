@@ -22,6 +22,17 @@ export function createInputManager(
   const keyboard = bindMovement(playing)
   const zoom = bindZoom(canvas, project, playing)
   const menuKey = createMenuReader()
+  let pending = false
+  let gamepad = false
+  window.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    gamepad = false
+    if (playing() && event.code === 'KeyE' && !event.repeat && !event.defaultPrevented)
+      pending = true
+  })
+  window.addEventListener('blur', () => {
+    pending = false
+  })
   const indicator = document.querySelector<HTMLElement>('#gamepad')!
   function update(seconds: number) {
     // A lista atual também detecta controles conectados antes de abrir a página.
@@ -29,15 +40,28 @@ export function createInputManager(
     const pad = readGamepads(pads)
     const hidden = !pad.connected
     if (indicator.hidden !== hidden) indicator.hidden = hidden
-    const key = menuKey(pads)
+    const key = menuKey(pads, playing())
     const focused = document.hasFocus()
-    if (key && focused) screens.command(key)
+    const cross = playing() && key === 'confirm'
+    if (!pad.connected) gamepad = false
+    else if (key || pad.zoom || pad.right || pad.forward) gamepad = true
+    if (pending || keyboard().size) gamepad = false
+    const interact = pending || cross
+    pending = false
+    if (key && focused && !cross) screens.command(key)
     if (!focused || !playing()) {
       keyboard().clear()
-      return { x: 0, z: 0 }
+      return { x: 0, z: 0, interact: false, gamepad }
     }
     if (pad.zoom) zoom.change(pad.zoom * 60 * seconds)
-    return direction(keyboard(), pad)
+    return { ...direction(keyboard(), pad), interact, gamepad }
   }
-  return { update, resize: () => zoom.change(0), reset: zoom.reset }
+  return {
+    update,
+    resize: () => zoom.change(0),
+    reset: zoom.reset,
+    clearAction: () => {
+      pending = false
+    },
+  }
 }

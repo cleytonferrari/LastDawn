@@ -19,12 +19,16 @@ export function createOcclusion(meshes: Mesh[], towardCamera: Vector3) {
     [0, 0.24],
   ]
   function hides(mesh: Mesh, position: Vector3) {
-    // As malhas consolidadas já têm vértices em coordenadas mundiais.
+    // Só as portas articuladas precisam transformar o raio para o espaço local.
     ray.origin.set(position.x, position.y + 0.9, position.z)
-    if (!ray.intersectsBox(mesh.getBoundingInfo().boundingBox, 1)) return false
+    if (mesh.isWorldMatrixFrozen && !ray.intersectsBox(mesh.getBoundingInfo().boundingBox, 1))
+      return false
     for (const [side, height] of samples) {
       ray.origin.set(position.x + side, position.y + height, position.z + side)
-      if (mesh.intersects(ray, true).hit) return true
+      if (
+        (mesh.isWorldMatrixFrozen ? mesh.intersects(ray, true) : ray.intersectsMesh(mesh, true)).hit
+      )
+        return true
     }
     return false
   }

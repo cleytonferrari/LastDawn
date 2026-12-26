@@ -2,7 +2,7 @@
 
 ## Propósito e escopo
 
-Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 06 acrescenta vento, água dinâmica e transparência de obstáculos. Preserve o posto, o sobrevivente, as telas e os controles. Mantenha chuva, neblina, outros efeitos climáticos, mecânicas de sobrevivência, NPCs, combate, inimigos, inventário, coleta, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
+Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 07 acrescenta interações contextuais com o contêiner, as caixas e o lago. Preserve o posto, o sobrevivente, a ambientação, as telas e os controles. Mantenha chuva, neblina, outros efeitos climáticos, mecânicas de sobrevivência, NPCs, combate, inimigos, inventário, armazenamento de recursos, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
 
 ## Direção artística
 
@@ -12,6 +12,9 @@ Construa maquetes estilizadas em 3D low-poly. Combine silhuetas simples, vegeta�
 
 - `src/main.ts`: carregamento progressivo por etapas concluídas, sem espera artificial.
 - `src/game.ts`: inicialização da cena, ciclo de renderização, FPS e redimensionamento.
+- `src/world/interactions.ts`: registro por ID estável, alcance em XZ, seleção por distância e orientação, cancelamento e execução. Mantenha o núcleo independente do DOM, das malhas e dos efeitos específicos.
+- `src/world/actions.ts`: registra as áreas, rótulos, condições de disponibilidade, malhas de destaque e ações do mundo. Preserve os IDs `container`, `lake`, `crate-west`, `crate-east` e `crate-road` ao reorganizar a cena. O estado da partida inclui `doors.open` e `searched`. Reinicie ambos ao iniciar jogo.
+- `src/ui/interaction.ts`: destaque, comando do dispositivo ativo, progresso, avisos e ID selecionado. F2 usa as mesmas áreas do registro em `src/rendering/colliders.ts`.
 - `src/world/time.ts`: `WorldTime` fornece dia, hora, minuto, hora fracionária, período e velocidade sem depender do DOM ou do Babylon.js. Use esta instância como fonte de tempo para sistemas futuros.
 - `src/ui/clock.ts`: relógio e painel F2. `src/ui/frameStats.ts` usa os mesmos intervalos visíveis de partida para o FPS recente e as médias por período.
 - `src/world/wind.ts`: direção em graus e vetor de intensidade no plano XZ, independente da renderização. Use essa fonte em integrações futuras.
@@ -47,7 +50,9 @@ O modelo olha para +Z em repouso local. Os controles convertem os eixos da tela 
 
 `tests/terrain.test.mjs` usa o `NullEngine` do Babylon.js para conferir a geometria e os caminhos com os colisores reais. Nos módulos importados diretamente pelo Node.js, mantenha as extensões `.ts` nos imports locais e `.js` nos imports do Babylon.js.
 
-O gerenciador de entrada consulta `navigator.getGamepads()` a cada quadro. Preserve o funcionamento do teclado e do mouse quando a API estiver bloqueada ou indisponível. A conversão isométrica limita a magnitude a 1 e preserva inclinações parciais. O teclado tem prioridade no movimento e os gatilhos controlam o zoom independentemente dele. Durante a partida, L3, cruz, quadrado e triângulo estão reservados para correr, interagir, coletar e abrir o inventário. Nos menus, cruz confirma e círculo volta. Options e Esc alternam a pausa.
+O gerenciador de entrada consulta `navigator.getGamepads()` a cada quadro. Preserve o funcionamento do teclado e do mouse quando a API estiver bloqueada ou indisponível. A conversão isométrica limita a magnitude a 1 e preserva inclinações parciais. O teclado tem prioridade no movimento e os gatilhos controlam o zoom independentemente dele. Durante a partida, E ou Cruz interage uma vez por pressão. L3, quadrado e triângulo estão reservados para correr, coletar e abrir o inventário. Nos menus, Cruz confirma e círculo volta. Options e Esc alternam a pausa.
+
+Atualize as ações apenas em `playing`, em segundos reais independentes do relógio do mundo. Sem `duration`, execute no instante da pressão. Revistar e simular a coleta de água levam dois segundos; cancele ao perder o alvo ou quando houver deslocamento efetivo. O lago usa os arcos de `lake` com alcance adicional. As duas portas em `src/entities/container.ts` usam pivôs móveis, com colisores circulares atualizados em pequenos passos e teste de espaço para o jogador. Mantenha suas matrizes descongeladas e transforme os raios de oclusão para o espaço local dessas malhas.
 
 Centralize as transições em `flow.ts`: `loading`, `menu`, `playing`, `pause` e `help`. A ajuda guarda a origem. Atualize a simulação apenas em `playing`; mantenha a leitura do controle nos menus e trate cada pressão uma única vez. Continuar preserva a partida. Iniciar jogo redefine personagem, câmera e zoom, reutilizando a cena existente.
 

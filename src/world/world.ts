@@ -6,7 +6,8 @@ import { truck } from '../entities/truck.ts'
 import { pine } from '../entities/vegetation.ts'
 import { createTerrainMesh } from '../graphics/terrainMesh.ts'
 import { buildExpansion } from './expansion.ts'
-import { edge, roadZ, side } from './layout.ts'
+import { crates, edge, roadZ, side } from './layout.ts'
+import { createWorldActions } from './actions.ts'
 import { groundHeight } from './terrain.ts'
 import type { Obstacle } from './movement'
 import { rockKind, type Rock } from './surfaces.ts'
@@ -136,12 +137,8 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     obstacles.push({ x, z, radius: 0.615 / 2 })
     for (const y of [0.17, 0.62]) cylinder('#543e32', x, y, z, 0.615, 0.065, 0.615, 12)
   }
-  for (const [x, z] of [
-    [2.85, 2.5],
-    [3.9, 2.51],
-    [3.6, 1.44],
-  ]) {
-    shapes.group('crate')
+  for (const { id, x, z } of crates) {
+    shapes.group(id)
     box('#b87b48', x, 0.45, z, 0.91, 0.9, 0.91)
     obstacles.push({ x, z, width: 0.96, depth: 0.96 })
     for (const y of [0.12, 0.8]) box(wood, x, y, z, 0.96, 0.12, 0.96)
@@ -166,5 +163,7 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     if (kind === 'solid') obstacles.push(rock)
     if (kind === 'walkable') steps.push(rock)
   }
-  return { obstacles, steps, batches: shapes.bake(shadows), water }
+  const batches = shapes.bake(shadows)
+  const actions = createWorldActions(obstacles, batches, water)
+  return { obstacles, steps, batches, water, actions }
 }

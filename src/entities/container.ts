@@ -1,22 +1,43 @@
 import type { Shapes } from '../graphics/shapes'
 import { container } from '../world/layout.ts'
+import { playerRadius, type Obstacle } from '../world/movement.ts'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 
-export function shippingContainer({ box }: Shapes) {
+const door = container.x + container.width / 2
+export const entrance = { x: door, z: container.z, radius: 1.22 }
+
+export function shippingContainer({ box, group }: Shapes) {
   const { x, z, width, depth } = container
   const paint = '#b73e24',
     rust = '#893625',
     rib = '#da542b'
-  const door = x + width / 2
-  box(paint, x, 0.96, z, width - 0.1, 1.86, depth - 0.1)
+  const back = x - width / 2 + 0.05
+  const walls = [{ x: back, z, width: 0.1, depth }]
+  box(paint, back, 0.96, z, 0.1, 1.86, depth)
+  box(paint, x, 1.85, z, width, 0.08, depth)
+  box(rust, x, 0.01, z, width, 0.02, depth)
   for (const sign of [-1, 1]) {
     const side = z + sign * (depth / 2 - 0.05)
+    walls.push({ x, z: side, width, depth: 0.14 })
+    box(paint, x, 0.96, side, width, 1.86, 0.09)
     for (let i = -9; i <= 9; i++) {
       box(i % 5 ? rib : rust, x + i * 0.223, 0.96, side, 0.102, 1.69, 0.09)
     }
     for (const end of [-1, 1])
       box(rust, x + end * (width / 2 - 0.065), 0.965, side, 0.14, 1.93, 0.13)
     for (const y of [0.09, 1.84]) box(rust, x, y, side, width, 0.15, 0.13)
+  }
+  for (let i = -9; i <= 9; i++) box(rib, x + i * 0.22, 1.902, z, 0.1, 0.05, depth - 0.19)
+  box('#ffebbb', x - 0.94, 1.22, z - depth / 2, 0.98, 0.48, 0.04)
+  for (let i = -1; i <= 1; i++)
+    box('#343638', x - 0.94 + i * 0.23, 1.22, z - depth / 2 - 0.03, 0.106, 0.38, 0.03).rotation.z =
+      -0.4
+  for (const sign of [-1, 1]) {
+    group(`door-${sign}`)
     const panel = z + sign * 0.46
+    if (sign < 0)
+      box('#ebbd65', door + 0.04, 1.52, panel, 0.035, 0.23, 0.23).rotation.x = Math.PI / 4
     box(rust, door - 0.045, 0.96, panel, 0.08, 1.8, 0.9)
     box(paint, door, 0.96, panel, 0.056, 1.65, 0.82)
     for (const offset of [-0.24, 0.24]) {
@@ -24,11 +45,76 @@ export function shippingContainer({ box }: Shapes) {
       box('#343638', door + 0.08, 0.81, panel + offset, 0.06, 0.07, 0.23)
     }
   }
-  for (let i = -9; i <= 9; i++) box(rib, x + i * 0.22, 1.902, z, 0.1, 0.05, depth - 0.19)
-  box('#ffebbb', x - 0.94, 1.22, z - depth / 2, 0.98, 0.48, 0.04)
-  for (let i = -1; i <= 1; i++)
-    box('#343638', x - 0.94 + i * 0.23, 1.22, z - depth / 2 - 0.03, 0.106, 0.38, 0.03).rotation.z =
-      -0.4
-  box('#ebbd65', door + 0.04, 1.52, z - 0.46, 0.035, 0.23, 0.23).rotation.x = Math.PI / 4
-  return container
+  return walls
+}
+
+export function createDoors(obstacles: Obstacle[], meshByName: (name: string) => Mesh) {
+  const leaves = [-1, 1].map((sign) => {
+    const mesh = meshByName(`door-${sign}`)
+    const hinge = container.z + sign * 0.92
+    mesh.unfreezeWorldMatrix()
+    mesh.setPivotPoint(new Vector3(door, 0, hinge))
+    // Uma fileira de círculos acompanha a folha inclusive nos ângulos intermediários.
+    const points = Array.from({ length: 8 }, (_, i) => ({
+      x: door,
+      z: 0,
+      radius: 0.11,
+      offset: 0.06 + i * 0.114,
+    }))
+    obstacles.push(...points)
+    return { mesh, sign, hinge, points }
+  })
+  let angle = 0
+  let open = false
+  const end = Math.PI / 2
+  function pose(next: number, player?: { x: number; z: number }) {
+    const sin = Math.sin(next),
+      cos = Math.cos(next)
+    for (const { sign, hinge, points } of leaves) {
+      for (const point of points) {
+        const x = door - sin * point.offset
+        const z = hinge - sign * cos * point.offset
+        if (player && Math.hypot(player.x - x, player.z - z) < playerRadius + point.radius - 1e-8)
+          return false
+      }
+    }
+    angle = next
+    for (const { mesh, sign, hinge, points } of leaves) {
+      mesh.rotation.y = sign * angle
+      mesh.computeWorldMatrix(true)
+      for (const point of points) {
+        point.x = door - sin * point.offset
+        point.z = hinge - sign * cos * point.offset
+      }
+    }
+    return true
+  }
+  pose(0)
+  return {
+    leaves,
+    get open() {
+      return open
+    },
+    get moving() {
+      return angle !== (open ? end : 0)
+    },
+    toggle() {
+      open = !open
+    },
+    reset() {
+      open = false
+      pose(0)
+    },
+    update(seconds: number, player: { x: number; z: number }) {
+      const goal = open ? end : 0
+      let remaining = (seconds * end) / 0.65
+      while (angle !== goal && remaining > 0) {
+        const step = Math.min(remaining, 0.025)
+        if (!pose(open ? Math.min(goal, angle + step) : Math.max(goal, angle - step), player))
+          return false
+        remaining -= step
+      }
+      return true
+    },
+  }
 }

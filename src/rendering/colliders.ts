@@ -6,6 +6,7 @@ import { edge } from '../world/layout.ts'
 import { playerRadius, type Obstacle } from '../world/movement.ts'
 import type { Rock } from '../world/surfaces.ts'
 import { groundHeight } from '../world/terrain.ts'
+import type { createWorldActions } from '../world/actions.ts'
 
 function outline(shape: Obstacle, local = false) {
   const points: Vector3[] = []
@@ -30,7 +31,12 @@ function outline(shape: Obstacle, local = false) {
   return points
 }
 
-export function createColliderView(scene: Scene, obstacles: Obstacle[], steps: Rock[]) {
+export function createColliderView(
+  scene: Scene,
+  obstacles: Obstacle[],
+  steps: Rock[],
+  actions?: ReturnType<typeof createWorldActions>,
+) {
   function draw(name: string, lines: Vector3[][], color: string) {
     const mesh = CreateLineSystem(name, { lines }, scene)
     mesh.color = Color3.FromHexString(color)
@@ -39,7 +45,22 @@ export function createColliderView(scene: Scene, obstacles: Obstacle[], steps: R
     mesh.renderingGroupId = 1
     return mesh
   }
-  const solids = obstacles.map((o) => outline(o))
+  const moving = new Set<Obstacle>(actions?.doors.leaves.flatMap((leaf) => leaf.points))
+  const doors = Array.from(moving, (o) => ({
+    o,
+    mesh: draw('door-radius', [outline({ ...o, x: 0, z: 0 }, true)], '#ff407a'),
+  }))
+  const areas = Array.from(actions?.interactions.objects.values() ?? [], (object) => ({
+    object,
+    mesh: draw(
+      object.id + '-range',
+      object.areas.map((area) => outline(area)),
+      '#71aaff',
+    ),
+  }))
+  const normal = Color3.FromHexString('#71aaff'),
+    selected = Color3.FromHexString('#68ff75')
+  const solids = obstacles.filter((o) => !moving.has(o)).map((o) => outline(o))
   solids.push(outline({ x: 0, z: 0, width: edge * 2, depth: edge * 2 }))
   const world = draw('solids', solids, '#ff407a')
   const supports = draw(
@@ -52,7 +73,15 @@ export function createColliderView(scene: Scene, obstacles: Obstacle[], steps: R
     [outline({ x: 0, z: 0, radius: playerRadius }, true)],
     '#00ffff',
   )
-  return (visible: boolean, position: Vector3) => {
+  return (visible: boolean, position: Vector3, showAreas = false) => {
+    for (const { mesh, o } of doors) {
+      mesh.isVisible = visible
+      if (visible) mesh.position.set(o.x, groundHeight(o.x, o.z), o.z)
+    }
+    for (const { mesh, object } of areas) {
+      mesh.isVisible = showAreas && object.available()
+      mesh.color = object === actions?.interactions.selected ? selected : normal
+    }
     world.isVisible = supports.isVisible = player.isVisible = visible
     if (visible) player.position.copyFrom(position)
   }

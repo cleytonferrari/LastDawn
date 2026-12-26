@@ -73,6 +73,11 @@
               <td>Analógico esquerdo ou direcional</td>
             </tr>
             <tr>
+              <th>Interagir</th>
+              <td>E</td>
+              <td>✕ Cruz</td>
+            </tr>
+            <tr>
               <th>Aproximar</th>
               <td>Roda para cima, + ou =</td>
               <td>R2</td>
@@ -109,11 +114,18 @@
             </tr>
           </tbody>
         </table>
+        <p>
+          Aproxime-se das portas do contêiner, de uma caixa ou da margem do lago. Pressione uma vez.
+          Caminhar cancela a busca ou a coleta de água.
+        </p>
         <div class="actions"><button data-action="back">Voltar</button></div>
       </div>
     </section>
     <div id="playing" inert>
       <canvas id="game" aria-label="Maquete 3D do posto de vigia"></canvas>
+      <div id="interaction" hidden>
+        <span role="status"></span><progress hidden aria-label="Progresso da ação"></progress>
+      </div>
       <header>
         <h1><img src="/dawn.svg" alt="" />LastDawn</h1>
         <div id="clock" role="timer"></div>
@@ -171,6 +183,8 @@
         <button type="button" id="normal-speed">Restaurar velocidade (1×)</button>
         <label>Ver colisores<input id="colliders" type="checkbox" /></label>
         <div class="collider-key">Rosa: sólidos · Amarelo: transponíveis · Ciano: personagem</div>
+        <label>Ver interações<input id="interactions" type="checkbox" /></label>
+        <div>Alvo: <strong id="selected-object">—</strong></div>
         <small>AMBIENTAÇÃO</small>
         <label>Vento<input id="wind" type="checkbox" checked /></label>
         <label

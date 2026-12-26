@@ -3,7 +3,7 @@ import { abandonedHouse } from '../entities/house.ts'
 import { pine, broadleaf, boulder } from '../entities/vegetation.ts'
 import type { Shapes } from '../graphics/shapes'
 import { buildLake } from './lake.ts'
-import { clearing, edge, pathDistance, shoreDistance, roadZ } from './layout.ts'
+import { container, clearing, edge, pathDistance, shoreDistance, roadZ } from './layout.ts'
 import { groundHeight } from './terrain.ts'
 import type { Obstacle } from './movement'
 import type { Rock } from './surfaces.ts'
@@ -25,7 +25,7 @@ export function buildExpansion(shapes: Shapes, obstacles: Obstacle[], rocks: Roc
   shapes.group('house')
   obstacles.push(abandonedHouse(shapes))
   shapes.group('container')
-  obstacles.push(shippingContainer(shapes))
+  obstacles.push(...shippingContainer(shapes))
   buildLake(shapes, obstacles, rocks)
   shapes.group()
   markClearing(shapes)
@@ -82,7 +82,7 @@ export function buildExpansion(shapes: Shapes, obstacles: Obstacle[], rocks: Roc
   }
   // Distribuição independente da semente original do posto.
   let seed = 137
-  const occupied = obstacles.concat(rocks)
+  const occupied = obstacles.concat(rocks, container)
   function random() {
     seed = (seed * 16807) % 2147483647
     return seed / 2147483647

@@ -24,8 +24,63 @@ import { walkHeight } from '../src/world/surfaces.ts'
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
 const engine = new NullEngine()
 const scene = new Scene(engine)
-const { obstacles, steps } = buildWorld(scene, { addShadowCaster() {} })
+const { obstacles, steps, actions } = buildWorld(scene, { addShadowCaster() {} })
 after(() => engine.dispose())
+
+test('as caixas são independentes, a água é repetível e nova partida restaura a busca', () => {
+  const { interactions } = actions
+  const search = (position) => {
+    interactions.update(position, 0, false, true, 0)
+    return interactions.update(position, 0, false, false, 2)
+  }
+  const west = { x: 2.05, z: 2.5 }
+  assert.equal(search(west), 'Caixa revistada.')
+  assert.equal(search(west), undefined)
+  assert.equal(search({ x: 4.71, z: 2.51 }), 'Caixa revistada.')
+  assert.equal(search({ x: 3.6, z: 0.6 }), 'Caixa revistada.')
+  assert.equal(actions.searched.size, 3)
+  for (let i = 0; i < 2; i++) assert.equal(search({ x: 8, z: 0 }), 'Água coletada.')
+  assert.equal(search({ x: 8, z: -0.75 }), undefined)
+  actions.reset()
+  assert.equal(search(west), 'Caixa revistada.')
+  actions.reset()
+})
+
+test('portas articuladas acompanham os colisores e interrompem o giro diante do jogador', () => {
+  const { doors, interactions } = actions
+  const p = { x: -1, z: container.z }
+  const press = () => interactions.update(p, 0, false, true, 0)
+  const enter = () => move(p, { x: -1, z: 0 }, 1, obstacles)
+  enter()
+  assert.ok(p.x > -1.5)
+  press()
+  assert.equal(doors.open, true)
+  doors.update(0.3, p)
+  assert.equal(doors.moving, true)
+  for (const { mesh, points, hinge, sign } of doors.leaves) {
+    const tip = points.at(-1)
+    const local = new Vector3(-1.8, 0, hinge - sign * tip.offset)
+    const actual = Vector3.TransformCoordinates(local, mesh.getWorldMatrix())
+    assert.ok(Math.hypot(actual.x - tip.x, actual.z - tip.z) < 1e-5)
+  }
+  doors.update(0.4, p)
+  assert.equal(doors.moving, false)
+  enter()
+  assert.ok(p.x < -3)
+  p.x = -2.3
+  press()
+  assert.equal(doors.update(1, p), false)
+  assert.equal(doors.moving, true)
+  p.x = -3.5
+  assert.equal(doors.update(1, p), true)
+  assert.equal(doors.open, false)
+  move(p, { x: 1, z: 0 }, 1, obstacles)
+  assert.ok(p.x < -2.1)
+  press()
+  actions.reset()
+  assert.equal(doors.open, false)
+  assert.equal(doors.moving, false)
+})
 
 test('a classificação no mapa distingue tronco, pedra decorativa, apoio e rocha sólida', () => {
   const at = (x, z) => obstacles.find((o) => o.x === x && o.z === z)
@@ -52,6 +107,23 @@ test('a visualização acompanha os pés e reutiliza as linhas ao ligar e deslig
   view(true, position)
   assert.ok(player.position.equals(position))
   assert.equal(scene.meshes.length, count)
+})
+
+test('F2 distingue a área selecionada e oculta a caixa já revistada', () => {
+  const view = createColliderView(scene, obstacles, steps, actions)
+  const p = new Vector3(2.05, 0, 2.5)
+  actions.interactions.update(p, 0, false, true, 0)
+  view(false, p, true)
+  const west = scene.getMeshByName('crate-west-range')
+  const east = scene.getMeshByName('crate-east-range')
+  assert.ok(west.isVisible && east.isVisible)
+  assert.ok(!west.color.equals(east.color))
+  actions.interactions.update(p, 0, false, false, 2)
+  view(false, p, true)
+  assert.ok(!west.isVisible && east.isVisible)
+  view(false, p, false)
+  assert.ok(!east.isVisible)
+  actions.reset()
 })
 
 test('a área quase triplica e o posto e a pista conservam a altura original', () => {

@@ -15,7 +15,13 @@ export function bindClock(time: WorldTime, wind: Wind, playing: () => boolean) {
   const field = panel.querySelector('input')!
   const speed = panel.querySelector('select')!
   const frames = new FrameStats()
-  const effects = { water: true, fading: true, transparency: 0.75, colliders: false }
+  const effects = {
+    water: true,
+    fading: true,
+    transparency: 0.75,
+    colliders: false,
+    interactions: false,
+  }
   const get = (id: string) => panel.querySelector<HTMLInputElement>(`#${id}`)!
   function readEffects() {
     wind.enabled = get('wind').checked
@@ -24,6 +30,7 @@ export function bindClock(time: WorldTime, wind: Wind, playing: () => boolean) {
     effects.water = get('waves').checked
     effects.fading = get('fading').checked
     effects.colliders = get('colliders').checked
+    effects.interactions = get('interactions').checked
     effects.transparency = get('fade').valueAsNumber / 100
     for (const id of ['strength', 'angle', 'fade']) {
       panel.querySelector(`#${id}-value`)!.textContent =
