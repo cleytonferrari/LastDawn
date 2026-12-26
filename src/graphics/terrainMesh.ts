@@ -14,21 +14,24 @@ import {
 } from '../world/layout.ts'
 import { cells, columns, gridX, gridZ, heights } from '../world/terrain.ts'
 
-const grass = Color3.FromHexString('#9ba74f')
-const fern = Color3.FromHexString('#75954c')
-const dust = Color3.FromHexString('#ca975a')
-const sand = Color3.FromHexString('#dbb972')
-const asphalt = Color3.FromHexString('#575959')
-const shoulder = Color3.FromHexString('#c7a568')
-const shallow = Color3.FromHexString('#76d1bd')
-const deep = Color3.FromHexString('#267f9a')
+const grass = Color3.FromHexString('#afa074')
+const fern = Color3.FromHexString('#696e4b')
+const dust = Color3.FromHexString('#ae9575')
+const sand = Color3.FromHexString('#bcac87')
+const wetSand = Color3.FromHexString('#7e7863')
+const asphalt = Color3.FromHexString('#615950')
+const shoulder = Color3.FromHexString('#9c896c')
+const shallow = Color3.FromHexString('#8c9c82')
+const deep = Color3.FromHexString('#3d6865')
 
 function surfaceColor(x: number, z: number) {
   const noise = Math.sin(x * 2.7 + z) * Math.cos(z * 2.2 - x * 0.7)
-  const meadow = Color3.Lerp(grass, fern, 0.32 + 0.24 * Math.sin(x + z * 0.7) + 0.08 * noise)
+  const meadow = Color3.Lerp(grass, fern, 0.44 + 0.25 * Math.sin(x * 0.59 + z * 0.7) + 0.14 * noise)
   const trail = Math.max(0, Math.min(1, (0.65 + 0.09 * noise - pathDistance(x, z)) * 3.5))
-  const beach = Math.max(0, Math.min(1, (0.58 + 0.1 * noise - shoreDistance(x, z)) * 3))
-  return Color3.Lerp(Color3.Lerp(meadow, dust, trail), sand, beach)
+  const shore = shoreDistance(x, z)
+  const beach = Math.max(0, Math.min(1, (0.69 + 0.22 * noise - shore) * 2.3))
+  const damp = Math.max(0, Math.min(1, (0.21 + 0.08 * noise - shore) * 3))
+  return Color3.Lerp(Color3.Lerp(Color3.Lerp(meadow, dust, trail), sand, beach), wetSand, damp)
 }
 
 // Um único desenho para encostas, trilhas, asfalto e corte lateral da maquete.
@@ -41,10 +44,10 @@ export function createTerrainMesh(scene: Scene, shadows: ShadowGenerator) {
     surfaceColor(gridX(i % columns), gridZ(Math.floor(i / columns))),
   )
   const submerged: number[] = []
-  function vertex(i: number, color: Color3, y = heights[i]) {
+  function vertex(i: number, color: Color3, y = heights[i], tone = 1) {
     indices.push(indices.length)
     positions.push(gridX(i % columns), y, gridZ(Math.floor(i / columns)))
-    colors.push(color.r, color.g, color.b, 1)
+    colors.push(color.r * tone, color.g * tone, color.b * tone, 1)
   }
   for (let row = 0; row < cells; row++) {
     const distance = Math.abs((gridZ(row) + gridZ(row + 1)) / 2 - roadZ)
@@ -57,7 +60,12 @@ export function createTerrainMesh(scene: Scene, shadows: ShadowGenerator) {
         d = c + 1
       // Vértices por face conservam a iluminação facetada sem suavizar as normais.
       const corners = [a, b, c, d, c, b]
-      for (const i of corners) vertex(i, paint ?? palette[i])
+      for (let j = 0; j < corners.length; j++) {
+        const i = corners[j]
+        const patch = Math.sin(col * 0.12 + row * 0.22) * Math.cos(col * 0.27 - row * 0.19)
+        const grain = Math.sin(col * 5.31 + row * 2.73 + Math.floor(j / 3) * 2.91)
+        vertex(i, paint ?? palette[i], heights[i], 1 + 0.051 * patch + 0.016 * grain)
+      }
       if (Math.min(heights[a], heights[b], heights[c], heights[d]) < waterY)
         submerged.push(...corners)
     }

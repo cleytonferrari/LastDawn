@@ -3,6 +3,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js'
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js'
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
@@ -59,6 +60,19 @@ export function createShapes(scene: Scene) {
     mesh.convertToFlatShadedMesh()
     return add(mesh, color, x, y, z)
   }
+  function facet(color: string, positions: number[], indices: number[]) {
+    const mesh = new Mesh('facet', scene)
+    const data = new VertexData()
+    const normals: number[] = []
+    VertexData.ComputeNormals(positions, indices, normals)
+    data.positions = positions
+    data.indices = indices
+    data.normals = normals
+    // A consolidação exige os mesmos atributos que caixas e cilindros.
+    data.uvs = new Float32Array((positions.length / 3) * 2)
+    data.applyToMesh(mesh)
+    return add(mesh, color, 0, 0, 0)
+  }
   // Uma chamada de desenho por objeto ou articulação, com cores por vértice.
   const mat = new StandardMaterial('facets', scene)
   mat.specularColor = Color3.Black()
@@ -98,6 +112,6 @@ export function createShapes(scene: Scene) {
     group()
     return batches
   }
-  return { box, cylinder, bake, group, bend }
+  return { box, cylinder, facet, bake, group, bend }
 }
 export type Shapes = ReturnType<typeof createShapes>

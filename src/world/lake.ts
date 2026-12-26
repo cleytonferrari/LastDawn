@@ -21,8 +21,8 @@ export function buildLake(shapes: Shapes, obstacles: Obstacle[], rocks: Rock[]) 
     [7.35, 3, 0.37],
   ]) {
     shapes.bend(x)
-    box('#b8e7cb', x, waterY + 0.016, z, size, 0.012, 0.048).rotation.y = -0.78
-    box('#b8e7cb', x + 0.18, waterY + 0.016, z - 0.04, size * 0.41, 0.012, 0.04).rotation.y = -0.78
+    box('#a0ad99', x, waterY + 0.012, z, size * 0.84, 0.006, 0.028).rotation.y = -0.78
+    box('#98a490', x + 0.18, waterY + 0.012, z - 0.04, size * 0.41, 0.006, 0.022).rotation.y = -0.78
   }
   shapes.group('lilies', false)
   for (const [x, z] of [
@@ -31,9 +31,19 @@ export function buildLake(shapes: Shapes, obstacles: Obstacle[], rocks: Rock[]) 
     [7.23, 5.67],
   ]) {
     shapes.bend(waterY)
-    cylinder('#509053', x, waterY + 0.02, z, 0.42, 0.025)
-    cylinder('#72863b', x + 0.27, waterY + 0.02, z + 0.19, 0.26, 0.025)
-    cylinder('#ffebbb', x, waterY + 0.08, z, 0.06, 0.11, 0.19, 6)
+    cylinder('#637650', x, waterY + 0.015, z, 0.34, 0.021)
+    cylinder('#758054', x + 0.27, waterY + 0.015, z + 0.19, 0.22, 0.022)
+    cylinder('#b9aa84', x, waterY + 0.05, z, 0.045, 0.059, 0.099, 6)
+  }
+  for (const [x, z] of [
+    [7.01, 4.66],
+    [9.29, 2.41],
+    [8.3, 5.99],
+  ]) {
+    shapes.bend(waterY)
+    box('#72634c', x, waterY + 0.021, z, 0.38, 0.028, 0.039).rotation.y = 0.64
+    box('#817353', x + 0.06, waterY + 0.02, z + 0.017, 0.16, 0.02, 0.021).rotation.y = -0.61
+    cylinder('#9c8c62', x - 0.14, waterY + 0.017, z - 0.075, 0.095, 0.016, 0.075, 5)
   }
   shapes.group('reeds', false)
   for (const [x, z] of [
@@ -42,15 +52,19 @@ export function buildLake(shapes: Shapes, obstacles: Obstacle[], rocks: Rock[]) 
     [9.81, 5.11],
     [10.33, 2.64],
     [8.79, 6.23],
+    [7.7, 6.39],
+    [9.54, 1.63],
+    [10.43, 3.68],
   ]) {
-    for (let i = -2; i <= 2; i++) {
-      const px = x + i * 0.083,
-        pz = z + i * 0.06
+    for (let i = -3; i <= 3; i++) {
+      const px = x + i * 0.088,
+        pz = z + Math.sin(i * 3.6 + x) * 0.17
       const y = groundHeight(px, pz)
       const h = 0.46 + 0.13 * Math.cos(i * 4 + x)
       shapes.bend(y)
-      cylinder('#72863b', px, y + h / 2, pz, 0.056, h, 0.024, 5)
-      cylinder('#845133', px, y + h, pz, 0.069, 0.16, 0.069, 5)
+      cylinder(i % 3 ? '#777c50' : '#9b8b5d', px, y + h / 2, pz, 0.034, h, 0.013, 5).rotation.z =
+        i * 0.045
+      if (i % 2) cylinder('#735c45', px - i * 0.009, y + h, pz, 0.047, 0.115, 0.04, 5)
     }
   }
   for (const [x, z, size] of [

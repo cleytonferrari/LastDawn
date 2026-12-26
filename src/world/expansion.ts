@@ -15,8 +15,8 @@ function markClearing({ box }: Shapes) {
       const px = x + a * (width / 2 + 0.28),
         pz = z + b * (depth / 2 + 0.28)
       box('#845133', px, 0.18, pz, 0.085, 0.36, 0.085)
-      box('#ffebbb', px, 0.32, pz, 0.09, 0.07, 0.09)
-      box('#da542b', px, 0.39, pz, 0.09, 0.075, 0.09)
+      box('#b9ad90', px, 0.32, pz, 0.09, 0.07, 0.09)
+      box('#a56f53', px, 0.39, pz, 0.09, 0.075, 0.09)
     }
   }
 }
@@ -107,7 +107,7 @@ export function buildExpansion(shapes: Shapes, obstacles: Obstacle[], rocks: Roc
     )
       continue
     const y = groundHeight(x, z)
-    const color = i % 4 ? '#72863b' : '#e6bf57'
+    const color = i % 4 ? '#75784d' : '#a99565'
     shapes.bend(y)
     for (const sign of [-1, 0, 1]) {
       shapes.cylinder(
@@ -121,6 +121,6 @@ export function buildExpansion(shapes: Shapes, obstacles: Obstacle[], rocks: Roc
         4,
       ).rotation.z = -sign * 0.47
     }
-    if (i % 7 === 0) shapes.cylinder('#ffebbb', x, y + 0.31, z, 0.06, 0.082, 0.14, 5)
+    if (i % 7 === 0) shapes.cylinder('#b6a687', x, y + 0.31, z, 0.045, 0.052, 0.083, 5)
   }
 }

@@ -1,6 +1,6 @@
 # LastDawn
 
-Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 08**, o sobrevivente explora a varanda do posto de vigia e o teto do contêiner. As portas continuam dando acesso ao piso interno.
+Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 10**, a maquete ganha uma direção artística low-poly mais desgastada, com vegetação retomando a estrada e as construções. O sobrevivente continua podendo explorar a varanda do posto, o teto e o interior do contêiner.
 
 Use **E / Cruz** perto de uma das pontas da escada para se alinhar. **W/S**, **↑/↓** ou o analógico esquerdo permitem subir, parar e inverter o sentido. Ao alcançar uma ponta, os controles voltam à caminhada. As bordas e a cabine limitam o percurso na plataforma. Depois de revistar a caixa mais próxima da estrada, aproxime-se de uma das laterais e use **E / Cruz** para atravessá-la.
 
@@ -9,6 +9,24 @@ Use **E / Cruz** perto de uma das pontas da escada para se alinhar. **W/S**, **�
 Os degraus e o tampo usam as medidas de `src/world/contacts.ts`. A partir delas, cada pose indica onde ficam as palmas e as solas durante o apoio. Parar ou inverter o sentido na escada conserva esses contatos. A oclusão trata cabine, telhado, guarda-corpos, pilares, piso e escada separadamente; os apoios em uso ficam opacos.
 
 ## Ambientação e visibilidade
+
+### Direção artística
+
+A paisagem alterna terra seca, oliva e musgo. Vermelho desbotado, madeira gasta e ferrugem
+marcam as estruturas. A estrada conta a história do abandono: pintura apagada, rachaduras,
+capim nas bordas e pequenos grupos de detritos. A casa tem uma abertura no telhado; a
+caminhonete deixa aparecer parte do interior; o lago tem faixas de terra úmida e juncos.
+Esses detalhes seguem a geometria e as paletas de cada material, sob a mesma luz dinâmica
+que percorre o cenário ao longo do dia.
+
+As [capturas da Fase 10](prints/008) mostram a maquete às 07:00 (100% de zoom), a estrada
+às 09:00 (220%) e o lago às 17:45 (200%). Para repetir o enquadramento e comparar versões,
+use o mesmo tamanho de janela e suspenda o relógio em F2 depois de ajustar a hora.
+
+Nas três vistas, o Chrome em modo headless a 1920 × 1080 manteve aproximadamente
+60 FPS em amostras de 2,5 segundos antes e depois da reforma. Na vista geral, a cena
+passou de cerca de 94 mil para 152 mil triângulos ativos e de 104 para 107 malhas ativas.
+O teste mede a cadência dos quadros nesse ambiente; não mede a margem disponível na GPU.
 
 ### Áudio experimental
 

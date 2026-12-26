@@ -2,11 +2,11 @@
 
 ## Propósito e escopo
 
-Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 08 acrescenta escadas, plataformas elevadas e transposição contextual às interações com o contêiner, as caixas e o lago. Preserve o posto, o sobrevivente, a ambientação, as telas e os controles. Mantenha salto livre, chuva, neblina, outros efeitos climáticos, mecânicas de sobrevivência, NPCs, combate, inimigos, inventário, armazenamento de recursos, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
+Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 10 reforma a direção artística do mapa existente. Preserve a simulação, o sobrevivente, o áudio, as telas e os controles. Mantenha salto livre, chuva, outros efeitos climáticos, mecânicas de sobrevivência, NPCs, combate, inimigos, inventário, armazenamento de recursos, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
 
 ## Direção artística
 
-Construa maquetes estilizadas em 3D low-poly. Combine silhuetas simples, vegetação facetada, cores quentes e sinais de abandono, como ferrugem, asfalto rachado e janelas vedadas. Preserve a projeção ortográfica, o ângulo isométrico fixo, a luz ambiente suave e as sombras direcionais. A 100% de zoom, a maquete inteira deve caber na tela na posição inicial. A câmera acompanha o personagem nos três eixos com suavização exponencial.
+Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use oliva, musgo, terra, bege, cinza envelhecido e ferrugem nas próprias faces, com acentos de vermelho desbotado e amarelo queimado. Concentre capim, arbustos e detritos nos pontos de acúmulo: acostamentos, rachaduras, pés de paredes e margens. Use espaços vazios para destacar as rotas, o sobrevivente e os pontos interativos. Preserve projeção ortográfica, ângulo isométrico fixo, luz ambiente suave e sombras direcionais. A 100% de zoom, a maquete inteira deve caber na tela na posição inicial. A câmera acompanha o personagem nos três eixos com suavização exponencial.
 
 ## Organização
 
@@ -33,9 +33,11 @@ Construa maquetes estilizadas em 3D low-poly. Combine silhuetas simples, vegeta�
 - `src/camera/`: projeção e enquadramento isométrico.
 - `src/controls/`: `input.ts` unifica teclado, mouse, botões de zoom e Gamepad API. `gamepad.ts` concentra o mapeamento padrão e a zona morta radial.
 - `src/world/`: `world.ts` preserva a área original e coordena a montagem. `layout.ts` define dimensões, relevo, caminhos e posições. `terrain.ts` calcula alturas. `expansion.ts` e `lake.ts` distribuem os novos elementos. `movement.ts` resolve limites e colisões.
+- `src/world/setDressing.ts`: desgaste da estrada, agrupamentos de detritos e vegetação decorativa. Use uma semente independente e nunca registre esses detalhes como obstáculos ou superfícies de apoio.
 - `src/entities/`: sobrevivente articulado, torre, caminhonete, casa, contêiner e vegetação.
 - `tests/`: testes unitários com o executor nativo do Node.js 24.
 - `src/graphics/`: primitivas, materiais, agrupamento de objetos e geração da malha facetada em `terrainMesh.ts`.
+- `src/graphics/weathering.ts`: paletas por material, manchas facetadas e aleatoriedade reproduzível. Mantenha as manchas junto do grupo que as recebe, incluindo portas e peças que sofrem oclusão. Os detalhes repetidos do cenário são consolidados por lote com cores por vértice; não crie uma chamada de desenho por folha, flor ou fragmento.
 - `index.html`, `src/style.css`, `src/screens.css` e `public/`: interface, transições e recursos estáticos. `public/amanhecer.svg` é a ilustração original do menu.
 - `prints/`: histórico visual do desenvolvimento. Ao receber um pedido de prints, siga [prints/AGENTS.md](prints/AGENTS.md) para criar o próximo conjunto de três capturas.
 
