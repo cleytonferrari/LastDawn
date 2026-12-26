@@ -1,6 +1,21 @@
 # LastDawn
 
-Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. A **Fase 03** introduz o fluxo de telas para explorar o **Posto de vigia**. Combate, inimigos, inventário e coleta estão fora desta versão.
+Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 04**, o Posto de vigia passa a integrar um campo permanente de experimentação com relevo navegável.
+
+## Campo de experimentação
+
+A base passou de 13 × 13 para 22,5 × 22,5 unidades. São 506,25 unidades² de área horizontal, cerca de três vezes as 169 anteriores. O posto, a caminhonete e os demais objetos originais continuam nas mesmas posições no mapa.
+
+- À esquerda do posto, uma casa abandonada fica ao lado da trilha que sobe os morros.
+- À direita, o lago tem margens de areia, pedras e vegetação. É possível contorná-lo, mas a entrada na água está bloqueada.
+- Do outro lado da estrada ficam o contêiner marítimo e a clareira plana de 4,4 × 3,9 unidades. Quatro estacas com pontas laranja demarcam o espaço para construções futuras.
+- Cinco elevações podem ser percorridas com os controles habituais. O personagem acompanha a superfície, e a câmera segue a mudança de altura sem alterar o ângulo isométrico.
+
+As construções e o veículo são elementos do cenário. Construção, coleta, inventário, natação, direção de veículos e combate estão fora desta fase.
+
+### Como o terreno funciona
+
+O relevo é uma grade de 90 × 90 células. Cada célula tem dois triângulos. Depois de resolver as colisões no plano XZ, o jogo identifica o triângulo sob o personagem e interpola a altura Y dos três vértices. Essa consulta usa os mesmos dados da malha visível. Caminhos de terra, asfalto, margens e água compartilham uma malha estática com cores por vértice.
 
 ## Executar localmente
 
@@ -38,7 +53,7 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
 - Tecla `0` ou botão de seta circular: voltar a 100%.
 
-A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. O indicador no canto superior direito mostra os quadros por segundo medidos pelo Babylon.js.
+A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. O zoom inicial enquadra a maquete ampliada. O indicador no canto superior direito mostra os quadros por segundo medidos pelo Babylon.js.
 
 O personagem gira na direção do deslocamento e alterna entre caminhada e repouso. Árvores, pedras, postes, caixas, barris, torre, caminhonete e barreira bloqueiam o caminho. A movimentação fica limitada às bordas do terreno.
 
@@ -61,14 +76,14 @@ O suporte depende de o navegador expor o dispositivo com `mapping: "standard"` p
 
 ## Verificações
 
-| Comando                | Função                                                                  |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `npm test`             | Testar telas, entradas simuladas, movimento e colisões sem abrir o jogo |
-| `npm run lint`         | Verificar o código com ESLint                                           |
-| `npm run format:check` | Conferir a formatação com Prettier                                      |
-| `npm run format`       | Aplicar a formatação                                                    |
-| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                 |
-| `npm run preview`      | Servir o último build localmente                                        |
+| Comando                | Função                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `npm test`             | Testar telas, entradas, movimento, relevo, colisões e rotas sem abrir o jogo |
+| `npm run lint`         | Verificar o código com ESLint                                                |
+| `npm run format:check` | Conferir a formatação com Prettier                                           |
+| `npm run format`       | Aplicar a formatação                                                         |
+| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                      |
+| `npm run preview`      | Servir o último build localmente                                             |
 
 O Vite pode avisar que o módulo do jogo excede 500 kB minificado. Ele inclui o motor 3D e é carregado depois da interface inicial.
 

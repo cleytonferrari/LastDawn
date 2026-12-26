@@ -1,9 +1,11 @@
+import { edge } from './layout.ts'
+
 type Point = { x: number; z: number }
 export type Obstacle = Point & ({ radius: number } | { width: number; depth: number })
 
 const radius = 0.31
-const limit = 6.5 - radius
-const speed = 2.35
+const limit = edge - radius
+export const walkSpeed = 2.35
 
 // Resolve um eixo de cada vez para deslizar pelas laterais sem atravessar cantos.
 function advance(position: Point, axis: 'x' | 'z', delta: number, obstacles: Obstacle[]) {
@@ -28,7 +30,7 @@ function advance(position: Point, axis: 'x' | 'z', delta: number, obstacles: Obs
 
 export function move(position: Point, direction: Point, seconds: number, obstacles: Obstacle[]) {
   if (!direction.x && !direction.z) return
-  const distance = speed * seconds
+  const distance = walkSpeed * seconds
   const steps = Math.max(1, Math.ceil(distance / 0.05))
   for (let i = 0; i < steps; i++) {
     advance(position, 'x', (direction.x * distance) / steps, obstacles)

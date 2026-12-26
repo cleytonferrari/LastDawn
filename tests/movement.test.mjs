@@ -59,8 +59,8 @@ test('uma parede preserva a componente lateral do movimento', () => {
 test('o corpo inteiro permanece sobre o terreno nos quatro cantos', () => {
   for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) {
     const pos = { x: 0, z: 0 }
-    move(pos, direction(new Set([key])), 5, [])
-    close(Math.abs(pos.x), 6.19)
-    close(Math.abs(pos.z), 6.19)
+    move(pos, direction(new Set([key])), 8, [])
+    close(Math.abs(pos.x), 10.94)
+    close(Math.abs(pos.z), 10.94)
   }
 })

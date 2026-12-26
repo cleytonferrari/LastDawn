@@ -4,7 +4,8 @@ import { createPlayer } from './entities/player'
 import { createRenderer } from './rendering/renderer'
 import { createScreens } from './ui/screens'
 import { move } from './world/movement'
-import { buildWorld, groundHeight } from './world/world'
+import { buildWorld } from './world/world'
+import { groundHeight } from './world/terrain'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -52,7 +53,7 @@ export async function initialize(advance: () => Promise<void>) {
     const { position } = player
     const { x, z } = position
     move(position, direction, seconds, obstacles)
-    position.y = groundHeight(position.z)
+    position.y = groundHeight(position.x, position.z)
     player.animate(position.x - x, position.z - z, seconds)
     camera.follow(position, seconds)
     scene.render()

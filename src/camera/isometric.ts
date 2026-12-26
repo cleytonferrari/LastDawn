@@ -2,6 +2,7 @@ import { Camera } from '@babylonjs/core/Cameras/camera'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Scene } from '@babylonjs/core/scene'
+import { edge } from '../world/layout'
 
 export function createCamera(scene: Scene) {
   const target = new Vector3(0, 1, 0)
@@ -12,13 +13,16 @@ export function createCamera(scene: Scene) {
   function follow(position: Vector3, seconds: number) {
     const blend = 1 - Math.exp(-6 * seconds)
     target.x += (position.x - target.x) * blend
+    target.y += (position.y + 1 - target.y) * blend
     target.z += (position.z - target.z) * blend
     target.addToRef(offset, camera.position)
   }
   function project(zoom: number) {
     const engine = scene.getEngine()
     const aspect = engine.getRenderWidth() / engine.getRenderHeight()
-    const halfHeight = Math.max(8.6, 11 / aspect) / zoom
+    // Projeção das diagonais da base, com folga para o relevo, as copas e a moldura.
+    const halfHeight =
+      Math.max(edge * Math.sqrt(2 / 3) + 3.65, (edge * Math.SQRT2 + 1.25) / aspect) / zoom
     camera.orthoTop = halfHeight
     camera.orthoBottom = -halfHeight
     camera.orthoRight = halfHeight * aspect

@@ -1,8 +1,8 @@
-import { Color3 } from '@babylonjs/core/Maths/math.color'
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
-import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
-import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
-import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { Color3 } from '@babylonjs/core/Maths/math.color.js'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js'
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js'
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
@@ -49,6 +49,7 @@ export function createShapes(scene: Scene) {
     for (const [color, parts] of groups) {
       const mesh = Mesh.MergeMeshes(parts, true, true)!
       if (parent) mesh.parent = parent
+      else mesh.freezeWorldMatrix()
       const mat = new StandardMaterial(color, scene)
       mat.diffuseColor = Color3.FromHexString(color)
       mat.specularColor = Color3.Black()

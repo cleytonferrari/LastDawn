@@ -1,27 +1,23 @@
 import type { Scene } from '@babylonjs/core/scene'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
-import { createShapes } from '../graphics/shapes'
-import { tower } from '../entities/tower'
-import { truck } from '../entities/truck'
+import { createShapes } from '../graphics/shapes.ts'
+import { tower } from '../entities/tower.ts'
+import { truck } from '../entities/truck.ts'
+import { pine } from '../entities/vegetation.ts'
+import { createTerrainMesh } from '../graphics/terrainMesh.ts'
+import { buildExpansion } from './expansion.ts'
+import { edge, roadZ, side } from './layout.ts'
+import { groundHeight } from './terrain.ts'
 import type { Obstacle } from './movement'
-
-const roadZ = -3.3
-export function groundHeight(z: number) {
-  const offset = Math.abs(z - roadZ)
-  if (offset <= 1.55) return 0.085
-  return offset <= 1.835 ? 0.03 : 0.01
-}
 
 export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
   const shapes = createShapes(scene)
   const obstacles: Obstacle[] = []
   const { box, cylinder } = shapes
-  const soil = '#926444',
-    grass = '#9ba74f',
-    wood = '#845133'
-  box('#614838', 0, -1.05, 0, 12.94, 0.42, 12.94)
-  box(soil, 0, -0.58, 0, 13, 0.75, 13)
-  box(grass, 0, -0.13, 0, 13.06, 0.27, 13.06)
+  const wood = '#845133'
+  createTerrainMesh(scene, shadows)
+  box('#614838', 0, -1.05, 0, side - 0.1, 0.42, side - 0.1)
+  box('#926444', 0, -0.58, 0, side - 0.04, 0.75, side - 0.04)
   // Semente fixa para manter a mesma distribuição em cada carregamento.
   let seed = 41
   function random() {
@@ -29,16 +25,14 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     return seed / 2147483647
   }
   for (let i = 0; i < 48; i++) {
-    const p = random() * 12 - 6
+    const p = (random() - 0.5) * (side - 1)
     const y = -0.31 - random() * 0.56
     const color = i % 2 ? '#79523b' : '#ab7951'
-    box(color, p, y, -6.5, 0.15 + random() * 0.59, 0.13, 0.02)
-    box(color, 6.5, y, p, 0.02, 0.16, 0.18 + random() * 0.54)
+    box(color, p, y, -edge + 0.02, 0.15 + random() * 0.59, 0.13, 0.02)
+    box(color, edge - 0.02, y, p, 0.02, 0.16, 0.18 + random() * 0.54)
   }
-  box('#c7a568', 0, 0.012, roadZ, 13, 0.035, 3.67)
-  box('#575959', 0, 0.043, roadZ, 13, 0.067, 3.1)
-  for (let i = -4; i <= 4; i++) box('#ebbd65', i * 1.48, 0.081, -3.3, 0.86, 0.01, 0.09)
-  for (const side of [-1, 1]) box('#d6cda8', 0, 0.081, -3.3 + side * 1.36, 13, 0.01, 0.06)
+  for (let i = -7; i <= 7; i++) box('#ebbd65', i * 1.48, 0.081, roadZ, 0.86, 0.01, 0.09)
+  for (const sign of [-1, 1]) box('#d6cda8', 0, 0.081, roadZ + sign * 1.36, side, 0.01, 0.06)
   for (let i = 0; i < 30; i++) {
     box(
       '#494d4c',
@@ -73,36 +67,24 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     [4.97, -5.7, 2.76],
     [3.47, -5.9, 1.38],
   ]) {
-    cylinder(wood, x, h * 0.22, z, h * 0.093, h * 0.44)
-    obstacles.push({ x, z, radius: h * 0.2 })
-    for (let i = 0; i < 3; i++) {
-      cylinder(
-        ['#235347', '#327258', '#509053'][i],
-        x,
-        h * (0.44 + i * 0.17),
-        z,
-        h * (0.56 - i * 0.084),
-        h * 0.46,
-        0,
-        7,
-      ).rotation.y = i
-    }
+    obstacles.push(pine(shapes, x, z, h))
   }
   for (let i = 0; i < 135; i++) {
     const x = random() * 12.4 - 6.2,
       z = random() * 12.4 - 6.2
     if (z > -5.15 && z < -1.42) continue
-    cylinder(i % 2 ? '#b1b154' : '#899842', x, 0.011, z, 0.2 + random() * 0.65, 0.012)
+    const y = groundHeight(x, z)
+    cylinder(i % 2 ? '#b1b154' : '#899842', x, y + 0.006, z, 0.2 + random() * 0.65, 0.012)
     if (i % 5 === 0) {
       const size = 0.26 + random() * 0.55
       obstacles.push({ x, z, radius: size / 2 })
-      cylinder('#92877a', x, size * 0.2, z, size, size * 0.47, size * 0.58, 6).rotation.z = 0.21
+      cylinder('#92877a', x, y + size * 0.2, z, size, size * 0.47, size * 0.58, 6).rotation.z = 0.21
     } else {
       for (const j of [-1, 0, 1])
         cylinder(
           i % 3 ? '#72863b' : '#e6bf57',
           x + j * 0.08,
-          0.105,
+          y + 0.1,
           z,
           0.102,
           0.18 + random() * 0.23,
@@ -162,6 +144,7 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
   box('#ffebbb', 3.2, 0.83, -3.65, 0.12, 0.38, 2)
   for (let i = -2; i <= 2; i++)
     box('#da542b', 3.27, 0.83, -3.65 + i * 0.37, 0.03, 0.415, 0.18).rotation.x = -0.45
+  buildExpansion(shapes, obstacles)
   shapes.bake(shadows)
   return obstacles
 }
