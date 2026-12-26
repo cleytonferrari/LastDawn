@@ -13,11 +13,77 @@ body {
   --gap: clamp(18px, 3vw, 50px);
 }
 canvas {
+  background-image: radial-gradient(ellipse at 48% 44%, #fff8de59, transparent 85%);
   display: block;
   width: 100vw;
   height: 100dvh;
   touch-action: none;
   outline: none;
+}
+.dark header h1,
+.dark .location {
+  color: #fff9e8;
+}
+#clock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 14px;
+  padding: 8px 14px;
+  pointer-events: auto;
+}
+#time-panel:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  position: fixed;
+  top: calc(var(--gap) + 64px);
+  right: var(--gap);
+  max-height: calc(100dvh - 2 * var(--gap) - 64px);
+  overflow: auto;
+  width: min(270px, 90vw);
+  padding: 18px;
+  border-radius: 16px;
+  background: #faf8e9;
+  box-shadow: 0 8px 30px #10271e38;
+  font-size: 14px;
+  z-index: 1;
+}
+#playing[inert] #time-panel {
+  visibility: hidden;
+}
+.periods,
+.time-row,
+#time-panel label {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 6px;
+}
+#time-panel button,
+#time-panel input,
+#time-panel select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  padding: 6px;
+  border: 1px solid #21383330;
+  border-radius: 8px;
+}
+#time-panel button:hover {
+  background: #213833;
+  color: white;
+}
+@media (max-width: 620px) {
+  #clock {
+    left: 0;
+    top: 48px;
+    transform: none;
+  }
+  #time-panel:not([hidden]) {
+    top: calc(var(--gap) + 90px);
+    max-height: calc(100dvh - 2 * var(--gap) - 90px);
+  }
 }
 header,
 footer,
@@ -53,6 +119,7 @@ h1 img {
   width: 1.45em;
 }
 .zoom,
+#clock,
 .fps {
   background: #fcfff4ce;
   box-shadow:

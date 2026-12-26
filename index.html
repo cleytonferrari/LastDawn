@@ -116,6 +116,7 @@
       <canvas id="game" aria-label="Maquete 3D do posto de vigia"></canvas>
       <header>
         <h1><img src="/dawn.svg" alt="" />LastDawn</h1>
+        <div id="clock" role="timer"></div>
         <div class="fps">
           <span
             id="gamepad"
@@ -150,6 +151,26 @@
           </button>
         </div>
       </header>
+      <form id="time-panel" hidden aria-label="Controle do tempo">
+        <small>F2 · TEMPO DO MUNDO</small>
+        <div class="time-row">
+          <input type="time" required aria-label="Horário" />
+          <button>Aplicar</button>
+        </div>
+        <div class="periods"></div>
+        <label
+          >Velocidade
+          <select>
+            <option value="0">Suspenso</option>
+            <option value="1" selected>1×</option>
+            <option value="5">5×</option>
+            <option value="30">30×</option>
+            <option value="120">120×</option>
+          </select>
+        </label>
+        <button type="button" id="normal-speed">Restaurar velocidade (1×)</button>
+        <div><small>FPS MÉDIO · PARTIDA</small><span id="time-fps"></span></div>
+      </form>
       <footer>
         <div class="location"><small>SETOR 01</small>Posto de vigia</div>
         <div class="zoom" role="group" aria-label="Zoom da câmera">

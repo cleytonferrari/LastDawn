@@ -1,6 +1,18 @@
 # LastDawn
 
-Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 04**, o Posto de vigia passa a integrar um campo permanente de experimentação com relevo navegável.
+Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 05**, o Posto de vigia ganha um relógio e um ciclo dinâmico de dia e noite.
+
+## Tempo do mundo
+
+Cada partida começa às **07:00 do dia 1**. Um dia completo dura **20 minutos reais** a 1×. A meia-noite incrementa o dia. O relógio no topo da tela para durante a pausa e nos menus. Para mudar a duração padrão, passe o número de segundos reais ao criar `WorldTime` em `src/game.ts`. Por exemplo, `new WorldTime(600)` dá um ciclo de dez minutos.
+
+O ícone marca o amanhecer às 05:00, o dia às 08:00, o entardecer às 17:00 e a noite às 20:00. A luz muda gradualmente entre esses períodos. As sombras se alongam perto do nascer e do pôr do sol. À noite, a iluminação ambiente azulada mantém o terreno visível.
+
+### Painel de desenvolvimento
+
+Durante a partida, pressione **F2** para abrir ou fechar o painel. Digite um horário e clique em **Aplicar**, ou escolha um período para ir às 07:00, 12:00, 18:00 ou 00:00 do dia atual. Selecione 5×, 30× ou 120× para acelerar. **Suspenso** congela só o relógio e a iluminação, permitindo explorar o cenário. **Restaurar velocidade** volta a 1× e mantém o horário.
+
+Para comparar o desempenho, mantenha a câmera e o zoom fixos e percorra um ciclo a 30× (40 segundos). O painel mostra a média de FPS por período desde o início da partida, excluindo os menus e a pausa. O indicador no canto superior direito continua mostrando o FPS recente.
 
 ## Campo de experimentação
 
@@ -76,14 +88,14 @@ O suporte depende de o navegador expor o dispositivo com `mapping: "standard"` p
 
 ## Verificações
 
-| Comando                | Função                                                                       |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `npm test`             | Testar telas, entradas, movimento, relevo, colisões e rotas sem abrir o jogo |
-| `npm run lint`         | Verificar o código com ESLint                                                |
-| `npm run format:check` | Conferir a formatação com Prettier                                           |
-| `npm run format`       | Aplicar a formatação                                                         |
-| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                      |
-| `npm run preview`      | Servir o último build localmente                                             |
+| Comando                | Função                                                                  |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `npm test`             | Testar tempo, luz, telas, entradas, movimento, relevo, colisões e rotas |
+| `npm run lint`         | Verificar o código com ESLint                                           |
+| `npm run format:check` | Conferir a formatação com Prettier                                      |
+| `npm run format`       | Aplicar a formatação                                                    |
+| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                 |
+| `npm run preview`      | Servir o último build localmente                                        |
 
 O Vite pode avisar que o módulo do jogo excede 500 kB minificado. Ele inclui o motor 3D e é carregado depois da interface inicial.
 

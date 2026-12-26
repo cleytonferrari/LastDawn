@@ -2,7 +2,7 @@ import { createFlow, type Action } from './flow'
 
 export type Command = 'previous' | 'next' | 'confirm' | 'back' | 'options'
 
-export function createScreens(onStart: () => void) {
+export function createScreens(onStart: () => void, onPlaying: (playing: boolean) => void) {
   const flow = createFlow()
   let buttons: HTMLButtonElement[] = []
   let selected = 0
@@ -19,6 +19,7 @@ export function createScreens(onStart: () => void) {
     flow.send(action)
     if (previous === flow.screen) return
     if (action === 'start') onStart()
+    if (previous === 'playing' || flow.playing) onPlaying(flow.playing)
     document.getElementById(previous)!.inert = true
     const active = document.getElementById(flow.screen)!
     active.inert = false

@@ -2,7 +2,7 @@
 
 ## Propósito e escopo
 
-Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 04 estabelece um mapa permanente para experimentar relevo e navegação. Preserve o posto, o sobrevivente, as telas e os controles. Mantenha combate, inimigos, inventário, coleta, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
+Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 05 acrescenta o ciclo de dia e noite ao mapa permanente. Preserve o posto, o sobrevivente, as telas e os controles. Mantenha clima, mecânicas de sobrevivência, NPCs, combate, inimigos, inventário, coleta, natação, construção e veículos dirigíveis fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
 
 ## Direção artística
 
@@ -12,6 +12,9 @@ Construa maquetes estilizadas em 3D low-poly. Combine silhuetas simples, vegeta�
 
 - `src/main.ts`: carregamento progressivo por etapas concluídas, sem espera artificial.
 - `src/game.ts`: inicialização da cena, ciclo de renderização, FPS e redimensionamento.
+- `src/world/time.ts`: `WorldTime` fornece dia, hora, minuto, hora fracionária, período e velocidade sem depender do DOM ou do Babylon.js. Use esta instância como fonte de tempo para sistemas futuros.
+- `src/ui/clock.ts`: relógio, painel F2 e médias de FPS por período.
+- `src/rendering/daylight.ts`: trajetória e interpolação das luzes, sombras e fundo. Reutilize a luz hemisférica, a direcional e o único mapa de sombras de 2048 pixels. Confira a continuidade inclusive à meia-noite.
 - `src/ui/flow.ts`: estados e transições. `src/ui/screens.ts`: navegação, foco e ações dos menus.
 - `src/rendering/`: motor Babylon.js, cena, iluminação e sombras.
 - `src/camera/`: projeção e enquadramento isométrico.
@@ -26,6 +29,8 @@ Construa maquetes estilizadas em 3D low-poly. Combine silhuetas simples, vegeta�
 ## Decisões técnicas
 
 Use TypeScript estrito, Vite e npm. Mantenha `package-lock.json` atualizado e prefira importações específicas do Babylon.js. Evite dependências e abstrações sem necessidade demonstrada.
+
+Iniciar jogo redefine o relógio para 07:00 do dia 1 a 1×. O ciclo padrão dura 1.200 segundos reais. Passe `performance.now()` em milissegundos nas mudanças de estado e nos quadros ativos. O limite de 250 ms do movimento não se aplica ao relógio. A pausa suspende a contagem preservando a velocidade escolhida em F2. Para avaliar o desempenho, compare o FPS médio dos quatro períodos a 30× com posição e zoom fixos; confira também a legibilidade à noite.
 
 O eixo Y representa altura. A distribuição da vegetação usa uma semente fixa para facilitar comparações visuais. `bake()` combina malhas por cor no cenário e separadamente em cada articulação. As sombras são atualizadas a cada quadro para acompanhar o personagem.
 
