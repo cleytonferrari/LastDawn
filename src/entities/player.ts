@@ -87,5 +87,11 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
       arm.rotation.x = -side * swing * 0.47 + 0.034 * breath
     }
   }
-  return { position: root.position, animate }
+  function reset() {
+    root.position.set(0, 0, 0)
+    root.rotation.y = (3 * Math.PI) / 4
+    phase = time = stride = 0
+    animate(0, 0, 0)
+  }
+  return { position: root.position, animate, reset }
 }

@@ -24,5 +24,9 @@ export function createCamera(scene: Scene) {
     camera.orthoRight = halfHeight * aspect
     camera.orthoLeft = -halfHeight * aspect
   }
-  return { follow, project }
+  function reset() {
+    target.set(0, 1, 0)
+    target.addToRef(offset, camera.position)
+  }
+  return { follow, project, reset }
 }

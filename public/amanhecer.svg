@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <title>LastDawn — Amanhecer no posto de vigia</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#79aaa9"/><stop offset=".31" stop-color="#f8d69f"/>
+      <stop offset=".63" stop-color="#ffad69"/><stop offset="1" stop-color="#e47546"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fffbd1"/><stop offset=".42" stop-color="#ffdf87" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#ffbb69" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="haze">
+      <stop stop-color="#fff0c9" stop-opacity=".88"/><stop offset=".55" stop-color="#ffedc5" stop-opacity=".64"/>
+      <stop offset="1" stop-color="#fff1d5" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#ffd78c" stop-opacity="0"/><stop offset="1" stop-color="#ffc47a"/>
+    </linearGradient>
+    <g id="fir" fill="currentColor">
+      <path d="M-3 0v-26l-31 5 22-37-15 6 19-34-11 3L0-133l17 47-9-3 18 36-14-6 21 38-30-5V0Z"/>
+      <path fill="#ffcb76" opacity=".19" d="M0-133-5-92l-14 9zm-8 47-2 22-17 12zm-4 28-2 26-20 11Z"/>
+    </g>
+    <g id="grove">
+      <use href="#fir" transform="translate(0 4) scale(.8)"/><use href="#fir" x="34"/>
+      <use href="#fir" transform="translate(65 2) scale(.58)"/><use href="#fir" transform="translate(94 7) scale(1.22)"/>
+      <use href="#fir" transform="translate(132 7) scale(.88)"/><use href="#fir" transform="translate(163 6) scale(.66)"/>
+    </g>
+    <g id="ridge">
+      <use href="#grove"/><use href="#grove" x="190"/><use href="#grove" x="380"/><use href="#grove" x="570"/>
+    </g>
+    <g id="bird" fill="#654637"><path d="M-18-4Q-8-6 0 1Q6-8 17-8Q5-4 0 6Q-8-2-18-4"/></g>
+    <g id="pole" fill="#353e38">
+      <path d="M-5 0l2-204h7L6 0zM-42-187h86v6h-86zM-31-198h6v13h-6zm56 0h6v13h-6z"/>
+      <path d="m-30-184 30 29 30-29" fill="none" stroke="#353e38" stroke-width="3"/>
+    </g>
+    <g id="window">
+      <path fill="#ffda7c" d="M0 0h35v48H0z"/><path fill="#fff1a6" d="M0 0h35L0 41z"/>
+      <path fill="#ed9449" d="M35 18v30H7z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+  <circle cx="920" cy="365" r="546" fill="url(#glow)"/>
+  <circle cx="920" cy="365" r="96" fill="#ffed9b" opacity=".6"/>
+  <circle cx="920" cy="365" r="83" fill="#fffbd4"/>
+  <!-- Bancos de nuvens recortados pela luz. -->
+  <path fill="#fff2d0" opacity=".73" d="m0 66 158 23 56 39 137 17 43 23 177 29-571-5zm613 174 86-23 101 2 119 13-130 1-54 10zm423-90 134-26 43-22 114-5 138-45 135 9v70l-366 21zm214 62 173-19 66-27 111 9v45z"/>
+  <path fill="#d79065" opacity=".28" d="m0 177 252-35 126 41 176 13H0zm1067-29 177-31 108 14 248-46v47zM560 307l181-17 169 17z"/>
+  <path fill="#fff5bf" d="m747 351 101-8 97 5zm230-28 120-10 48 10zm-462-62 141-5 54 5z"/>
+  <use href="#bird" transform="translate(780 256) rotate(-9) scale(.93)"/>
+  <use href="#bird" transform="translate(751 224) rotate(12) scale(.58)"/>
+  <use href="#bird" transform="translate(827 217) rotate(-12) scale(.63)"/>
+  <use href="#bird" transform="translate(856 240) scale(.39)"/>
+  <!-- Massivos distantes e vale inundado. -->
+  <path fill="#d08965" d="M0 462 253 296 482 421 655 335 693 349 739 337 851 420 896 399 954 418 1091 326 1210 420 1455 236 1600 278V700H0Z"/>
+  <path fill="#ffd18b" d="m655 335 38 14 46-12 112 83-102-40 4 22zm436-9-37 61-100 31zm364-90-64 115-181 69z"/>
+  <path fill="#ab7461" d="m655 335-31 75-142 11zm84 2 16 39-62-27zm352-11 119 94-66-20z"/>
+  <path fill="url(#mist)" d="M0 342h1600v207H0z"/>
+  <path fill="#927064" d="m0 357 183-77 170 146 131-47 79 62 85-34 178 84 130-23 158-50 113-14 173-91 200-73v437H0z"/>
+  <path fill="#c48a66" d="m484 379 79 62 85-34 178 84-150-41-40 34zm916-66-64 98-222 7 113-14z"/>
+  <path fill="#f7ad68" d="m648 407 178 84-118-43zm466 11-64 38-94 12z"/>
+  <path fill="url(#mist)" d="M0 399h1600v188H0z"/>
+  <g color="#896956">
+    <use href="#ridge" transform="translate(400 458) rotate(12) scale(.55 .36)"/>
+    <use href="#ridge" transform="translate(789 538) rotate(-7) scale(.54 .23)"/>
+  </g>
+  <path fill="#896956" d="m0 438 390 4 211 37 185 43 310-37 145-66 359-54v349H0Z"/>
+  <path fill="url(#mist)" d="M0 486h1600v118H0z"/>
+  <path fill="#ffc579" d="m515 546 629-1-12 150H555Z"/>
+  <path fill="#fff0a1" d="m791 553 250-2-122 6zm46 17 66-6 106 2zm-67 12 148-6 46 4zm121 2 87-2-47 6zm-91 14 90-6 140 5zm53 8 125-4-92 8z"/>
+  <use href="#ridge" color="#5e6051" transform="translate(236 466) rotate(13) scale(.8 .58)"/>
+  <path fill="#5e6051" d="m0 413 438 67 189 55 251 45-237 6 160 40 49 106H0z"/>
+  <use href="#ridge" color="#515747" transform="translate(925 595) rotate(-14) scale(.82 .56)"/>
+  <path fill="#515747" d="m1600 402-484 125-201 63 127 4-207 63 765 91z"/>
+  <path fill="url(#mist)" opacity=".58" d="M0 546h1600v133H0z"/>
+  <use href="#ridge" color="#364940" transform="translate(-118 550) rotate(11) scale(1.15 .95)"/>
+  <path fill="#364940" d="m0 472 313 109 292 67 263 69L0 840Z"/>
+  <path fill="url(#haze)" d="M0 0H902V782H0z"/>
+  <!-- Pinheiros ao fundo da torre. -->
+  <use href="#grove" color="#475440" transform="translate(1325 577) scale(1.72 2.18)"/>
+  <use href="#fir" color="#343f33" transform="translate(1456 555) scale(2.45 2.9)"/>
+  <use href="#fir" color="#233c33" transform="translate(1578 558) scale(3.8 4.15)"/>
+  <use href="#fir" color="#6e6341" transform="translate(1114 602) scale(1.14)"/>
+  <!-- Posto de vigia: travessas, escada, varanda e cabine. -->
+  <g stroke="#48352b" fill="none" stroke-linejoin="round">
+    <path stroke-width="18" d="m1151 338-21 258m181-248 13 238m-110-230-11 239m173-268 19 246"/>
+    <path stroke-width="9" d="m1138 562 172-203m-153 6 161 191m-2-12 62-196m-68 9 81 182m-248-88 178 3 62-15"/>
+    <path stroke="#cc743a" stroke-width="4" d="m1143 347-20 237m181-230 12 203m-182 1 170-200m-161 89 168 4"/>
+    <path stroke-width="6" d="m1186 359-6 222m35-220-5 217"/>
+    <path stroke-width="29" stroke-dasharray="4 12" d="m1200 366-6 216"/>
+  </g>
+  <path fill="#2a302a" d="m1090 327 236 11 99-24v21l-102 30-233-16z"/>
+  <path fill="#a0582e" d="m1090 327 236 11-3 22-233-16z"/>
+  <path fill="#ffb348" d="m1088 324 238 9v7l-238-11z"/>
+  <path fill="#c2582a" d="m1131 216 183-5 2 123-184-8z"/>
+  <path fill="#633728" d="m1315 209 37-56 43 61v106l-79 14z"/>
+  <path fill="#372e26" d="m1131 213 185-4v79l-185-1z"/>
+  <g transform="translate(1140 229)">
+    <use href="#window"/><use href="#window" x="44"/><use href="#window" x="88"/><use href="#window" x="132"/>
+  </g>
+  <path fill="#d78b49" d="M1324 227h26v48l-26 3zm34-1 27-2v46l-27 4z"/>
+  <path fill="#ffb74b" d="m1126 279 191 2v8l-191-3zm4 8 21 1-20 34z"/>
+  <path fill="#492921" d="m1102 214 58-66 199-6 63 77-22 2-45-52-33 54-220 3z"/>
+  <path fill="#df4923" d="m1093 215 64-74 205-5-50 77z"/>
+  <path fill="#ff9236" d="m1093 215 64-74 205-5-14 8-183 6zm27-1 63-68-54 68zm49 0 54-71-45 71zm47 0 56-71-46 71zm51-1 52-72-44 72z"/>
+  <path fill="#9d3221" d="m1301 214 59-78 66 80-13 1-53-63-42 59z"/>
+  <path fill="#45362c" d="M1184 155V45h5v110z"/>
+  <path fill="#e64c21" d="M1189 52q31-15 59-4l36-3-25 14 19 13-39 6-50-3z"/>
+  <path fill="#ac3520" d="m1189 75 49-20 1 23z"/>
+  <path stroke="#4a3326" stroke-width="5" fill="none" d="M1091 326v-38l235 4 97-10v36m-97-26v47m-186-51v41m45-40v41m49-40v41m45-40v41m92-44v40m-280-21 235 4 97-12"/>
+  <path stroke="#ffb04d" stroke-width="3" d="m1088 285 238 5"/>
+  <!-- Crista rochosa. -->
+  <path fill="#303b33" d="m1600 451-114 47-65 25-97 14-91 24-84-9-102 46-26 29-83 35-86 106 748 49Z"/>
+  <path fill="#ac642f" d="m986 644 61-46 102-46 84 9 146-36-111 55-121-2-54 41z"/>
+  <path fill="#ed9b3e" d="m1047 598 102-46 84 9 146-36-131 46-95-7zm-90 61 90-61-26 36z"/>
+  <path fill="#544634" d="m1093 619 54-41 121 2-88 68-155 57zm175-39 111-55 72-2-141 102z"/>
+  <use href="#grove" color="#273b30" transform="translate(1310 656) scale(1.9 1.54)"/>
+  <use href="#fir" color="#313e2d" transform="translate(1087 643) scale(1.28)"/>
+  <use href="#pole" transform="translate(1002 658) rotate(-7) scale(.76)"/>
+  <use href="#pole" transform="translate(742 697) rotate(5) scale(.48)"/>
+  <path fill="none" stroke="#383c32" stroke-width="2" d="M382 572q207 116 353 32 105 21 228-91 69 44 182-75M764 605q119 8 242-97 64 28 139-79"/>
+  <!-- Primeiro plano e trilha. -->
+  <path fill="#263a30" d="m0 586 233 71 249 12 109 14 191-13 139 37 218-59 112 7 349-134v379H0Z"/>
+  <path fill="#785036" d="m345 900 462-216 147-6 138 10 127-21 62 4-194 51-105-15-120 52-44 141Z"/>
+  <path fill="#bb7538" d="m459 900 295-191 53-25 147-6 138 10 127-21-115 33-142-8-131 39-130 169Z"/>
+  <path fill="#f5a643" d="m645 813 109-104 53-25 124-7-109 21zm284-132 163 7-115 5z"/>
+  <path fill="#453e2e" d="m0 671 314 17 147 33 89-11 151 69 38 121H0zm1600-83-287 69-91 59-170 20-187 164h735z"/>
+  <path fill="#a85c2d" d="m934 822 118-86 170-20-124 43zm-405-98 35-37 43 21 60 17 31 52z"/>
+  <path fill="#1a302b" d="M0 632 221 720l177 3 86 54 112 11 192 112H0zm1600-65-177 71-60 80-174 38-62 58-268 86h741Z"/>
+  <use href="#grove" color="#253c31" transform="translate(-48 769) scale(1.83 1.13)"/>
+  <use href="#fir" color="#182f29" transform="translate(34 787) scale(2.3 2.64)"/>
+  <use href="#fir" color="#192f29" transform="translate(1570 784) scale(3.3 3.7)"/>
+  <!-- Sobrevivente visto de costas. -->
+  <g transform="translate(838 723)">
+    <path fill="#553324" d="m-29-79 23 2-6 68-20 1zm34 0 24-2 6 67-20 4z"/>
+    <path fill="#d67c37" d="m27-72 4 1 6 55-8-9zm-40 12 6 1-4 36-5-6z"/>
+    <path fill="#292722" d="m-35-33 25 2 2 31-37 2-2-9 13-7zm47 1 25-5 2 20 13 6v8L15 0z"/>
+    <path fill="#59442b" d="m-31-104 65-3 3 48-29 4-9-23-6 23-31-4z"/>
+    <path fill="#31382a" d="m-38-155 26-11 28 1 27 9 10 34-16 6-2 21-72 1-1-20-17-6z"/>
+    <path fill="#a8532d" d="m-51-120 15 5-5 38-7 8-9-9zm90 4 14-6 7 35-6 11-10-2z"/>
+    <path fill="#f2a435" d="m-19-163-6-25 8-18 30-6 15 14-5 29-8 13z"/>
+    <path fill="#a85121" d="m-25-188 19-10 23 11-3 29-33-5z"/>
+    <path fill="#ffdd6e" d="m-18-205 31-7 15 14-4 27-6-26z"/>
+    <path fill="#313125" d="m-38-155 25-7 37 2 12 14-6 54-66-1-6-42z"/>
+    <path fill="#663d28" d="m-32-152 46-3 11 8-1 49-55 2-5-44z"/>
+    <path fill="#976035" d="m-35-151 44-6 16 10-9 18-47 2z"/>
+    <path fill="#392921" d="M-26-120h42v20h-42zm12-34h9v32h-9z"/>
+    <path fill="#ffc051" d="m23-162 20 6 10 34 7 35-12-35-13-28zm-52 10 42-6 12 11-14-7z"/>
+  </g>
+  <path fill="#132924" d="m0 776 313 23 133 58 109-1 170 44H0zm1600-76-128 105-218 7-72 54-146 34h564z"/>
+  <path fill="#f7ad4f" d="m615 708-17-41 23 32-4-60 16 50 20-23-12 43zm511 11 14-46 3 32 21-31-9 33 28-15-24 24zm-374 72 12-14 30-3-18 11z"/>
+</svg>

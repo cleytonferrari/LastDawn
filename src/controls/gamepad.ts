@@ -7,12 +7,37 @@ export const gamepadConfig = {
     right: 15,
     zoomOut: 6,
     zoomIn: 7,
+    options: 9,
+    confirm: 0,
+    back: 1,
     // Reservas para fases futuras (L3, cruz, quadrado e triângulo).
     run: 10,
     interact: 0,
     collect: 2,
     inventory: 3,
   },
+}
+
+// Uma ativação por pressão, inclusive ao trocar de tela com o botão mantido.
+export function createMenuReader() {
+  let held = new Set<string>()
+  return (pads: readonly (Gamepad | null)[]) => {
+    const current = new Set<string>()
+    const { options, back, confirm, up, down } = gamepadConfig.buttons
+    for (const pad of pads) {
+      if (!pad?.connected || pad.mapping !== 'standard') continue
+      if (pad.buttons[options]?.pressed) current.add('options')
+      if (pad.buttons[back]?.pressed) current.add('back')
+      if (pad.buttons[confirm]?.pressed) current.add('confirm')
+      if (pad.buttons[up]?.pressed || pad.axes[1] < -0.55) current.add('previous')
+      if (pad.buttons[down]?.pressed || pad.axes[1] > 0.55) current.add('next')
+    }
+    const action = (['options', 'back', 'confirm', 'previous', 'next'] as const).find(
+      (key) => current.has(key) && !held.has(key),
+    )
+    held = current
+    return action
+  }
 }
 
 function readPad(pad: Gamepad, deadzone: number) {

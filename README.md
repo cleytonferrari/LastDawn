@@ -1,6 +1,6 @@
 # LastDawn
 
-Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 02**, você controla um sobrevivente no diorama do **Posto de vigia**. Combate, inimigos, inventário e coleta estão fora desta versão.
+Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. A **Fase 03** introduz o fluxo de telas para explorar o **Posto de vigia**. Combate, inimigos, inventário e coleta estão fora desta versão.
 
 ## Executar localmente
 
@@ -13,7 +13,25 @@ npm run dev
 
 Abra o endereço exibido pelo Vite (normalmente `http://localhost:5173`). Não é necessário configurar backend, banco de dados ou variáveis de ambiente.
 
-## Controles
+## Telas e navegação
+
+O carregamento mostra a proporção de etapas concluídas: módulo do jogo, ilustração, câmera, cenário, personagem e primeiro quadro da cena. O menu principal apresenta a [ilustração original do posto ao amanhecer](public/amanhecer.svg).
+
+- **Iniciar jogo** começa uma partida na posição inicial, com zoom de 100%.
+- **Pausar** congela movimento, animações, câmera e zoom. Use **Continuar** para retomar do mesmo ponto.
+- **Ajuda** apresenta os comandos e retorna ao menu de origem. Se aberta pela pausa, a partida permanece suspensa.
+- **Voltar ao menu principal** encerra a partida atual. Não há salvamento.
+
+| Ação                | Teclado e mouse                  | DualSense                                    |
+| ------------------- | -------------------------------- | -------------------------------------------- |
+| Selecionar opção    | ↑ / ↓, Tab, Shift + Tab ou mouse | Direcional ou analógico esquerdo na vertical |
+| Confirmar           | Enter, espaço ou clique          | Cruz (✕)                                     |
+| Voltar              | Esc ou botão na tela             | Círculo (○)                                  |
+| Pausar ou continuar | Esc ou botão na tela             | Options                                      |
+
+As transições respeitam a preferência do sistema por movimento reduzido.
+
+## Controles da partida
 
 - `W`, `A`, `S`, `D` ou setas: caminhar para cima, esquerda, baixo e direita na tela. Combine duas direções para andar na diagonal.
 - Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 60% a 220%.
@@ -43,15 +61,15 @@ O suporte depende de o navegador expor o dispositivo com `mapping: "standard"` p
 
 ## Verificações
 
-| Comando                | Função                                                                     |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `npm test`             | Testar entradas simuladas, velocidade, colisões e limites sem abrir o jogo |
-| `npm run lint`         | Verificar o código com ESLint                                              |
-| `npm run format:check` | Conferir a formatação com Prettier                                         |
-| `npm run format`       | Aplicar a formatação                                                       |
-| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                    |
-| `npm run preview`      | Servir o último build localmente                                           |
+| Comando                | Função                                                                  |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `npm test`             | Testar telas, entradas simuladas, movimento e colisões sem abrir o jogo |
+| `npm run lint`         | Verificar o código com ESLint                                           |
+| `npm run format:check` | Conferir a formatação com Prettier                                      |
+| `npm run format`       | Aplicar a formatação                                                    |
+| `npm run build`        | Verificar os tipos e gerar a versão estática em `dist/`                 |
+| `npm run preview`      | Servir o último build localmente                                        |
 
-O Vite pode avisar que o arquivo principal excede 500 kB minificado. Ele inclui o motor 3D usado desde a primeira cena.
+O Vite pode avisar que o módulo do jogo excede 500 kB minificado. Ele inclui o motor 3D e é carregado depois da interface inicial.
 
 Consulte [AGENTS.md](AGENTS.md) para conhecer a estrutura e as decisões técnicas.

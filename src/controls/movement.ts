@@ -23,10 +23,18 @@ function isometricDirection(right: number, forward: number) {
   return { x: (right - forward) / length, z: (right + forward) / length }
 }
 
-export function bindMovement() {
+export function bindMovement(playing: () => boolean) {
   const pressed = new Set<string>()
   window.addEventListener('keydown', (event) => {
-    if (!keys.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) return
+    if (
+      !playing() ||
+      event.defaultPrevented ||
+      !keys.has(event.code) ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
+      return
     event.preventDefault()
     pressed.add(event.code)
   })

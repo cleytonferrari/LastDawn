@@ -1,0 +1,245 @@
+.layer,
+#splash {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s,
+    visibility 0s 0.3s;
+}
+.layer {
+  display: grid;
+  place-items: center;
+  z-index: 3;
+  overflow: auto;
+  padding: 20px;
+}
+#splash {
+  object-fit: cover;
+  object-position: 56% center;
+  z-index: 1;
+  pointer-events: none;
+}
+.layer:not([inert]),
+body[data-backdrop='menu'] #splash {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+#playing header,
+#playing footer {
+  transition: opacity 0.25s;
+}
+#playing[inert] header,
+#playing[inert] footer {
+  opacity: 0;
+}
+#loading {
+  background: radial-gradient(ellipse, #faf8e9, #c4d5d2);
+  z-index: 5;
+}
+#loading h1 {
+  font-size: clamp(36px, 6vw, 72px);
+}
+#loading progress {
+  display: block;
+  margin: 36px 0 12px;
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  border: 0;
+  background: #21383320;
+  border-radius: 8px;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+progress::-webkit-progress-value {
+  background: #e47439;
+}
+progress::-moz-progress-bar {
+  background: #e47439;
+}
+.status {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 1em;
+}
+#menu {
+  justify-items: start;
+  padding-left: 9vw;
+  z-index: 2;
+}
+.title-block {
+  transform: translateY(-5vh);
+}
+#menu h1 {
+  font-size: clamp(48px, 6.7vw, 128px);
+  line-height: 1;
+  gap: 0.18em;
+  margin-bottom: 0.62em;
+  letter-spacing: -0.043em;
+}
+#menu h1 img {
+  width: 1.16em;
+}
+.actions {
+  display: grid;
+  gap: 12px;
+}
+#menu .actions {
+  width: clamp(238px, 21vw, 354px);
+}
+.actions button {
+  width: 100%;
+  height: auto;
+  min-height: 52px;
+  padding: 14px 22px;
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  font:
+    700 clamp(16px, 1.25vw, 21px) 'Segoe UI',
+    system-ui,
+    sans-serif;
+  background: #fff9e8eb;
+  box-shadow: 0 3px 0 #21383330;
+  border: 1px solid #21383324;
+  transition:
+    background 0.18s,
+    transform 0.18s,
+    color 0.18s;
+}
+#menu button {
+  justify-content: flex-start;
+}
+.actions svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+.actions button:first-child {
+  background: #213833;
+  color: #fff8dc;
+}
+.actions button:first-child svg {
+  color: #ffa451;
+}
+.actions button:focus,
+.actions button:hover {
+  outline: 3px solid #e67738;
+  outline-offset: 3px;
+}
+.actions button:hover {
+  transform: translateY(-2px);
+}
+.actions button:active {
+  transform: translateY(1px);
+}
+.overlay {
+  background: #142a26a6;
+  backdrop-filter: blur(7px);
+}
+.panel {
+  padding: clamp(22px, 4vw, 48px);
+  background: #faf8e9;
+  border-radius: 22px;
+  box-shadow: 0 25px 90px #10271e47;
+  width: min(100%, 430px);
+}
+h2 {
+  font-size: clamp(29px, 3vw, 44px);
+  letter-spacing: -0.055em;
+  margin: 4px 0 24px;
+}
+.panel small {
+  color: #52675a;
+}
+#help .panel {
+  width: min(100%, 740px);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: clamp(13px, 1.15vw, 17px);
+  text-align: left;
+}
+th,
+td {
+  padding: 10px 10px 10px 0;
+  border-bottom: 1px solid #21383321;
+}
+thead {
+  color: #48664d;
+}
+#help .actions {
+  margin: 24px auto 0;
+  width: min(100%, 240px);
+}
+#pause-button {
+  pointer-events: auto;
+  width: 27px;
+  height: 18px;
+  border-left: 1px solid #21383330;
+  border-radius: 0;
+  margin-left: 4px;
+  padding: 0 0 0 8px;
+}
+@media (max-aspect-ratio: 1/1) {
+  #splash {
+    object-position: 65% center;
+  }
+  #menu {
+    justify-items: center;
+    align-items: end;
+    padding: 22px 15px 8vh;
+    background: linear-gradient(transparent 44%, #142a26bf 84%);
+  }
+  #menu h1 {
+    font-size: min(13vw, 80px);
+    color: #fff9e8;
+    text-shadow: 0 2px 12px #162e29;
+  }
+  .title-block {
+    transform: none;
+  }
+  #menu .actions {
+    margin: auto;
+  }
+}
+@media (max-width: 520px), (max-height: 650px) {
+  .layer {
+    padding: 12px;
+  }
+  .panel {
+    padding: 18px;
+  }
+  th,
+  td {
+    padding: 6px 4px 6px 0;
+  }
+  h2 {
+    margin-bottom: 12px;
+  }
+  .actions button {
+    min-height: 42px;
+    padding: 10px 16px;
+  }
+  #help .actions {
+    margin-top: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer,
+  #splash,
+  #playing header,
+  #playing footer,
+  .actions button {
+    transition: none;
+  }
+}

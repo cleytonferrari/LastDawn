@@ -1,0 +1,47 @@
+export type Screen = 'loading' | 'menu' | 'playing' | 'pause' | 'help'
+export type Action = 'ready' | 'start' | 'pause' | 'resume' | 'help' | 'back' | 'menu' | 'options'
+
+export function createFlow() {
+  let screen: Screen = 'loading'
+  let origin: 'menu' | 'pause' = 'menu'
+  function send(action: Action) {
+    switch (screen) {
+      case 'loading':
+        if (action === 'ready') screen = 'menu'
+        break
+      case 'menu':
+        if (action === 'start') screen = 'playing'
+        if (action === 'help') {
+          origin = 'menu'
+          screen = 'help'
+        }
+        break
+      case 'playing':
+        if (action === 'pause' || action === 'options') screen = 'pause'
+        break
+      case 'pause':
+        if (action === 'resume' || action === 'back' || action === 'options') screen = 'playing'
+        if (action === 'menu') screen = 'menu'
+        if (action === 'help') {
+          origin = 'pause'
+          screen = 'help'
+        }
+        break
+      case 'help':
+        if (action === 'back' || action === 'options') screen = origin
+        break
+    }
+  }
+  return {
+    send,
+    get screen(): Screen {
+      return screen
+    },
+    get playing() {
+      return screen === 'playing'
+    },
+    get backdrop() {
+      return screen === 'menu' || (screen === 'help' && origin === 'menu') ? 'menu' : 'world'
+    },
+  }
+}
