@@ -306,6 +306,9 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
     get yaw() {
       return root.rotation.y
     },
+    get stridePhase() {
+      return phase
+    },
     animate,
     reset,
   }

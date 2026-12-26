@@ -10,6 +10,10 @@ Construa maquetes estilizadas em 3D low-poly. Combine silhuetas simples, vegeta�
 
 ## Organização
 
+- `src/audio/model.ts`: classificação sonora de superfícies, luminosidade e atenuação.
+- `src/audio/manager.ts`: IDs de efeitos, mixer Web Audio e recursos procedurais. A integração é experimental; não depende das mecânicas para escolher a síntese.
+- `src/ui/audio.ts`: controles de áudio em F2 e preferências locais.
+
 - `src/main.ts`: carregamento progressivo por etapas concluídas, sem espera artificial.
 - `src/game.ts`: inicialização da cena, ciclo de renderização, FPS e redimensionamento.
 - `src/world/interactions.ts`: registro por ID estável, alcance em XZ, seleção por distância e orientação, cancelamento e execução. Mantenha o núcleo independente do DOM, das malhas e dos efeitos específicos.

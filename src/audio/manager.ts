@@ -1,0 +1,204 @@
+import { daylight, spatial, type Point, type Surface } from './model.ts'
+
+export type Channel = 'ambient' | 'footsteps' | 'interactions' | 'character' | 'interface'
+export type Effect =
+  Surface | 'climb' | 'hands' | 'landing' | 'door' | 'search' | 'water' | 'bird' | 'insect' | 'menu'
+type Settings = Record<Channel | 'master', number> & { enabled: boolean }
+const defaults: Settings = {
+  enabled: true,
+  master: 0.7,
+  ambient: 0.45,
+  footsteps: 0.65,
+  interactions: 0.6,
+  character: 0.6,
+  interface: 0.4,
+}
+const key = 'lastdawn-audio'
+
+// Os IDs dos efeitos são a fronteira entre a simulação e a implementação sonora.
+export class AudioManager {
+  settings: Settings = { ...defaults }
+  private context?: AudioContext
+  private master?: GainNode
+  private channels = new Map<Channel, GainNode>()
+  private noise?: AudioBuffer
+  private active = 0
+  private playing = false
+  private ambient?: { source: AudioBufferSourceNode; gain: GainNode }
+  private nextNature = 0
+  listener: Point = { x: 0, y: 0, z: 0 }
+
+  constructor() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '{}') as Partial<Settings>
+      for (const name of Object.keys(defaults) as (keyof Settings)[]) {
+        const value = saved[name]
+        if (name === 'enabled' && typeof value === 'boolean') this.settings.enabled = value
+        else if (name !== 'enabled' && typeof value === 'number' && Number.isFinite(value))
+          this.settings[name] = Math.max(0, Math.min(1, value))
+      }
+    } catch {
+      /* armazenamento pode estar indisponível */
+    }
+  }
+
+  async unlock() {
+    try {
+      if (!this.context) {
+        const ctx = new AudioContext()
+        this.context = ctx
+        this.master = ctx.createGain()
+        this.master.connect(ctx.destination)
+        for (const name of [
+          'ambient',
+          'footsteps',
+          'interactions',
+          'character',
+          'interface',
+        ] as const) {
+          const gain = ctx.createGain()
+          gain.connect(this.master)
+          this.channels.set(name, gain)
+        }
+        this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+        const data = this.noise.getChannelData(0)
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+        this.apply()
+      }
+      if (this.context.state !== 'running') await this.context.resume()
+      if (this.playing) this.startAmbient()
+    } catch {
+      /* reprodução pode estar bloqueada pelo navegador */
+    }
+  }
+
+  set<K extends keyof Settings>(name: K, value: Settings[K]) {
+    this.settings[name] = value
+    this.apply()
+    try {
+      localStorage.setItem(key, JSON.stringify(this.settings))
+    } catch {
+      /* opcional */
+    }
+  }
+  resetSettings() {
+    this.settings = { ...defaults }
+    this.apply()
+    try {
+      localStorage.setItem(key, JSON.stringify(this.settings))
+    } catch {
+      /* opcional */
+    }
+  }
+  private apply() {
+    if (!this.context || !this.master) return
+    const now = this.context.currentTime
+    this.master.gain.setTargetAtTime(this.settings.enabled ? this.settings.master : 0, now, 0.03)
+    for (const [name, gain] of this.channels)
+      gain.gain.setTargetAtTime(this.settings[name], now, 0.03)
+  }
+  setPlaying(playing: boolean) {
+    this.playing = playing
+    if (playing) this.startAmbient()
+    else if (this.ambient) {
+      this.ambient.source.stop()
+      this.ambient = undefined
+    }
+  }
+  private startAmbient() {
+    if (!this.context || !this.noise || this.ambient || this.context.state !== 'running') return
+    const source = this.context.createBufferSource()
+    const filter = this.context.createBiquadFilter()
+    const gain = this.context.createGain()
+    source.buffer = this.noise
+    source.loop = true
+    filter.type = 'lowpass'
+    filter.frequency.value = 450
+    source.connect(filter).connect(gain).connect(this.channels.get('ambient')!)
+    gain.gain.value = 0
+    source.start()
+    source.onended = () => {
+      source.disconnect()
+      filter.disconnect()
+      gain.disconnect()
+    }
+    this.ambient = { source, gain }
+  }
+  get sourceCount() {
+    return this.active + (this.ambient ? 1 : 0)
+  }
+  update(hour: number, wind: number) {
+    if (!this.context || !this.playing) return
+    this.startAmbient()
+    this.ambient?.gain.gain.setTargetAtTime(0.008 + wind * 0.025, this.context.currentTime, 1)
+    if (this.context.currentTime >= this.nextNature) {
+      const day = daylight(hour)
+      this.play(Math.random() < day ? 'bird' : 'insect', 'ambient')
+      this.nextNature = this.context.currentTime + 3 + Math.random() * 8
+    }
+  }
+  play(effect: Effect, channel: Channel, position?: Point) {
+    const ctx = this.context
+    if (
+      !ctx ||
+      ctx.state !== 'running' ||
+      !this.noise ||
+      this.active >= 16 ||
+      !this.settings.enabled
+    )
+      return
+    const tone = effect === 'bird' || effect === 'insect' || effect === 'menu'
+    const source = tone ? ctx.createOscillator() : ctx.createBufferSource()
+    const filter = ctx.createBiquadFilter()
+    const gain = ctx.createGain()
+    const pan = ctx.createStereoPanner()
+    const presets: Record<Effect, [number, number, number]> = {
+      grass: [950, 0.12, 0.13],
+      dirt: [600, 0.11, 0.15],
+      asphalt: [420, 0.08, 0.17],
+      wood: [500, 0.13, 0.2],
+      metal: [1900, 0.16, 0.1],
+      stone: [1200, 0.09, 0.14],
+      climb: [1000, 0.13, 0.11],
+      hands: [500, 0.12, 0.14],
+      landing: [400, 0.18, 0.2],
+      door: [700, 0.35, 0.11],
+      search: [850, 0.18, 0.1],
+      water: [1500, 0.25, 0.1],
+      bird: [2200, 0.11, 0.025],
+      insect: [4000, 0.09, 0.012],
+      menu: [600, 0.045, 0.025],
+    }
+    const [frequency, duration, volume] = presets[effect]
+    const now = ctx.currentTime
+    if (source instanceof OscillatorNode) {
+      source.frequency.setValueAtTime(frequency * (0.9 + Math.random() * 0.2), now)
+      source.frequency.exponentialRampToValueAtTime(frequency * 1.2, now + duration)
+    } else {
+      source.buffer = this.noise
+      source.playbackRate.value = 0.9 + Math.random() * 0.2
+    }
+    filter.type = 'bandpass'
+    filter.frequency.value = frequency * (0.9 + Math.random() * 0.2)
+    filter.Q.value = tone ? 1 : 0.7
+    const place = position ? spatial(position, this.listener) : { gain: 1, pan: 0 }
+    pan.pan.value = place.pan
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(
+      volume * place.gain * (0.85 + Math.random() * 0.15),
+      now + 0.01,
+    )
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+    source.connect(filter).connect(gain).connect(pan).connect(this.channels.get(channel)!)
+    this.active++
+    source.onended = () => {
+      this.active--
+      source.disconnect()
+      filter.disconnect()
+      gain.disconnect()
+      pan.disconnect()
+    }
+    source.start(now)
+    source.stop(now + duration + 0.01)
+  }
+}

@@ -2,7 +2,11 @@ import { createFlow, type Action } from './flow'
 
 export type Command = 'previous' | 'next' | 'confirm' | 'back' | 'options'
 
-export function createScreens(onStart: () => void, onPlaying: (playing: boolean) => void) {
+export function createScreens(
+  onStart: () => void,
+  onPlaying: (playing: boolean) => void,
+  sound?: () => void,
+) {
   const flow = createFlow()
   let buttons: HTMLButtonElement[] = []
   let selected = 0
@@ -33,6 +37,7 @@ export function createScreens(onStart: () => void, onPlaying: (playing: boolean)
   }
 
   function command(key: Command) {
+    sound?.()
     if (flow.screen === 'help' && (key === 'next' || key === 'previous')) {
       document.getElementById('help')!.scrollBy(0, key === 'next' ? 140 : -140)
       return
@@ -45,7 +50,10 @@ export function createScreens(onStart: () => void, onPlaying: (playing: boolean)
   }
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action]')) {
-    button.addEventListener('click', () => send(button.dataset.action as Action))
+    button.addEventListener('click', () => {
+      sound?.()
+      send(button.dataset.action as Action)
+    })
     button.addEventListener('focus', () => {
       if (buttons.includes(button)) selected = buttons.indexOf(button)
     })

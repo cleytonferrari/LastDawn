@@ -12,6 +12,9 @@ import { WorldTime } from './world/time'
 import { Wind } from './world/wind'
 import { entrance } from './entities/container'
 import { buildWorld } from './world/world'
+import { AudioManager } from './audio/manager'
+import { surfaceAt } from './audio/model'
+import { bindAudio } from './ui/audio'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -19,6 +22,13 @@ export async function initialize(advance: () => Promise<void>) {
   const { engine, scene, shadows, illuminate } = createRenderer(canvas)
   const time = new WorldTime()
   const wind = new Wind()
+  const audio = new AudioManager()
+  const updateAudioPanel = bindAudio(audio)
+  const unlock = () => {
+    void audio.unlock()
+  }
+  window.addEventListener('pointerdown', unlock)
+  window.addEventListener('keydown', unlock)
   illuminate(time.decimalHour)
   const camera = createCamera(scene)
   await advance()
@@ -36,6 +46,8 @@ export async function initialize(advance: () => Promise<void>) {
   await advance()
 
   let lastActionTime = 0
+  let previousGesture = ''
+  let previousProgress = 0
   const screens = createScreens(
     () => {
       player.reset()
@@ -45,14 +57,18 @@ export async function initialize(advance: () => Promise<void>) {
       input.reset()
       time.reset()
       clock.reset()
+      previousGesture = ''
+      previousProgress = 0
       fade(player.position, 1, false, 0)
     },
     (playing) => {
+      audio.setPlaying(playing)
       input.clearAction()
       clock.frames.interrupt()
       lastActionTime = performance.now()
       time.setPlaying(playing, lastActionTime)
     },
+    () => audio.play('menu', 'interface'),
   )
   const clock = bindClock(time, wind, () => screens.flow.playing)
   document.addEventListener('visibilitychange', () => clock.frames.interrupt())
@@ -121,6 +137,7 @@ export async function initialize(advance: () => Promise<void>) {
         : doorGesture
           ? 'door'
           : undefined)
+    const oldPhase = player.stridePhase
     player.animate(
       dx,
       dz,
@@ -133,6 +150,38 @@ export async function initialize(advance: () => Promise<void>) {
           : interactions.facing),
       traversal.pose,
     )
+    audio.listener = position
+    audio.update(time.decimalHour, wind.strength)
+    if (
+      !gesture &&
+      moving &&
+      Math.floor((oldPhase + Math.PI / 2) / Math.PI) !==
+        Math.floor((player.stridePhase + Math.PI / 2) / Math.PI)
+    )
+      audio.play(surfaceAt(position, traversal.platform, steps), 'footsteps', position)
+    const progress = traversalPose?.progress ?? interactions.progress ?? doors.progress
+    const current = gesture ?? ''
+    if (current !== previousGesture) previousProgress = current === 'climb' ? progress : 0
+    if (
+      current === 'climb' &&
+      traversal.pose &&
+      Math.floor(previousProgress * 12) !== Math.floor(progress * 12)
+    )
+      audio.play('climb', 'character', position)
+    if (current === 'vault') {
+      if (previousProgress < 0.2 && progress >= 0.2) audio.play('hands', 'character', position)
+      if (previousProgress < 0.9 && progress >= 0.9) audio.play('landing', 'character', position)
+    }
+    if (
+      (current === 'search' || current === 'water') &&
+      Math.floor(previousProgress * 5) !== Math.floor(progress * 5)
+    )
+      audio.play(current, 'interactions', position)
+    if (current === 'door' && previousGesture !== 'door')
+      audio.play('door', 'interactions', { ...entrance, y: 1 })
+    previousGesture = current
+    previousProgress = progress
+    updateAudioPanel()
     camera.follow(position, seconds)
     const { water: waves, fading, transparency, colliders } = clock.effects
     if (colliders || clock.effects.interactions)

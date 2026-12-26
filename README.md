@@ -10,6 +10,18 @@ Os degraus e o tampo usam as medidas de `src/world/contacts.ts`. A partir delas,
 
 ## Ambientação e visibilidade
 
+### Áudio experimental
+
+A primeira integração procedural usa a Web Audio API. O contexto é liberado após interação por
+teclado ou mouse, conforme a política do navegador. Em **F2 → Áudio**, ajuste os canais, teste os
+efeitos e restaure os padrões; os volumes são guardados localmente. Os passos seguem a fase da
+caminhada e o material aproximado do apoio. Vento e chamadas ocasionais respondem ao relógio.
+Esta implementação ainda é experimental: os sons são sintéticos, e a paisagem espacial, o
+desbloqueio exclusivo por controle e a visualização de fontes ainda não estão completos.
+
+`src/audio/model.ts` contém as consultas sem dependência do navegador; `src/audio/manager.ts`
+recebe IDs de efeitos e administra o mixer e as fontes. A troca por arquivos é trabalho futuro.
+
 Ao passar atrás de uma árvore, construção, veículo ou outro obstáculo, o personagem continua visível. Vários objetos podem ficar translúcidos ao mesmo tempo. Eles recuperam a opacidade ao sair da linha de visão e continuam bloqueando o caminho.
 
 O vento move as copas, as gramíneas, a vegetação aquática e a bandeira. O lago tem reflexos em movimento e pequenas ondas que aumentam com o vento. A luz do sol e da lua incide sobre as faces da água. Pausar o jogo congela os efeitos. Suspender apenas o relógio pelo F2 permite observar o movimento com a iluminação fixa.
