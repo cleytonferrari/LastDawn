@@ -30,6 +30,7 @@ import { walkHeight } from '../src/world/surfaces.ts'
 import { platforms, ladders, vaults, vaultCrate } from '../src/world/traversal.ts'
 import { houseDoor, houseFloor, towerDoor } from '../src/world/roomLayout.ts'
 import { Inventory } from '../src/items/inventory.ts'
+import { truckAccess } from '../src/world/truck.ts'
 
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
 const engine = new NullEngine()
@@ -669,7 +670,6 @@ test('a estrada passa pelo limite antigo e o descarte usa o novo apoio do galpã
   const inside = { x: workshop.x, z: workshop.z }
   assert.equal(traversal.groundY(inside), workshopFloor)
   assert.equal(traversal.dropPosition(inside, Math.PI)?.y, workshopFloor)
-  assert.ok(!actions.interactions.objects.has('station-fuel'))
 })
 
 test('a bancada fabrica somente ao concluir e preserva o martelo, mesmo com a mochila cheia', () => {
@@ -719,38 +719,134 @@ test('a bancada fabrica somente ao concluir e preserva o martelo, mesmo com a mo
   actions.reset()
 })
 
-test('os componentes da caminhonete mudam de forma independente, sem afetar seu saque', () => {
+test('os componentes visuais da caminhonete são independentes do saque e dos colisores', () => {
   const battery = scene.getMeshByName('truck-battery')
   const tray = scene.getMeshByName('truck-battery-tray')
   const hood = scene.getMeshByName('truck-hood')
-  const door = scene.getMeshByName('truck-door-driver')
   const fuel = scene.getMeshByName('truck-fuel-flap')
   const loot = actions.resources.containers.get('truck-storage').inventory
   const initial = loot.slot(0)
   const colliders = [...obstacles]
   assert.equal(battery.isEnabled(), false)
-  truckView.apply({
-    batteryInstalled: true,
-    driverDoorOpen: true,
-    hood: 'open',
-    fuelPortOpen: true,
-  })
+  truckView.setBatteryInstalled(true)
+  truckView.setHood('open')
+  truckView.setFuelPortOpen(true)
   assert.ok(battery.isEnabled() && tray.isEnabled() && hood.isEnabled())
-  assert.ok(hood.rotation.z > 0 && door.rotation.y < 0 && fuel.rotation.y > 0)
-  truckView.apply({
-    batteryInstalled: true,
-    driverDoorOpen: false,
-    hood: 'missing',
-    fuelPortOpen: false,
-  })
+  assert.ok(hood.rotation.z > 0 && fuel.rotation.y > 0)
+  truckView.setHood('missing')
+  truckView.setFuelPortOpen(false)
   assert.equal(hood.isEnabled(), false)
-  assert.equal(door.rotation.y, 0)
   assert.ok(battery.isEnabled())
   truckView.reset()
   assert.ok(!battery.isEnabled() && hood.isEnabled())
   assert.equal(hood.rotation.z, 0)
   assert.equal(loot.slot(0), initial)
   assert.deepEqual(obstacles, colliders)
+})
+
+test('a cabine tem porta articulada, entrada, diagnóstico e saída validada', () => {
+  const { truck, driverDoor, interactions, traversal } = actions
+  actions.reset()
+  backpack.reset()
+  const p = new Vector3(
+    truckAccess.step.x,
+    traversal.groundY(truckAccess.step),
+    truckAccess.step.z - 0.025,
+  )
+  const press = (alternate = false) => interactions.update(p, 0, false, !alternate, 0, alternate)
+  press()
+  assert.equal(interactions.selected.id, 'truck-driver-door')
+  assert.equal(driverDoor.open, true)
+  const latch = driverDoor.leaves[0].points.at(-1)
+  const closedZ = latch.z
+  assert.ok(driverDoor.update(1, p))
+  assert.ok(latch.z < closedZ - 0.8)
+  press(true)
+  assert.equal(driverDoor.open, false)
+  driverDoor.update(1, p)
+  press()
+  driverDoor.update(1, p)
+  press()
+  assert.equal(truck.cabin, 'entering')
+  truck.updateCabin(p, 0.6)
+  assert.ok(p.y > traversal.groundY(p))
+  truck.updateCabin(p, 0.7)
+  assert.equal(truck.cabin, 'seated')
+  assert.ok(
+    Math.hypot(p.x - truckAccess.seat.x, p.y - truckAccess.seat.y, p.z - truckAccess.seat.z) < 1e-8,
+  )
+  assert.equal(press(), 'Falta a chave da caminhonete.')
+  backpack.add('truck-key', 1)
+  assert.equal(press(), 'Falta a bateria da caminhonete.')
+  assert.equal(actions.discard(0, 1, p, 0), 0)
+  obstacles.push({ ...truckAccess.step, radius: 0.38 })
+  assert.equal(press(true), 'Não há espaço para sair da cabine.')
+  obstacles.pop()
+  press(true)
+  assert.equal(truck.cabin, 'exiting')
+  truck.updateCabin(p, 0.92)
+  assert.equal(truck.cabin, 'outside')
+  assert.equal(p.z, truckAccess.step.z)
+  assert.ok(traversal.canWalkGround(p, p))
+  backpack.reset()
+  actions.reset()
+  assert.equal(driverDoor.open, false)
+})
+
+test('instalação e abastecimento são canceláveis, atômicos e independentes da ordem do diagnóstico', () => {
+  const { truck, interactions } = actions
+  actions.reset()
+  backpack.reset()
+  backpack.add('car-battery', 1)
+  backpack.add('empty-fuel-can', 1)
+  backpack.link(0, 'empty-fuel-can')
+  backpack.equipQuick(0)
+  backpack.add('wood', backpack.available('wood'))
+  const press = (p, yaw = 0) => interactions.update(p, yaw, false, true, 0)
+  const finish = (p, yaw = 0) => interactions.update(p, yaw, false, false, 2.4)
+  const source = chapterSites['station-fuel']
+  press(source)
+  assert.equal(interactions.activeAction.gesture, 'fill-fuel-can')
+  interactions.update(source, 0, true, false, 2.4)
+  assert.equal(backpack.quantity('empty-fuel-can'), 1)
+  assert.equal(backpack.quantity('filled-fuel-can'), 0)
+  press(source)
+  assert.equal(finish(source), 'Galão abastecido.')
+  assert.equal(backpack.quantity('empty-fuel-can'), 0)
+  assert.equal(backpack.quick(0).id, 'filled-fuel-can')
+  assert.equal(backpack.occupied, backpack.capacity)
+  press(truckAccess.battery)
+  assert.equal(interactions.activeAction.gesture, 'install-battery')
+  interactions.update(truckAccess.battery, 0, true, false, 2.4)
+  assert.equal(backpack.quantity('car-battery'), 1)
+  assert.equal(truck.batteryInstalled, false)
+  press(truckAccess.battery)
+  assert.equal(finish(truckAccess.battery), 'Bateria instalada.')
+  assert.equal(backpack.quantity('car-battery'), 0)
+  assert.ok(scene.getMeshByName('truck-battery').isEnabled())
+  backpack.add('truck-key', 1)
+  assert.equal(truck.diagnose(backpack), 'Falta combustível.')
+  press(truckAccess.fuel)
+  assert.equal(interactions.activeAction.gesture, 'refuel-truck')
+  interactions.update(truckAccess.fuel, 0, true, false, 2.4)
+  assert.equal(backpack.quantity('filled-fuel-can'), 1)
+  assert.equal(truck.fueled, false)
+  press(truckAccess.fuel)
+  assert.equal(finish(truckAccess.fuel), 'Caminhonete abastecida. Galão vazio devolvido.')
+  assert.equal(truck.diagnose(backpack), 'A caminhonete está pronta para partir.')
+  assert.equal(backpack.quantity('filled-fuel-can'), 0)
+  assert.equal(backpack.quantity('empty-fuel-can'), 1)
+  assert.equal(backpack.quick(0).id, 'empty-fuel-can')
+  assert.equal(backpack.quantity('truck-key'), 1)
+  assert.equal(truck.refuel(backpack), false)
+  assert.equal(backpack.quantity('empty-fuel-can'), 1)
+  actions.restoreResources()
+  assert.ok(truck.batteryInstalled && truck.fueled)
+  backpack.reset()
+  actions.reset()
+  assert.ok(
+    !truck.batteryInstalled && !truck.fueled && !scene.getMeshByName('truck-battery').isEnabled(),
+  )
 })
 
 test('o martelo e a barra usam busca e transferência nas aproximações da faixa leste', () => {

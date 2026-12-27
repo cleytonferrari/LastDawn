@@ -98,7 +98,7 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
 
 ## Progresso
 
-- Planejamento e divisão técnica documentados. Etapas F–I aguardam implementação.
+- Planejamento e divisão técnica documentados. Etapas G–I aguardam implementação.
 - Etapa A implementada: expansão, rotas pedestres, colisores, interior do galpão e
   reservas dos pontos da missão. Os 82 testes automatizados incluem alcance aos novos
   locais, continuidade da pista, descarte no galpão e limites da maquete.
@@ -171,4 +171,19 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
   ao galão no contêiner. Cruz foi validada pela Gamepad API simulada; DualSense físico
   não foi testado.
 - [Capturas da Etapa E](../../prints/017): casa trancada, abertura do cadeado e
-  contêiner liberado. Aguardando validação para iniciar a Etapa F.
+  contêiner liberado. Etapa aprovada e registrada no commit `f9b947d`.
+- Etapa F implementada: porta do motorista articulada com colisores móveis, entrada e
+  saída animadas e diagnóstico por ordem de chave, bateria e combustível na cabine.
+  A chave fica na mochila. Os trabalhos no motor e no tanque podem ser feitos antes
+  do diagnóstico, se os recursos já estiverem disponíveis.
+- Instalar consome uma bateria e exibe o componente. No posto, o galão vazio vira
+  cheio; no tanque, o cheio vira vazio. A troca ocorre junto com a mudança de estado
+  ao completar a ação. Caminhar, perder o alvo ou retirar o recurso cancela a operação.
+  A partida do motor e a saída do setor ficam para a Etapa H.
+- Os 96 testes, o lint, a formatação e o build passaram. No Chrome, foram conferidos
+  abertura e fechamento da porta, entrada e saída, diagnóstico progressivo,
+  cancelamento da instalação, bateria visível, enchimento no posto e abastecimento
+  com devolução do galão vazio. Para isolar a recuperação, os itens iniciais foram
+  fornecidos pelo F2. DualSense físico não foi testado.
+- [Capturas da Etapa F](../../prints/018): diagnóstico, bateria instalada e
+  abastecimento. Aguardando validação para iniciar a Etapa G.

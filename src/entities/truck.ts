@@ -3,25 +3,11 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { Shapes } from '../graphics/shapes.ts'
 import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
 import { buildBattery } from '../items/models.ts'
+import { truckParts } from '../world/truck.ts'
 
-const batteryBay = { x: 1.36, y: 0.893, z: -0.49 }
-const driverHinge = { x: 0.78, y: 0, z: -0.773 }
+const { batteryBay, fuelHinge } = truckParts
 const hoodHinge = { x: 0.86, y: 1.14, z: 0 }
-const fuelHinge = { x: -1.48, y: 1.01, z: -0.784 }
-
-export type TruckVisualState = {
-  batteryInstalled: boolean
-  driverDoorOpen: boolean
-  hood: 'bent' | 'open' | 'missing'
-  fuelPortOpen: boolean
-}
-
-export const abandonedTruck: Readonly<TruckVisualState> = {
-  batteryInstalled: false,
-  driverDoorOpen: false,
-  hood: 'bent',
-  fuelPortOpen: false,
-}
+export type HoodPosition = 'bent' | 'open' | 'missing'
 
 export function truck(shapes: Shapes, x: number, z: number) {
   const { box, cylinder, facet, group } = shapes
@@ -104,10 +90,11 @@ export function truck(shapes: Shapes, x: number, z: number) {
   box('#302b25', x + 0.19, 1.25, z - 0.19, 0.013, 0.11, 0.19).rotation.x = 0.35
   box('#51483c', x + 0.78, 1.115, z, 0.27, 0.16, 1.2).rotation.z = 0.12
   cylinder('#655b4d', x + 0.65, 1.27, z - 0.36, 0.275, 0.036, 0.27, 9).rotation.z = 1.02
-  panel(faded, [-0.26, 1.66, -0.58, 0.55, 1.63, -0.59, 0.58, 1.64, 0.58, -0.31, 1.68, 0.56])
-  panel(shadow, [-0.29, 1.63, -0.56, -0.29, 1.64, 0.57, 0.58, 1.61, 0.59, 0.55, 1.6, -0.57])
   panel('#656d65', [0.92, 1.07, -0.65, 0.63, 1.5, -0.59, 0.76, 1.31, -0.35, 0.92, 1.07, 0.13])
   panel('#737871', [0.58, 1.58, 0.52, 0.61, 1.56, 0.16, 0.71, 1.4, 0.43, 0.83, 1.23, 0.66])
+  group('truck-cabin-roof')
+  panel(faded, [-0.26, 1.66, -0.58, 0.55, 1.63, -0.59, 0.58, 1.64, 0.58, -0.31, 1.68, 0.56])
+  panel(shadow, [-0.29, 1.63, -0.56, -0.29, 1.64, 0.57, 0.58, 1.61, 0.59, 0.55, 1.6, -0.57])
   for (let i = 0; i < 6; i++) {
     const px = -0.22 + random() * 0.68
     const pz = (random() - 0.5) * 0.96
@@ -271,18 +258,25 @@ export function createTruckView(meshes: readonly Mesh[], x: number, z: number) {
     mesh.setPivotPoint(new Vector3(x + pivot.x, pivot.y, z + pivot.z))
     return mesh
   }
-  const driverDoor = hinged('truck-door-driver', driverHinge)
   const hood = hinged('truck-hood', hoodHinge)
   const fuelFlap = hinged('truck-fuel-flap', fuelHinge)
   const battery = byName.get('truck-battery')!
 
-  function apply(state: TruckVisualState) {
-    driverDoor.rotation.y = state.driverDoorOpen ? -1.08 : 0
-    hood.setEnabled(state.hood !== 'missing')
-    hood.rotation.z = state.hood === 'open' ? 0.48 : 0
-    fuelFlap.rotation.y = state.fuelPortOpen ? 1.17 : 0
-    battery.setEnabled(state.batteryInstalled)
+  function setHood(position: HoodPosition) {
+    hood.setEnabled(position !== 'missing')
+    hood.rotation.z = position === 'open' ? 0.48 : 0
   }
-  apply(abandonedTruck)
-  return { apply, reset: () => apply(abandonedTruck) }
+  function reset() {
+    setHood('bent')
+    fuelFlap.rotation.y = 0
+    battery.setEnabled(false)
+  }
+  reset()
+  return {
+    roof: byName.get('truck-cabin-roof')!,
+    setHood,
+    setBatteryInstalled: (installed: boolean) => battery.setEnabled(installed),
+    setFuelPortOpen: (open: boolean) => (fuelFlap.rotation.y = open ? 1.17 : 0),
+    reset,
+  }
 }

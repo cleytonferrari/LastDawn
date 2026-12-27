@@ -1,38 +1,35 @@
-import { abandonedTruck, type createTruckView, type TruckVisualState } from '../entities/truck'
+import type { createTruckView, HoodPosition } from '../entities/truck'
+import type { createWorldActions } from '../world/actions'
 
-export function bindTruckDebug(truck: ReturnType<typeof createTruckView>) {
+export function bindTruckDebug(
+  view: ReturnType<typeof createTruckView>,
+  { truck, driverDoor }: ReturnType<typeof createWorldActions>,
+) {
   const section = document.createElement('details')
   section.innerHTML = `
     <summary>Componentes da caminhonete</summary>
-    <label>Bateria instalada <input type="checkbox" name="preview-battery" /></label>
-    <label>Porta do motorista aberta <input type="checkbox" name="preview-door" /></label>
-    <label>Tampa do tanque aberta <input type="checkbox" name="preview-fuel" /></label>
-    <label>Capô
+    <p data-truck-status></p>
+    <label>Capô (prévia)
       <select name="preview-hood">
         <option value="bent">Empenado</option>
         <option value="open">Aberto</option>
         <option value="missing">Ausente</option>
       </select>
     </label>`
-  const battery = section.querySelector<HTMLInputElement>('[name=preview-battery]')!
-  const driver = section.querySelector<HTMLInputElement>('[name=preview-door]')!
-  const fuel = section.querySelector<HTMLInputElement>('[name=preview-fuel]')!
+  const status = section.querySelector('[data-truck-status]')!
   const hood = section.querySelector<HTMLSelectElement>('[name=preview-hood]')!
-  section.onchange = () => {
-    truck.apply({
-      batteryInstalled: battery.checked,
-      driverDoorOpen: driver.checked,
-      fuelPortOpen: fuel.checked,
-      hood: hood.value as TruckVisualState['hood'],
-    })
-  }
+  hood.onchange = () => view.setHood(hood.value as HoodPosition)
   document.querySelector('#time-panel')!.append(section)
   return {
+    update() {
+      if (!section.open) return
+      const text = `${truck.batteryInstalled ? 'Bateria instalada' : 'Sem bateria'} · ${
+        truck.fueled ? 'Com combustível' : 'Sem combustível'
+      } · Porta ${driverDoor.moving ? 'em movimento' : driverDoor.open ? 'aberta' : 'fechada'}`
+      if (status.textContent !== text) status.textContent = text
+    },
     reset() {
-      battery.checked = abandonedTruck.batteryInstalled
-      driver.checked = abandonedTruck.driverDoorOpen
-      fuel.checked = abandonedTruck.fuelPortOpen
-      hood.value = abandonedTruck.hood
+      hood.value = 'bent'
     },
   }
 }

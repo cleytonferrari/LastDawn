@@ -152,7 +152,7 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 - `W`, `A`, `S`, `D` ou setas: caminhar para cima, esquerda, baixo e direita na tela. Combine duas direções para andar na diagonal.
 - `E` ou Cruz (✕): executar a ação indicada na tela.
 - `Q` / `R`, botões junto ao zoom ou analógico direito: girar a câmera em quartos de volta. Solte o analógico antes de girar novamente.
-- `F` ou Quadrado (□): beber à margem, com a garrafa cheia em mãos ou diretamente do lago.
+- `F` ou Quadrado (□): ação secundária indicada, como beber à margem ou sair da cabine.
 - `Tab` ou Triângulo: abrir ou fechar a mochila. `1`–`4` ou L1/R1 selecionam o acesso rápido e
   equipam o item quando compatível. Também é possível clicar nos atalhos do HUD.
 - Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 100% a 250%.
@@ -177,10 +177,10 @@ mostram a transferência, um item recolhível e o preenchimento de uma garrafa.
 | Garrafa com água  | Consumível |                5 |
 | Tecido            | Material   |               20 |
 
-A Etapa B do [Capítulo 01](docs/campaign/chapter-01.md) inclui itens com pilha de uma unidade:
+O [Capítulo 01](docs/campaign/chapter-01.md) inclui itens com pilha de uma unidade:
 chave da caminhonete, bateria automotiva, martelo, barra de metal, pé de cabra e os dois
-estados do galão. Em desenvolvimento, **F2 → Componentes da caminhonete** permite
-inspecionar bateria, porta do motorista, capô e tampa do tanque visualmente.
+estados do galão. Em desenvolvimento, **F2 → Componentes da caminhonete** mostra o
+estado real da porta, da bateria e do combustível e permite pré-visualizar o capô.
 
 A mochila suspende o movimento, as animações e o relógio. Use **setas / Direcional / analógico
 esquerdo** para navegar. Na grade, **Enter / Cruz** leva o destaque até as ações da pilha à
@@ -238,6 +238,12 @@ Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, co
 - **Posto de vigia:** abra a porta pela varanda da torre. A cabine continua com acesso
   normal e recipientes revistáveis.
 - **Caixas e caminhonete:** a primeira busca leva dois segundos. Depois da descoberta, a transferência abre imediatamente, inclusive se o recipiente estiver vazio.
+- **Recuperação da caminhonete:** pelo lado do motorista, use **E / Cruz** para abrir a
+  porta e novamente para entrar. Na cabine, **E / Cruz** diagnostica a partida e
+  **F / Quadrado** permite sair; do lado de fora, o comando secundário fecha a porta
+  aberta. Com a bateria na mochila, instale-a junto ao motor. Encha o galão no
+  reservatório do posto de combustível e use-o junto à tampa do tanque: o galão vazio
+  volta à mochila. A caminhonete permanece estacionada nesta etapa.
 - **Barreira rodoviária:** aproxime-se do centro da travessa por qualquer lado e pressione **E / Cruz**. O personagem apoia as mãos, gira o quadril e passa as pernas lateralmente. A caixa revistada junto à estrada usa o mesmo movimento.
 - **Lago:** com uma garrafa vazia, **E / Cruz** a mostra em mãos e a preenche em dois segundos. Se a vazia estava equipada, a cheia fica em mãos; o atalho ativo segue a garrafa quando apontava para a vazia. Há uma garrafa recolhível no caminho para o lago, além das que podem ser encontradas nos recipientes. **F / Quadrado** usa a animação da garrafa cheia quando equipada ou a de beber com as mãos. A ação não consome água da mochila nem altera sede ou hidratação.
 

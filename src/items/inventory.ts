@@ -110,6 +110,17 @@ export class Inventory {
     return true
   }
 
+  replaceHeldOne(from: EquippedItem, to: EquippedItem) {
+    const equipped = this.#equipped === from
+    const linked = this.#links[this.#selected] === from
+    if (!this.replaceOne(from, to)) return false
+    if (equipped) {
+      this.equip(to)
+      if (linked) this.link(this.#selected, to)
+    }
+    return true
+  }
+
   canExchange(inputs: readonly Stack[], output: Stack) {
     return this.exchangedSlots(inputs, output) !== undefined
   }

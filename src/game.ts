@@ -53,7 +53,7 @@ export async function initialize(advance: () => Promise<void>) {
       }
       audio.play(success ? 'pack-confirm' : 'pack-invalid', 'interface')
     })
-  const { interactions, doorways, traversal } = actions
+  const { interactions, doorways, traversal, truck } = actions
   function pryingLock() {
     if (interactions.activeAction?.gesture === 'pry')
       return doorways.find(({ id }) => id === interactions.selected?.id)?.lock
@@ -124,7 +124,7 @@ export async function initialize(advance: () => Promise<void>) {
   const resourceDebug = import.meta.env.DEV
     ? bindResourceDebug(actions, player, actionView.reset)
     : undefined
-  const truckDebug = import.meta.env.DEV ? bindTruckDebug(truckView) : undefined
+  const truckDebug = import.meta.env.DEV ? bindTruckDebug(truckView, actions) : undefined
   await advance()
 
   let lastActionTime = 0
@@ -135,7 +135,6 @@ export async function initialize(advance: () => Promise<void>) {
       player.reset()
       actions.reset()
       craftStock.setEnabled(false)
-      truckView.reset()
       truckDebug?.reset()
       actionView.reset()
       camera.reset(player.position)
@@ -214,11 +213,13 @@ export async function initialize(advance: () => Promise<void>) {
     const { position } = player
     const { x, z } = position
     const passage = traversal.passage
-    traversal.update(position, direction, seconds, player.yaw)
-    const dx = position.x - x,
-      dz = position.z - z
+    const cabinActive = truck.cabin !== 'outside'
+    if (cabinActive) truck.updateCabin(position, seconds)
+    else traversal.update(position, direction, seconds, player.yaw)
+    const dx = cabinActive ? 0 : position.x - x,
+      dz = cabinActive ? 0 : position.z - z
     const moving = Math.hypot(dx, dz) > 1e-6
-    const wasCrafting = interactions.activeAction?.gesture === 'craft'
+    const previousAction = interactions.activeAction?.gesture
     const previousLock = pryingLock()
     const message = interactions.update(
       position,
@@ -245,9 +246,20 @@ export async function initialize(advance: () => Promise<void>) {
     }
     const isCrafting = interactions.activeAction?.gesture === 'craft'
     const activeLock = pryingLock()
+    const inCabin = truck.cabin !== 'outside'
+    truckView.setFuelPortOpen(interactions.activeAction?.gesture === 'refuel-truck')
     if (craftStock.isEnabled() !== isCrafting) craftStock.setEnabled(isCrafting)
-    if (wasCrafting && !isCrafting && !message) resourceNotice = 'Fabricação cancelada.'
+    if (previousAction === 'craft' && !isCrafting && !message)
+      resourceNotice = 'Fabricação cancelada.'
     if (previousLock && !activeLock && !message) resourceNotice = 'Abertura cancelada.'
+    if (
+      !interactions.activeAction &&
+      !message &&
+      (previousAction === 'install-battery' ||
+        previousAction === 'fill-fuel-can' ||
+        previousAction === 'refuel-truck')
+    )
+      resourceNotice = 'Operação cancelada.'
     actionView.update(
       actionSeconds,
       direction.gamepad,
@@ -256,11 +268,13 @@ export async function initialize(advance: () => Promise<void>) {
     resourceNotice = undefined
     const traversalPose = traversal.passage ?? passage
     const gesture =
+      (inCabin ? 'truck-seat' : undefined) ??
       (traversal.pose ? traversalPose?.kind : undefined) ??
       interactions.activeAction?.gesture ??
       (activeDoor ? 'door' : undefined)
-    const progress =
-      traversalPose?.progress ?? interactions.progress ?? activeDoor?.door.progress ?? 0
+    const progress = inCabin
+      ? truck.seating
+      : (traversalPose?.progress ?? interactions.progress ?? activeDoor?.door.progress ?? 0)
     const oldPhase = player.stridePhase
     player.animate(
       dx,
@@ -268,7 +282,7 @@ export async function initialize(advance: () => Promise<void>) {
       seconds,
       gesture,
       progress,
-      traversalPose?.yaw ??
+      (inCabin ? (Math.PI / 2) * truck.seating : traversalPose?.yaw) ??
         (activeDoor
           ? Math.atan2(activeDoor.area.x - position.x, activeDoor.area.z - position.z)
           : interactions.facing),
@@ -307,11 +321,16 @@ export async function initialize(advance: () => Promise<void>) {
       if (previousProgress < 0.9 && progress >= 0.9) audio.play('landing', 'character', position)
     }
     const actionSound =
-      current === 'fill-bottle' || current === 'drink-water'
+      current === 'fill-bottle' ||
+      current === 'drink-water' ||
+      current === 'fill-fuel-can' ||
+      current === 'refuel-truck'
         ? 'water'
         : current === 'search'
           ? 'search'
-          : undefined
+          : current === 'install-battery'
+            ? 'hands'
+            : undefined
     if (actionSound && Math.floor(previousProgress * 5) !== Math.floor(progress * 5))
       audio.play(actionSound, 'interactions', position)
     if (activeDoor && current === 'door' && previousGesture !== 'door')
@@ -320,7 +339,10 @@ export async function initialize(advance: () => Promise<void>) {
     previousProgress = progress
     updateAudioPanel()
     camera.follow(position, seconds)
-    camera.setInterior(interior.update(position, camera.towardCamera, seconds))
+    camera.setInterior(
+      Math.max(interior.update(position, camera.towardCamera, seconds), truck.seating * 0.62),
+    )
+    if (truck.seating > 0) interior.reveal.set(truckView.roof, truck.seating * 0.98)
     const degrees = (radians: number) =>
       `${Math.round(((((radians * 180) / Math.PI) % 360) + 360) % 360)}°`
     document.querySelector('#camera-current')!.textContent = degrees(camera.rotation.angle)
@@ -355,6 +377,7 @@ export async function initialize(advance: () => Promise<void>) {
       fps.textContent = String(clock.frames.recent || '—')
       clock.showStats()
       resourceDebug?.update()
+      truckDebug?.update()
       lastSample = now
     }
     const storage = actions.takeOpened()

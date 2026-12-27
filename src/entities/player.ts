@@ -7,12 +7,12 @@ import { walkSpeed } from '../world/movement.ts'
 import type { ContactPose } from '../world/contacts.ts'
 import { lake, playerStart, waterY } from '../world/layout.ts'
 import { groundHeight } from '../world/terrain.ts'
-import { grips, type EquippedItem } from '../items/equipment.ts'
+import { grips, handGrips, type EquippedItem, type HandItem } from '../items/equipment.ts'
 import { createHeldItems } from '../rendering/heldItems.ts'
 import type { createItemModels } from '../rendering/resources.ts'
 import type { InteractionGesture } from '../world/interactions.ts'
 
-export type Gesture = InteractionGesture | 'door' | 'climb' | 'vault'
+export type Gesture = InteractionGesture | 'door' | 'climb' | 'vault' | 'truck-seat'
 
 // Cada inteiro após zero coincide com um impacto no tampo da bancada.
 export function hammerCycle(progress: number) {
@@ -169,14 +169,22 @@ export function createPlayer(
   ) {
     const filling = gesture === 'fill-bottle'
     const drinking = gesture === 'drink-water'
+    const installing = gesture === 'install-battery'
+    const fillingFuel = gesture === 'fill-fuel-can'
+    const refueling = gesture === 'refuel-truck'
+    const seating = gesture === 'truck-seat' ? progress : 0
     const bottleDrink = drinking && equipped === 'water-bottle'
     const reachingWater = filling || (drinking && !bottleDrink)
     const prying = gesture === 'pry'
-    let held: EquippedItem | undefined
+    let held: HandItem | undefined
     if (filling) held = 'empty-bottle'
     else if (gesture === 'craft') held = 'hammer'
+    else if (installing) held = 'car-battery'
+    else if (fillingFuel) held = 'empty-fuel-can'
+    else if (refueling) held = 'filled-fuel-can'
     else if (bottleDrink || prying || (!gesture && !pose)) held = equipped
-    const heldHand = held && grips[held].hand
+    const heldHand = held && handGrips[held].hand
+    root.scaling.setAll(1 - 0.47 * seating)
     let wristPitch = 0
     const distance = Math.hypot(dx, dz)
     const walking = !gesture && distance > 1e-6
@@ -212,7 +220,7 @@ export function createPlayer(
     const raised = Math.sin((Math.PI / 2) * Math.min(windup, (1 - stroke) / 0.32))
     const beat = Math.sin(progress * Math.PI * 10)
     const bend = reach * (reachingWater ? (filling ? 1.1 : 1.25) : bottleDrink ? 0.1 : 0.32)
-    const height = 0.67 * Math.cos(bend)
+    const height = 0.67 * Math.cos(bend) - 0.25 * seating
     const lean = prying
       ? reach * 0.48 - pull * 0.22
       : reach * (reachingWater ? (filling ? 1.09 : 1.22) : gesture === 'search' ? 0.72 : 0.24)
@@ -266,14 +274,15 @@ export function createPlayer(
         arm.position.x = side * 0.284
       }
       const lift = bend
-      leg.rotation.x += (side * swing * 0.43 - lift - leg.rotation.x) * blend
-      knee.rotation.x += (lift * 2 - knee.rotation.x) * blend
+      leg.rotation.x += (side * swing * 0.43 - lift - 1.23 * seating - leg.rotation.x) * blend
+      knee.rotation.x += (lift * 2 + 1.38 * seating - knee.rotation.x) * blend
       leg.position.y +=
         (height + 0.064 * Math.max(0, -side * Math.cos(phase)) * stride - leg.position.y) * blend
       let extension = reach * (1.4 + side * beat * 0.22)
       if (gesture === 'door') extension = reach * (1.85 - progress * 0.65 + side * 0.28)
       if (bottleDrink || gesture === 'craft' || prying) extension = 0
       if (carries) extension = side < 0 ? 0.02 : 0.23
+      extension += 0.88 * seating
       arm.position.y = torso.position.y + 0.5 * Math.cos(torso.rotation.x)
       arm.position.z = 0.5 * Math.sin(torso.rotation.x)
       arm.rotation.x +=
@@ -285,7 +294,7 @@ export function createPlayer(
         blend
       arm.rotation.y *= 1 - blend
       arm.rotation.z += (side * (carries ? 0.2 : 0.115) - arm.rotation.z) * blend
-      const flex = carries ? (side < 0 ? -0.13 : -0.69) : 0
+      const flex = carries ? (side < 0 ? -0.13 : -0.69) : -0.67 * seating
       elbow.rotation.x += (flex - elbow.rotation.x) * blend
       ankle.rotation.x *= 1 - blend
       const hand = pose?.hands[index]
@@ -362,6 +371,13 @@ export function createPlayer(
         arm.rotation.y = Math.atan2(lateral, forward)
         arm.rotation.z = 0
         aim(arm, elbow, Math.hypot(lateral, forward), dy, 0.265, 0.255, -1)
+      } else if (installing || fillingFuel || refueling) {
+        const lateral = -side * 0.12 * reach
+        const forward = 0.05 + 0.37 * reach
+        const dy = -0.48 + (installing ? 0.38 : 0.29) * reach
+        arm.rotation.y = Math.atan2(lateral, forward)
+        arm.rotation.z = 0
+        aim(arm, elbow, Math.hypot(lateral, forward), dy, 0.265, 0.255, -1)
       }
       if (heldHand === (side < 0 ? 'left' : 'right')) {
         const sip = bottleDrink
@@ -370,7 +386,9 @@ export function createPlayer(
         const swingPitch =
           gesture === 'craft' ? (Math.PI / 2 - grips.hammer.pitch) * (1 - raised * 0.81) * reach : 0
         const pryPitch = prying ? reach * 1.08 - pull * 0.61 : 0
-        wristPitch = -arm.rotation.x - elbow.rotation.x - sip * 1.1 + swingPitch + pryPitch
+        const pourPitch = (refueling ? -1.28 : fillingFuel ? -0.23 : 0) * reach
+        wristPitch =
+          -arm.rotation.x - elbow.rotation.x - sip * 1.1 + swingPitch + pryPitch + pourPitch
       }
     }
     hold(held, wristPitch)

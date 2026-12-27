@@ -1,7 +1,7 @@
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js'
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
-import { equippedItemIds, grips, type EquippedItem } from '../items/equipment.ts'
+import { handGrips, heldItemIds, type HandItem } from '../items/equipment.ts'
 import type { createItemModels } from './resources.ts'
 
 export function createHeldItems(
@@ -10,8 +10,8 @@ export function createHeldItems(
   shadows: ShadowGenerator,
 ) {
   const items = new Map(
-    equippedItemIds.map((id) => {
-      const grip = grips[id]
+    heldItemIds.map((id) => {
+      const grip = handGrips[id]
       const mesh = models.get(id)!.clone(`held-${id}`, hands[grip.hand], true)
       mesh.unfreezeWorldMatrix()
       mesh.isPickable = false
@@ -26,8 +26,8 @@ export function createHeldItems(
   )
   const rotation = Matrix.Identity()
   const wrist = Quaternion.Identity()
-  let held: EquippedItem | undefined
-  return (id: EquippedItem | undefined, wristPitch: number) => {
+  let held: HandItem | undefined
+  return (id: HandItem | undefined, wristPitch: number) => {
     if (id !== held) {
       if (held) items.get(held)!.mesh.setEnabled(false)
       if (id) items.get(id)!.mesh.setEnabled(true)
@@ -35,7 +35,7 @@ export function createHeldItems(
     }
     if (!id) return
     const { mesh, pivot, alignment, pose } = items.get(id)!
-    const grip = grips[id]
+    const grip = handGrips[id]
     Quaternion.RotationYawPitchRollToRef(0, wristPitch + grip.pitch, grip.roll ?? 0, wrist)
     wrist.multiplyToRef(alignment, pose)
     pose.toRotationMatrix(rotation)

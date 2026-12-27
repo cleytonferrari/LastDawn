@@ -1,10 +1,18 @@
 type Point = { x: number; z: number; y?: number }
 export type Area = Point & { radius: number; y?: number }
-export type InteractionGesture = 'fill-bottle' | 'drink-water' | 'search' | 'craft' | 'pry'
+export type InteractionGesture =
+  | 'fill-bottle'
+  | 'drink-water'
+  | 'search'
+  | 'craft'
+  | 'pry'
+  | 'install-battery'
+  | 'fill-fuel-can'
+  | 'refuel-truck'
 type Action = {
   label: () => string
   duration?: number | (() => number)
-  execute: () => string | void
+  execute: (position: Point) => string | void
   gesture?: InteractionGesture
   canContinue?: () => boolean
 }
@@ -14,7 +22,7 @@ export type Interaction = Action & {
   available: () => boolean
   reachable?: (position: Point) => boolean
   face?: Point
-  secondary?: Action
+  secondary?: Action & { available?: () => boolean }
 }
 
 export class Interactions {
@@ -100,7 +108,8 @@ export class Interactions {
     if (moving || this.active?.target !== target || this.active?.action.canContinue?.() === false)
       this.active = undefined
     if (!target) return
-    const action = this.active?.action ?? (alternate ? target.secondary : target)
+    const secondary = target.secondary?.available?.() === false ? undefined : target.secondary
+    const action = this.active?.action ?? (alternate ? secondary : target)
     if (!action) return
     if (this.active) {
       this.facing = this.targetYaw
@@ -117,7 +126,7 @@ export class Interactions {
       }
     }
     this.active = undefined
-    const message = action.execute()
+    const message = action.execute(position)
     this.selected = this.select(position, yaw)
     return message
   }

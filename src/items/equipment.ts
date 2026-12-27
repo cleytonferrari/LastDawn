@@ -22,7 +22,12 @@ const definitions = {
 
 export type EquippedItem = keyof typeof definitions
 export const grips: Record<EquippedItem, Grip> = definitions
-export const equippedItemIds = Object.keys(grips) as EquippedItem[]
+export type HandItem = EquippedItem | 'car-battery'
+export const handGrips: Record<HandItem, Grip> = {
+  ...grips,
+  'car-battery': { hand: 'right', scale: 0.29, point: [0.52, 0.17, 0], pitch: 0 },
+}
+export const heldItemIds = Object.keys(handGrips) as HandItem[]
 
 export function canEquip(id: ItemId): id is EquippedItem {
   return Object.hasOwn(grips, id)

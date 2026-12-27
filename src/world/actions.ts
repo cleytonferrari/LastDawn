@@ -1,9 +1,19 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { Batch } from '../graphics/shapes.ts'
 import { containerLatch, createDoors, createHingedDoors, entrance } from '../entities/container.ts'
-import { chapterSites, container, house, lake, workbench, workshop } from './layout.ts'
+import type { createTruckView } from '../entities/truck.ts'
+import {
+  chapterSites,
+  container,
+  fuelTank,
+  house,
+  lake,
+  truckPosition,
+  workbench,
+  workshop,
+} from './layout.ts'
 import type { Obstacle } from './movement.ts'
-import { Interactions, type Area } from './interactions.ts'
+import { Interactions, type Area, type InteractionGesture } from './interactions.ts'
 import { Traversal, ladders, platforms, vaults } from './traversal.ts'
 import type { Rock } from './surfaces.ts'
 import type { Inventory } from '../items/inventory.ts'
@@ -19,6 +29,7 @@ import {
   towerDoor,
 } from './roomLayout.ts'
 import { ToolLock } from './toolLock.ts'
+import { TruckRecovery, truckAccess, truckParts } from './truck.ts'
 
 export function createWorldActions(
   obstacles: Obstacle[],
@@ -28,6 +39,7 @@ export function createWorldActions(
   pack: Inventory,
   createResourceMesh: (resource: LooseResource) => Mesh,
   feedback: (success: boolean) => void,
+  truckView: ReturnType<typeof createTruckView>,
 ) {
   const meshByName = (name: string) => batches.find((b) => b.mesh.name === name)!.mesh
   const doors = createDoors(obstacles, meshByName)
@@ -38,10 +50,23 @@ export function createWorldActions(
   const resourceMeshes = new Map<string, Mesh>()
   let opened: Storage | undefined
   let craftingRequested = false
-  const grounded = () => !traversal.platform && !traversal.passage
+  const truck = new TruckRecovery()
+  const grounded = () => !traversal.platform && !traversal.passage && truck.cabin === 'outside'
   const onTower = () => traversal.platform === 'tower' && !traversal.passage
   const containerLock = new ToolLock('crowbar')
   const houseLock = new ToolLock('crowbar')
+  const driverDoor = createHingedDoors(obstacles, [
+    {
+      mesh: meshByName('truck-door-driver'),
+      x: truckPosition.x + truckParts.driverHinge.x,
+      z: truckPosition.z + truckParts.driverHinge.z,
+      dx: -1,
+      dz: 0,
+      sign: -1,
+      length: 1.14,
+    },
+  ])
+  const driverArea = { x: truckAccess.door.x, z: truckAccess.door.z, radius: 1.24 }
   function singleDoor(target: string, area: Area, solids: Obstacle[]) {
     return createHingedDoors(solids, [
       {
@@ -102,6 +127,13 @@ export function createWorldActions(
         prompt: 'Forçar porta da casa',
         released: 'Porta da casa destrancada.',
       },
+    },
+    {
+      id: 'truck-driver-door',
+      name: 'porta do motorista',
+      door: driverDoor,
+      area: driverArea,
+      onLevel: grounded,
     },
   ]
   const lockDetails = [
@@ -192,7 +224,9 @@ export function createWorldActions(
               Math.abs(p.z - room.z) < room.depth / 2 - 0.1
             )
           }
-        : undefined,
+        : object === 'truck'
+          ? ({ x, z }) => z >= truckAccess.door.z || Math.abs(x - truckAccess.step.x) > 0.42
+          : undefined,
       duration: () => (storage.discovered ? 0 : 2),
       gesture: 'search',
       execute: () => {
@@ -251,14 +285,7 @@ export function createWorldActions(
     gesture: 'fill-bottle',
     execute: () => {
       const hasBottle = pack.quantity('empty-bottle') > 0
-      const hadEquippedBottle = pack.equipped === 'empty-bottle'
-      const quick = pack.selectedQuickSlot
-      const followBottle = pack.quick(quick)?.id === 'empty-bottle'
-      const filled = pack.replaceOne('empty-bottle', 'water-bottle')
-      if (filled && hadEquippedBottle) {
-        pack.equip('water-bottle')
-        if (followBottle) pack.link(quick, 'water-bottle')
-      }
+      const filled = pack.replaceHeldOne('empty-bottle', 'water-bottle')
       feedback(filled)
       return filled
         ? 'Garrafa preenchida'
@@ -275,6 +302,7 @@ export function createWorldActions(
     },
   })
   for (const { id, name, door, area, onLevel, lock } of doorways) {
+    if (door === driverDoor) continue
     const details = lockDetails.filter(({ state }) => state === lock?.state)
     highlights.set(id, [
       ...door.leaves.map((leaf) => leaf.mesh),
@@ -311,6 +339,136 @@ export function createWorldActions(
       },
     })
   }
+
+  highlights.set('truck-driver-door', [meshByName('truck-door-driver')])
+  interactions.register({
+    id: 'truck-driver-door',
+    areas: [driverArea],
+    available: grounded,
+    reachable: ({ z }) => z < truckAccess.door.z,
+    label: () => {
+      if (driverDoor.moving) return driverDoor.open ? 'Abrindo porta' : 'Fechando porta'
+      return driverDoor.open ? 'Entrar na cabine' : 'Abrir porta do motorista'
+    },
+    execute: (position) => {
+      if (driverDoor.moving) return 'Afaste-se se estiver no caminho da porta.'
+      if (!driverDoor.open) {
+        driverDoor.toggle()
+        return
+      }
+      const step = truckAccess.step
+      if (!traversal.canWalkGround(position, step))
+        return 'A passagem para a cabine está bloqueada.'
+      truck.enter(
+        { x: position.x, y: traversal.groundY(position), z: position.z },
+        traversal.groundY(step),
+      )
+    },
+    secondary: {
+      available: () => driverDoor.open && !driverDoor.moving,
+      label: () => 'Fechar porta do motorista',
+      execute: () => driverDoor.toggle(),
+    },
+  })
+  highlights.set('truck-ignition', [meshByName('truck-ignition')])
+  interactions.register({
+    id: 'truck-ignition',
+    areas: [{ ...truckAccess.seat, radius: 0.3 }],
+    available: () => truck.cabin === 'seated',
+    label: () => 'Tentar dar partida',
+    execute: () => truck.diagnose(pack),
+    secondary: {
+      label: () => 'Sair da cabine',
+      execute: () => {
+        const step = truckAccess.step
+        if (!traversal.canWalkGround(step, step)) return 'Não há espaço para sair da cabine.'
+        truck.exit(traversal.groundY(step))
+      },
+    },
+  })
+
+  function vehicleService(service: {
+    id: string
+    area: Area
+    face: { x: number; z: number }
+    mesh: string
+    required: ItemId
+    prompt: string
+    message: string
+    gesture: InteractionGesture
+    ready?: () => boolean
+    apply: () => boolean
+  }) {
+    const { id, area, face, mesh, required, prompt, message, gesture, ready, apply } = service
+    const hasItem = () => pack.quantity(required) > 0
+    const missing = `Necessário na mochila: ${catalog[required].name.toLocaleLowerCase('pt-BR')}.`
+    highlights.set(id, [meshByName(mesh)])
+    interactions.register({
+      id,
+      areas: [area],
+      face,
+      available: () => grounded() && (ready?.() ?? true),
+      label: () => (hasItem() ? prompt : missing),
+      duration: () => (hasItem() ? 2.4 : 0),
+      gesture,
+      canContinue: hasItem,
+      execute: () => {
+        if (!hasItem()) {
+          feedback(false)
+          return missing
+        }
+        const success = apply()
+        feedback(success)
+        return success ? message : 'Não foi possível concluir.'
+      },
+    })
+  }
+
+  vehicleService({
+    id: 'truck-battery',
+    area: { ...truckAccess.battery, radius: 0.47 },
+    face: {
+      x: truckPosition.x + truckParts.batteryBay.x,
+      z: truckPosition.z + truckParts.batteryBay.z,
+    },
+    mesh: 'truck-battery-tray',
+    required: 'car-battery',
+    prompt: 'Instalar bateria',
+    message: 'Bateria instalada.',
+    gesture: 'install-battery',
+    ready: () => !truck.batteryInstalled,
+    apply: () => {
+      if (!truck.installBattery(pack)) return false
+      truckView.setBatteryInstalled(true)
+      return true
+    },
+  })
+  vehicleService({
+    id: 'station-fuel',
+    area: chapterSites['station-fuel'],
+    face: { x: fuelTank.x + 0.42, z: fuelTank.z },
+    mesh: 'fuel-reservoir',
+    required: 'empty-fuel-can',
+    prompt: 'Encher galão com combustível',
+    message: 'Galão abastecido.',
+    gesture: 'fill-fuel-can',
+    apply: () => pack.replaceHeldOne('empty-fuel-can', 'filled-fuel-can'),
+  })
+  vehicleService({
+    id: 'truck-fuel',
+    area: { ...truckAccess.fuel, radius: 0.49 },
+    face: {
+      x: truckPosition.x + truckParts.fuelHinge.x,
+      z: truckPosition.z + truckParts.fuelHinge.z,
+    },
+    mesh: 'truck-fuel-flap',
+    required: 'filled-fuel-can',
+    prompt: 'Abastecer caminhonete',
+    message: 'Caminhonete abastecida. Galão vazio devolvido.',
+    gesture: 'refuel-truck',
+    ready: () => !truck.fueled,
+    apply: () => truck.refuel(pack),
+  })
 
   function syncResources() {
     for (const [id, mesh] of resourceMeshes) {
@@ -368,6 +526,8 @@ export function createWorldActions(
     }
     syncLocks()
     traversal.reset()
+    truck.reset()
+    truckView.reset()
     restoreResources(false)
   }
   syncResources()
@@ -377,6 +537,8 @@ export function createWorldActions(
     doors,
     doorways,
     traversal,
+    truck,
+    driverDoor,
     resources,
     reset,
     syncLocks,
@@ -393,6 +555,7 @@ export function createWorldActions(
       return storage
     },
     discard(index: number, quantity: number, position: { x: number; z: number }, yaw: number) {
+      if (truck.cabin !== 'outside') return 0
       const removed = resources.discard(
         pack,
         index,
@@ -403,6 +566,7 @@ export function createWorldActions(
       return removed
     },
     spawn(item: ItemId, quantity: number, position: { x: number; z: number }, yaw: number) {
+      if (truck.cabin !== 'outside') return false
       const point = traversal.dropPosition(position, yaw)
       if (!point || !resources.place(item, quantity, point)) return false
       syncResources()

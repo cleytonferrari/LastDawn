@@ -189,7 +189,15 @@ export function createDoors(obstacles: Obstacle[], meshByName: (name: string) =>
   )
 }
 
-type Leaf = { mesh: Mesh; x: number; z: number; dx: number; dz: number; sign: number }
+type Leaf = {
+  mesh: Mesh
+  x: number
+  z: number
+  dx: number
+  dz: number
+  sign: number
+  length?: number
+}
 
 export function createHingedDoors(obstacles: Obstacle[], specs: Leaf[]) {
   const leaves = specs.map((leaf) => {
@@ -201,7 +209,7 @@ export function createHingedDoors(obstacles: Obstacle[], specs: Leaf[]) {
       x: 0,
       z: 0,
       radius: 0.11,
-      offset: 0.06 + i * 0.114,
+      offset: 0.06 + (i * (leaf.length ?? 0.912)) / 8,
     }))
     obstacles.push(...points)
     return { ...leaf, points }

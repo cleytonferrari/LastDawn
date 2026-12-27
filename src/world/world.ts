@@ -214,6 +214,7 @@ export function buildWorld(
     pack,
     resourceMesh,
     resourceFeedback,
+    truckView,
   )
   return { obstacles, steps, batches, water, actions, truckView, itemModels, craftStock }
 }

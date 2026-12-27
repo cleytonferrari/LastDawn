@@ -110,6 +110,20 @@ export class Traversal {
     return this.indoorSupport(p) ?? walkHeight(p.x, p.z, this.steps)
   }
 
+  canWalkGround(from: Point, to: Point) {
+    if (this.platform || this.passage || !free(to, this.obstacles)) return false
+    const gap = distance(from, to)
+    if (gap < 1e-6) return true
+    const sample = { x: from.x, z: from.z }
+    move(
+      sample,
+      { x: (to.x - from.x) / gap, z: (to.z - from.z) / gap },
+      gap / walkSpeed,
+      this.obstacles,
+    )
+    return distance(sample, to) < 1e-5
+  }
+
   private indoorSupport(p: Point) {
     if (
       Math.abs(p.x - workshop.x) <= workshop.width / 2 &&

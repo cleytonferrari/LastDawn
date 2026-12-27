@@ -36,7 +36,7 @@ export function bindInteraction({
       interactions.activeAction?.label() ??
       (selected ? `${gamepad ? '✕' : 'E'} · ${selected.label()}` : '')
     const alternate =
-      progress === null && selected?.secondary
+      progress === null && selected?.secondary && selected.secondary.available?.() !== false
         ? `${gamepad ? '□' : 'F'} · ${selected.secondary.label()}`
         : ''
     const text = [notice, action, alternate].filter(Boolean).join('  ·  ')

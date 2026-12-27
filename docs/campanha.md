@@ -17,14 +17,15 @@ Veja o [roteiro, mapa conceitual e etapas do Capítulo 01](campaign/chapter-01.m
 
 Chave, bateria, martelo, barra e galão vazio já podem ser encontrados por meio de buscas.
 O pé de cabra pode ser fabricado na bancada do galpão e, quando equipado, libera a porta
-da casa e o cadeado do contêiner. O galão com combustível tem modelo e ícone, com
-obtenção jogável prevista para a etapa de abastecimento.
+da casa e o cadeado do contêiner. A bateria pode ser instalada na caminhonete e o
+galão pode ser enchido no posto e usado no tanque. A tentativa de partida na cabine
+mostra o primeiro requisito ausente: chave, bateria ou combustível.
 
 A caminhonete usa lotes `truck-*` independentes para chassi, cabine, portas, capô,
 motor, rodas, para-lama, para-choque, luzes e carroceria. A porta do motorista tem
 pivô próprio, assim como o capô e a tampa do tanque. O motor é visível sob o capô empenado,
-e a bandeja começa vazia. Em desenvolvimento, o F2 oferece uma prévia da bateria instalada,
-da porta aberta e dos estados do capô. O saque usa os mesmos pontos de interação.
+e a bandeja começa vazia. Em desenvolvimento, o F2 mostra o estado da recuperação e
+oferece uma prévia do capô. O saque continua disponível fora dos pontos de serviço.
 
 Nos [interiores](interiores.md), a busca do contêiner inclui o galão, a bandeja sobre
 a mesa do posto guarda a chave e a bateria fica na bancada da casa. Esses recursos já

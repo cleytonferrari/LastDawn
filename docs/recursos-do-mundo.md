@@ -8,8 +8,8 @@ catálogo são sorteadas por uma seed independente do cenário (113 por padrão)
 `WorldResources.reset(seed)` aplica a distribuição ao iniciar a partida. Abrir um recipiente
 apenas marca a descoberta e entrega a referência ao inventário existente à interface.
 As origens marcadas com `campaignItem` recebem uma unidade fixa, sem consumir números
-da seed dos recursos comuns. O pé de cabra é produzido na bancada do galpão; o galão
-cheio fica disponível para testes em F2 até a etapa de abastecimento.
+da seed dos recursos comuns. O pé de cabra é produzido na bancada do galpão, e o
+reservatório do posto transforma o galão vazio em cheio.
 
 `WorldResources` mantém dois registros: recipientes por ID, com descoberta e pilhas, e
 coletáveis ativos por ID, com item, quantidade, X/Y/Z e nível de apoio. Um ID inicial
