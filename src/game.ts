@@ -27,7 +27,8 @@ import { bindCrafting } from './ui/crafting'
 import { catalog } from './items/catalog'
 import { container, house, workbench, workshop, workshopDoor, workshopFloor } from './world/layout'
 import { houseDoor, houseFloor, towerCabin, towerDoor } from './world/roomLayout'
-import { platforms } from './world/traversal'
+import { barrier, platforms } from './world/traversal'
+import { chapterHandoff, departureFrame } from './world/chapterDeparture'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -131,6 +132,14 @@ export async function initialize(advance: () => Promise<void>) {
   let lastActionTime = 0
   let previousGesture = ''
   let previousProgress = 0
+  let departureSeconds = 0
+  let departureZoom = 2.5
+  let chapterResult: ReturnType<typeof chapterHandoff> | undefined
+  const departureFocus = player.position.clone()
+  const departureFade = document.querySelector<HTMLElement>('#departure-fade')!
+  const chapterSummary = document.querySelector('#chapter-end-summary')!
+  const roadBarrier = scene.getMeshByName('barrier')!
+  let barrierMoved = false
   const screens = createScreens(
     () => {
       player.reset()
@@ -150,10 +159,20 @@ export async function initialize(advance: () => Promise<void>) {
       resourceNotice = undefined
       previousGesture = ''
       previousProgress = 0
+      departureSeconds = 0
+      if (barrierMoved) {
+        roadBarrier.position.setAll(0)
+        roadBarrier.rotation.y = 0
+        roadBarrier.freezeWorldMatrix()
+        barrierMoved = false
+      }
+      departureFade.style.opacity = '0'
+      chapterResult = undefined
+      audio.setEngine(null)
       fade(player.position, 1, false, 0)
     },
     (playing) => {
-      audio.setPlaying(playing)
+      audio.setPlaying(playing || screens.flow.screen === 'departure')
       input.clearAction()
       if (playing) inventoryDebug.update()
       clock.frames.interrupt()
@@ -194,10 +213,52 @@ export async function initialize(advance: () => Promise<void>) {
   await advance()
   screens.send('ready')
 
+  function renderDeparture(seconds: number) {
+    departureSeconds += seconds
+    const frame = departureFrame(departureSeconds)
+    actions.driverDoor.update(seconds)
+    truckView.drive(frame)
+    if (frame.barrierPush > 0) {
+      if (!barrierMoved) {
+        barrierMoved = true
+        roadBarrier.unfreezeWorldMatrix()
+        roadBarrier.setPivotPoint(departureFocus.set(barrier.x, 0, barrier.z))
+        audio.play('door', 'interactions', { ...barrier, y: barrier.top / 2 })
+      }
+      roadBarrier.position.set(0.48 * frame.barrierPush, 0, -1.44 * frame.barrierPush)
+      roadBarrier.rotation.y = (Math.PI / 2) * frame.barrierPush
+    }
+    const { position } = player
+    position.set(frame.driver.x, frame.driver.y, frame.driver.z)
+    player.animate(0, 0, seconds, 'truck-seat', 1, frame.driver.yaw)
+    fade(position, seconds, false, 0)
+    const pullback = Math.min(1, departureSeconds / 2.5)
+    const blend = pullback * pullback * (3 - 2 * pullback)
+    camera.setInterior(0.62 * (1 - blend))
+    camera.project(departureZoom + (1.95 - departureZoom) * blend)
+    departureFocus.set(frame.x + 0.9 * blend, frame.y + 0.54, frame.z)
+    camera.follow(departureFocus, seconds)
+    if (frame.headlights) audio.setEngine(Math.min(1, Math.max(0, (departureSeconds - 2) / 6)))
+    motion(seconds, wind, clock.effects.water)
+    departureFade.style.opacity = String(frame.fade)
+    scene.render()
+    if (frame.complete) {
+      audio.setEngine(null)
+      chapterResult = chapterHandoff(frame, time, inventory, truck)
+      const { slots } = chapterResult.inventory
+      chapterSummary.textContent = `Dia ${time.day} · Mochila: ${slots.filter(Boolean).length}/${slots.length} espaços ocupados`
+      screens.send('finish')
+    }
+  }
+
   let lastSample = 0
   engine.runRenderLoop(() => {
     const seconds = Math.min(engine.getDeltaTime() / 1000, 0.25)
     const direction = input.update(seconds)
+    if (screens.flow.screen === 'departure') {
+      renderDeparture(seconds)
+      return
+    }
     if (!screens.flow.playing) {
       // O controle continua sendo consultado, mas a simulação fica suspensa.
       if (redraw && screens.flow.backdrop === 'world') {
@@ -231,6 +292,16 @@ export async function initialize(advance: () => Promise<void>) {
       actionSeconds,
       !passage && direction.secondary,
     )
+    if (truck.engineRunning) {
+      departureZoom = camera.zoom
+      camera.rotation.setTarget(0)
+      colliderView?.(false, position, false)
+      actionView.reset()
+      truckView.beginDeparture()
+      audio.play('engine-crank', 'interactions', position)
+      screens.send('depart')
+      return
+    }
     let clear = true
     let activeDoor: (typeof doorways)[number] | undefined
     for (const doorway of doorways) {
@@ -386,4 +457,9 @@ export async function initialize(advance: () => Promise<void>) {
     if (storage) screens.send('transfer', storage)
     else if (actions.takeCraftingRequest()) screens.send('crafting')
   })
+  return {
+    get chapterResult() {
+      return chapterResult
+    },
+  }
 }

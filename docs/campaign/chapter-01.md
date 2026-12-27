@@ -98,7 +98,7 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
 
 ## Progresso
 
-- Planejamento e divisão técnica documentados. Etapas H–I aguardam implementação.
+- Planejamento e divisão técnica documentados. A Etapa I aguarda validação.
 - Etapa A implementada: expansão, rotas pedestres, colisores, interior do galpão e
   reservas dos pontos da missão. Os 82 testes automatizados incluem alcance aos novos
   locais, continuidade da pista, descarte no galpão e limites da maquete.
@@ -194,5 +194,16 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
   vez com o item presente registra a descoberta, mesmo se a mochila estiver cheia.
   Uma nova partida limpa as anotações.
 - Os 98 testes, o lint, a formatação e o build passaram. A validação visual do painel
-  e o teste com DualSense físico ainda estão pendentes. A Etapa H depende da aprovação
-  desta entrega.
+  e o teste com DualSense físico ainda estão pendentes. Etapa aprovada para prosseguir.
+- Etapa H implementada: a tentativa de partida com chave na mochila, bateria instalada
+  e combustível inicia a saída cinematográfica. A porta fecha, o motor liga e o farol
+  intacto acende. O veículo afasta a barreira de madeira e segue pela estrada para leste.
+  A câmera acompanha a caminhonete até a transição para a tela **Rumo a Vila Nova**.
+- A sequência tem controle exclusivo, sem condução livre. Ao concluir, o jogo preserva
+  em memória a posição do sobrevivente e do veículo, o tempo do mundo, a mochila, os
+  atalhos e o estado da caminhonete. A tela final permite voltar ao menu. Uma nova
+  partida restaura o posto de vigia, a barreira e a caminhonete abandonada.
+- Os 100 testes, o lint, a formatação e o build passaram. Os testes cobrem os
+  requisitos da partida, o farol, o percurso, o estado de continuação e a volta ao
+  menu. A Etapa I ainda requer partidas completas no navegador, incluindo DualSense
+  físico, FPS e duração da campanha.

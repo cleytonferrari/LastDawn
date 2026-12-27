@@ -60,6 +60,24 @@ test('Options alterna uma vez por pressão, mesmo mantido por vários quadros', 
   assert.equal(flow.screen, 'playing')
 })
 
+test('a saída interrompe a exploração até a tela final e permite voltar ao menu', () => {
+  const flow = createFlow()
+  flow.send('ready')
+  flow.send('start')
+  flow.send('finish')
+  assert.equal(flow.screen, 'playing')
+  flow.send('depart')
+  for (const action of ['back', 'options', 'pause', 'inventory', 'menu', 'start']) flow.send(action)
+  assert.equal(flow.screen, 'departure')
+  assert.equal(flow.playing, false)
+  flow.send('finish')
+  assert.equal(flow.screen, 'chapter-end')
+  flow.send('menu')
+  assert.equal(flow.screen, 'menu')
+  flow.send('start')
+  assert.equal(flow.screen, 'playing')
+})
+
 test('menus aceitam direcional, analógico, cruz e círculo sem duplicar comandos', () => {
   const read = createMenuReader()
   const pad = { connected: true, mapping: 'standard', buttons: [], axes: [0, 0.12] }

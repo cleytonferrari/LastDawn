@@ -390,10 +390,14 @@ export function createWorldActions(
   interactions.register({
     id: 'truck-ignition',
     areas: [{ ...truckAccess.seat, radius: 0.3 }],
-    available: () => truck.cabin === 'seated',
+    available: () => truck.cabin === 'seated' && !truck.engineRunning,
     label: () => 'Tentar dar partida',
     execute: () => {
       chapter.record('truck-inspected')
+      if (truck.startEngine(pack)) {
+        if (driverDoor.open) driverDoor.toggle()
+        return 'Motor ligado.'
+      }
       return truck.diagnose(pack)
     },
     secondary: {

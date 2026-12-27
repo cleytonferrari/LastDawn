@@ -73,5 +73,15 @@ export function createCamera(scene: Scene) {
     interior = amount
     currentZoom(zoom)
   }
-  return { follow, project, reset, setInterior, towardCamera, rotation }
+  return {
+    follow,
+    project,
+    reset,
+    setInterior,
+    towardCamera,
+    rotation,
+    get zoom() {
+      return zoom
+    },
+  }
 }

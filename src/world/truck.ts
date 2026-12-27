@@ -25,6 +25,7 @@ type CabinState = 'outside' | 'entering' | 'seated' | 'exiting'
 export class TruckRecovery {
   private battery = false
   private fuel = false
+  private running = false
   private cabinState: CabinState = 'outside'
   private elapsed = 0
   private approach = truckAccess.step
@@ -39,6 +40,10 @@ export class TruckRecovery {
     return this.fuel
   }
 
+  get engineRunning() {
+    return this.running
+  }
+
   get cabin() {
     return this.cabinState
   }
@@ -47,11 +52,20 @@ export class TruckRecovery {
     return this.seatProgress
   }
 
-  diagnose(pack: Inventory) {
+  private ignitionBlocker(pack: Inventory) {
     if (!pack.quantity('truck-key')) return 'Falta a chave da caminhonete.'
     if (!this.battery) return 'Falta a bateria da caminhonete.'
     if (!this.fuel) return 'Falta combustível.'
-    return 'A caminhonete está pronta para partir.'
+  }
+
+  diagnose(pack: Inventory) {
+    return this.ignitionBlocker(pack) ?? 'A caminhonete está pronta para partir.'
+  }
+
+  startEngine(pack: Inventory) {
+    if (this.running || this.cabinState !== 'seated' || this.ignitionBlocker(pack)) return false
+    this.running = true
+    return true
   }
 
   installBattery(pack: Inventory) {
@@ -75,7 +89,7 @@ export class TruckRecovery {
   }
 
   exit(ground: number) {
-    if (this.cabinState !== 'seated') return
+    if (this.cabinState !== 'seated' || this.running) return
     this.outside = { ...truckAccess.step, y: ground }
     this.elapsed = 0
     this.cabinState = 'exiting'
@@ -97,7 +111,7 @@ export class TruckRecovery {
   }
 
   reset() {
-    this.battery = this.fuel = false
+    this.battery = this.fuel = this.running = false
     this.cabinState = 'outside'
     this.elapsed = this.seatProgress = 0
   }

@@ -21,16 +21,18 @@ import {
   roadZ,
   shoreDistance,
   side,
+  truckPosition,
   waterY,
   workshop,
   workshopFloor,
 } from '../src/world/layout.ts'
 import { move, walkSpeed, playerRadius } from '../src/world/movement.ts'
 import { walkHeight } from '../src/world/surfaces.ts'
-import { platforms, ladders, vaults, vaultCrate } from '../src/world/traversal.ts'
+import { barrier, platforms, ladders, vaults, vaultCrate } from '../src/world/traversal.ts'
 import { houseDoor, houseFloor, towerDoor } from '../src/world/roomLayout.ts'
 import { Inventory } from '../src/items/inventory.ts'
 import { truckAccess } from '../src/world/truck.ts'
+import { chapterHandoff, departureDuration, departureFrame } from '../src/world/chapterDeparture.ts'
 
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
 const engine = new NullEngine()
@@ -804,7 +806,7 @@ test('a cabine tem porta articulada, entrada, diagnóstico e saída validada', (
 })
 
 test('instalação e abastecimento são canceláveis, atômicos e independentes da ordem do diagnóstico', () => {
-  const { truck, interactions } = actions
+  const { truck, interactions, traversal } = actions
   actions.reset()
   backpack.reset()
   backpack.add('car-battery', 1)
@@ -852,11 +854,102 @@ test('instalação e abastecimento são canceláveis, atômicos e independentes 
   assert.equal(backpack.quantity('empty-fuel-can'), 1)
   actions.restoreResources()
   assert.ok(truck.batteryInstalled && truck.fueled)
+  const step = { ...truckAccess.step, y: traversal.groundY(truckAccess.step) }
+  step.z -= 0.025
+  assert.equal(truck.startEngine(backpack), false)
+  press(step)
+  actions.driverDoor.update(1, step)
+  press(step)
+  truck.updateCabin(step, 1.3)
+  backpack.remove('truck-key', 1)
+  assert.equal(press(step), 'Falta a chave da caminhonete.')
+  assert.equal(truck.engineRunning, false)
+  backpack.add('truck-key', 1)
+  assert.equal(press(step), 'Motor ligado.')
+  assert.equal(truck.engineRunning, true)
+  assert.equal(actions.driverDoor.open, false)
+  assert.equal(truck.startEngine(backpack), false)
+  truck.exit(0)
+  assert.equal(truck.cabin, 'seated')
+
+  const lamp = scene.getMeshByName('truck-headlight-lit')
+  assert.equal(lamp.isEnabled(), false)
+  assert.equal(scene.getLightByName('truck-headlight-beam').isEnabled(), false)
+  truckView.beginDeparture()
+  const parked = departureFrame(1.2)
+  truckView.drive(parked)
+  assert.equal(lamp.isEnabled(), true)
+  assert.equal(scene.getLightByName('truck-headlight-beam').isEnabled(), true)
+  const front = scene.getMeshByName('truck-front-frame')
+  const anchor = new Vector3(truckPosition.x, 0, truckPosition.z)
+  const mid = departureFrame(4)
+  truckView.drive(mid)
+  const moved = Vector3.TransformCoordinates(anchor, front.computeWorldMatrix(true))
+  assert.ok(Vector3.Distance(moved, new Vector3(mid.x, mid.y, mid.z)) < 1e-5)
+  const exit = departureFrame(departureDuration)
+  truckView.drive(exit)
+  const result = chapterHandoff(exit, { totalMinutes: 487 }, backpack, truck)
+  assert.deepEqual(result.player, exit.driver)
+  assert.equal(result.totalMinutes, 487)
+  assert.equal(result.truck.engineRunning, true)
+  assert.equal(result.inventory.shortcuts[0], 'empty-fuel-can')
+  assert.equal(result.inventory.equipped, 'empty-fuel-can')
   backpack.reset()
   actions.reset()
+  assert.ok(result.inventory.slots.some((stack) => stack?.id === 'truck-key'))
+  assert.equal(truck.engineRunning, false)
+  assert.equal(lamp.isEnabled(), false)
+  assert.equal(scene.getLightByName('truck-headlight-beam').isEnabled(), false)
+  assert.ok(
+    Vector3.Distance(Vector3.TransformCoordinates(anchor, front.getWorldMatrix()), anchor) < 1e-6,
+  )
   assert.ok(
     !truck.batteryInstalled && !truck.fueled && !scene.getMeshByName('truck-battery').isEnabled(),
   )
+})
+
+test('a saída cinematográfica passa pela barreira móvel e pelos sólidos da estrada', () => {
+  const ahead = obstacles.filter(
+    ({ x, z }) => x > truckPosition.x + 1.8 && !(Math.abs(x - barrier.x) < 0.03 && z === barrier.z),
+  )
+  let previousX = truckPosition.x
+  for (let i = 0; i <= 540; i++) {
+    const frame = departureFrame((departureDuration * i) / 540)
+    assert.ok(frame.x >= previousX)
+    previousX = frame.x
+    const cos = Math.cos(frame.yaw)
+    const sin = Math.sin(frame.yaw)
+    for (const obstacle of ahead) {
+      const dx = obstacle.x - frame.x
+      const dz = obstacle.z - frame.z
+      const forward = Math.abs(dx * cos - dz * sin)
+      const lateral = Math.abs(dx * sin + dz * cos)
+      const length = 1.87
+      const width = 0.99
+      const blocked =
+        'radius' in obstacle
+          ? Math.hypot(Math.max(0, forward - length), Math.max(0, lateral - width)) <
+            obstacle.radius
+          : Math.abs(dx) < obstacle.width / 2 + length * cos + width * Math.abs(sin) &&
+            Math.abs(dz) < obstacle.depth / 2 + length * Math.abs(sin) + width * cos &&
+            forward < length + (obstacle.width * cos + obstacle.depth * Math.abs(sin)) / 2 &&
+            lateral < width + (obstacle.width * Math.abs(sin) + obstacle.depth * cos) / 2
+      assert.ok(
+        !blocked,
+        `caminhonete em (${frame.x}, ${frame.z}); sólido ${JSON.stringify(obstacle)}`,
+      )
+    }
+  }
+  const end = departureFrame(departureDuration)
+  const contact = departureFrame(4.2)
+  assert.equal(contact.barrierPush, 0)
+  assert.ok(contact.x + 1.87 < barrier.x)
+  assert.ok(departureFrame(4.7).barrierPush > 0)
+  assert.equal(departureFrame(5.25).barrierPush, 1)
+  assert.equal(end.x, chapterExit.x)
+  assert.equal(end.z, chapterExit.z)
+  assert.equal(end.fade, 1)
+  assert.equal(end.complete, true)
 })
 
 test('o martelo e a barra usam busca e transferência nas aproximações da faixa leste', () => {

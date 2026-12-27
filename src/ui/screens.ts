@@ -34,7 +34,7 @@ export function createScreens(
     flow.send(action)
     if (previous === flow.screen) return
     if (action === 'start') onStart()
-    if (previous === 'playing' || flow.playing) onPlaying(flow.playing)
+    if (previous === 'playing' || previous === 'departure' || flow.playing) onPlaying(flow.playing)
     if (previous === 'inventory') inventory.close()
     if (previous === 'transfer') transfer.close()
     document.getElementById(previous)!.inert = true
@@ -56,7 +56,7 @@ export function createScreens(
   }
 
   function command(key: Command) {
-    if (key === 'alternate') return
+    if (key === 'alternate' || flow.screen === 'departure') return
     if (flow.screen === 'transfer') {
       if (key === 'inventory') transfer.collectAll()
       else if (key === 'quick-previous' || key === 'quick-next')

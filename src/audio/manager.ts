@@ -11,6 +11,7 @@ export type Effect =
   | 'hammer-strike'
   | 'lock-strain'
   | 'lock-release'
+  | 'engine-crank'
   | 'water'
   | 'bird'
   | 'insect'
@@ -42,6 +43,7 @@ export class AudioManager {
   private active = 0
   private playing = false
   private ambient?: { source: AudioBufferSourceNode; gain: GainNode }
+  private engine?: { source: OscillatorNode; gain: GainNode; filter: BiquadFilterNode }
   private nextNature = 0
   listener: Point = { x: 0, y: 0, z: 0 }
 
@@ -142,7 +144,43 @@ export class AudioManager {
     this.ambient = { source, gain }
   }
   get sourceCount() {
-    return this.active + (this.ambient ? 1 : 0)
+    return this.active + Number(!!this.ambient) + Number(!!this.engine)
+  }
+  setEngine(load: number | null) {
+    const ctx = this.context
+    if (!ctx) return
+    const now = ctx.currentTime
+    if (load === null) {
+      const engine = this.engine
+      if (!engine) return
+      engine.gain.gain.setTargetAtTime(0, now, 0.06)
+      engine.source.stop(now + 0.25)
+      this.engine = undefined
+      return
+    }
+    if (ctx.state !== 'running') return
+    if (!this.engine) {
+      const source = ctx.createOscillator()
+      const filter = ctx.createBiquadFilter()
+      const gain = ctx.createGain()
+      source.type = 'sawtooth'
+      source.frequency.value = 32
+      filter.type = 'lowpass'
+      filter.frequency.value = 110
+      gain.gain.value = 0
+      source.connect(filter).connect(gain).connect(this.channels.get('interactions')!)
+      source.onended = () => {
+        source.disconnect()
+        filter.disconnect()
+        gain.disconnect()
+      }
+      source.start()
+      this.engine = { source, gain, filter }
+    }
+    const { source, gain, filter } = this.engine
+    source.frequency.setTargetAtTime(32 + load * 28, now, 0.15)
+    filter.frequency.setTargetAtTime(110 + load * 185, now, 0.15)
+    gain.gain.setTargetAtTime(0.1 + load * 0.065, now, 0.15)
   }
   update(hour: number, wind: number) {
     if (!this.context || !this.playing) return
@@ -184,6 +222,7 @@ export class AudioManager {
       'hammer-strike': [3100, 0.11, 0.19],
       'lock-strain': [1150, 0.16, 0.13],
       'lock-release': [2450, 0.19, 0.19],
+      'engine-crank': [280, 0.85, 0.24],
       water: [1500, 0.25, 0.1],
       bird: [2200, 0.11, 0.025],
       insect: [4000, 0.09, 0.012],
