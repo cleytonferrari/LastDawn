@@ -7,6 +7,7 @@ import {
   shoulderHalfWidth,
 } from '../world/layout.ts'
 import type { Rock } from '../world/surfaces.ts'
+import { houseFloor, houseSupport } from '../world/roomLayout.ts'
 
 export type Surface = 'grass' | 'dirt' | 'asphalt' | 'wood' | 'metal' | 'stone'
 export type Point = { x: number; y: number; z: number }
@@ -17,6 +18,8 @@ export function surfaceAt(
   rocks: Rock[],
 ): Surface {
   if (platform) return platform === 'tower' ? 'wood' : 'metal'
+  const house = houseSupport(p)
+  if (house !== undefined) return house === houseFloor ? 'wood' : 'stone'
   if (
     Math.abs(p.x - container.x) < container.width / 2 &&
     Math.abs(p.z - container.z) < container.depth / 2

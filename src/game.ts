@@ -4,6 +4,7 @@ import { createPlayer } from './entities/player'
 import { createRenderer } from './rendering/renderer'
 import { createAmbientMotion } from './rendering/ambientMotion'
 import { createOcclusion } from './rendering/occlusion'
+import { createInteriorView, roomView } from './rendering/interiors'
 import { createColliderView } from './rendering/colliders'
 import { createScreens } from './ui/screens'
 import { bindClock } from './ui/clock'
@@ -21,8 +22,9 @@ import { bindInventoryDebug } from './ui/inventoryDebug'
 import { bindResourceDebug } from './ui/resourceDebug'
 import { bindTransfer } from './ui/transfer'
 import { catalog } from './items/catalog'
-import { container } from './world/layout'
-import { InteriorTransition } from './world/interiors'
+import { container, house } from './world/layout'
+import { houseDoor, houseFloor, towerCabin, towerDoor } from './world/roomLayout'
+import { platforms } from './world/traversal'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -53,20 +55,34 @@ export async function initialize(advance: () => Promise<void>) {
       audio.play(success ? 'pack-confirm' : 'pack-invalid', 'interface')
     },
   )
-  const { interactions, doors, traversal } = actions
-  const interior = new InteriorTransition({
-    id: 'container',
-    name: 'Contêiner abandonado',
-    bounds: {
-      minX: container.x - container.width / 2,
-      maxX: container.x + container.width / 2,
-      minZ: container.z - container.depth / 2,
-      maxZ: container.z + container.depth / 2,
-      minY: -0.3,
-      maxY: 0.8,
+  const { interactions, doorways, traversal } = actions
+  const houseView = roomView('house', 'Casa abandonada', house, houseDoor, houseFloor)
+  houseView.walls.push({ name: 'house-wall-right-details', x: 1, z: 0 })
+  const interiorRooms = [
+    {
+      id: 'container',
+      name: 'Contêiner abandonado',
+      bounds: {
+        minX: container.x - container.width / 2,
+        maxX: container.x + container.width / 2,
+        minZ: container.z - container.depth / 2,
+        maxZ: container.z + container.depth / 2,
+        minY: -0.3,
+        maxY: 0.8,
+      },
+      entrance: { x: entrance.x, z: entrance.z },
+      light: { x: container.x - 0.75, y: 1.62, z: container.z },
+      roof: 'container-deck',
+      walls: [
+        { name: 'container-back', x: -1, z: 0 },
+        { name: 'container-wall--1', x: 0, z: -1 },
+        { name: 'container-wall--1-details', x: 0, z: -1 },
+        { name: 'container-wall-1', x: 0, z: 1 },
+      ],
     },
-    entrance: { x: entrance.x, z: entrance.z },
-  })
+    roomView('tower', 'Cabine do posto', towerCabin, towerDoor, platforms.tower.y),
+    houseView,
+  ]
   const actionView = bindInteraction(actions)
   let colliderView: ReturnType<typeof createColliderView> | undefined
   const motion = createAmbientMotion(batches, water)
@@ -76,6 +92,12 @@ export async function initialize(advance: () => Promise<void>) {
   )
   await advance()
   const player = createPlayer(scene, shadows)
+  const interior = createInteriorView(
+    scene,
+    batches.map(({ mesh }) => mesh),
+    player.meshes,
+    interiorRooms,
+  )
   let resourceNotice: string | undefined
   let redraw = true
   const pack = bindInventory(inventory, audio, (index, quantity) => {
@@ -178,8 +200,6 @@ export async function initialize(advance: () => Promise<void>) {
     const { x, z } = position
     const passage = traversal.passage
     traversal.update(position, direction, seconds, player.yaw)
-    const interiorAmount = interior.update(position, seconds)
-    camera.setInterior(interiorAmount)
     const dx = position.x - x,
       dz = position.z - z
     const moving = Math.hypot(dx, dz) > 1e-6
@@ -191,7 +211,21 @@ export async function initialize(advance: () => Promise<void>) {
       actionSeconds,
       !passage && direction.secondary,
     )
-    const clear = doors.update(seconds, traversal.platform ? undefined : position)
+    let clear = true
+    let activeDoor: (typeof doorways)[number] | undefined
+    for (const doorway of doorways) {
+      const onLevel = doorway.onLevel()
+      const advanced = doorway.door.update(seconds, onLevel ? position : undefined)
+      clear &&= advanced
+      if (
+        advanced &&
+        onLevel &&
+        doorway.door.moving &&
+        !moving &&
+        Math.hypot(position.x - doorway.area.x, position.z - doorway.area.z) <= doorway.area.radius
+      )
+        activeDoor = doorway
+    }
     actionView.update(
       actionSeconds,
       direction.gamepad,
@@ -199,26 +233,22 @@ export async function initialize(advance: () => Promise<void>) {
     )
     resourceNotice = undefined
     const traversalPose = traversal.passage ?? passage
-    const doorGesture =
-      clear &&
-      doors.moving &&
-      !moving &&
-      !traversal.platform &&
-      Math.hypot(position.x - entrance.x, position.z - entrance.z) <= entrance.radius
     const gesture =
       (traversal.pose ? traversalPose?.kind : undefined) ??
       interactions.activeAction?.gesture ??
-      (doorGesture ? 'door' : undefined)
+      (activeDoor ? 'door' : undefined)
+    const progress =
+      traversalPose?.progress ?? interactions.progress ?? activeDoor?.door.progress ?? 0
     const oldPhase = player.stridePhase
     player.animate(
       dx,
       dz,
       seconds,
       gesture,
-      traversalPose?.progress ?? interactions.progress ?? doors.progress,
+      progress,
       traversalPose?.yaw ??
-        (doorGesture
-          ? Math.atan2(entrance.x - position.x, entrance.z - position.z)
+        (activeDoor
+          ? Math.atan2(activeDoor.area.x - position.x, activeDoor.area.z - position.z)
           : interactions.facing),
       traversal.pose,
     )
@@ -231,7 +261,6 @@ export async function initialize(advance: () => Promise<void>) {
         Math.floor((player.stridePhase + Math.PI / 2) / Math.PI)
     )
       audio.play(surfaceAt(position, traversal.platform, steps), 'footsteps', position)
-    const progress = traversalPose?.progress ?? interactions.progress ?? doors.progress
     const current = gesture ?? ''
     if (current !== previousGesture) previousProgress = current === 'climb' ? progress : 0
     if (
@@ -249,12 +278,13 @@ export async function initialize(advance: () => Promise<void>) {
       Math.floor(previousProgress * 5) !== Math.floor(progress * 5)
     )
       audio.play(current, 'interactions', position)
-    if (current === 'door' && previousGesture !== 'door')
-      audio.play('door', 'interactions', { ...entrance, y: 1 })
+    if (activeDoor && current === 'door' && previousGesture !== 'door')
+      audio.play('door', 'interactions', { ...activeDoor.area, y: (activeDoor.area.y ?? 0) + 1 })
     previousGesture = current
     previousProgress = progress
     updateAudioPanel()
     camera.follow(position, seconds)
+    camera.setInterior(interior.update(position, camera.towardCamera, seconds))
     const degrees = (radians: number) =>
       `${Math.round(((((radians * 180) / Math.PI) % 360) + 360) % 360)}°`
     document.querySelector('#camera-current')!.textContent = degrees(camera.rotation.angle)
@@ -278,18 +308,8 @@ export async function initialize(advance: () => Promise<void>) {
       transparency,
       support ? `${support}-deck` : traversalPose?.kind === 'vault' ? traversalPose.id : undefined,
       climbing && `${climbing}-ladder`,
+      interior.reveal,
     )
-    for (const batch of batches) {
-      if (
-        batch.mesh.name === 'container-deck' ||
-        (camera.towardCamera.x < 0 && batch.mesh.name === 'container-back') ||
-        (camera.towardCamera.z < 0 &&
-          (batch.mesh.name === 'container-wall--1' ||
-            batch.mesh.name === 'container-wall--1-details')) ||
-        (camera.towardCamera.z > 0 && batch.mesh.name === 'container-wall-1')
-      )
-        batch.mesh.visibility = Math.min(batch.mesh.visibility, 1 - interiorAmount)
-    }
     scene.render()
     redraw = false
     const now = performance.now()

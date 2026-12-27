@@ -1,6 +1,8 @@
 import type { ItemId } from '../items/catalog.ts'
 import { container, crates, truckPosition } from './layout.ts'
 import type { Area } from './interactions.ts'
+import { houseChest, houseCupboard, houseFloor, towerLocker } from './roomLayout.ts'
+import { platforms } from './traversal.ts'
 
 type Loot = readonly [id: ItemId, min: number, max: number]
 const crateLoot: Loot[] = [
@@ -15,6 +17,7 @@ export type StorageDefinition = {
   capacity: number
   areas: Area[]
   loot: Loot[]
+  interior?: 'container' | 'tower' | 'house'
 }
 
 export const storageLayout: StorageDefinition[] = [
@@ -28,8 +31,9 @@ export const storageLayout: StorageDefinition[] = [
   })),
   {
     id: 'container-storage',
-    object: 'container-deck',
+    object: 'container-shelves',
     name: 'Contêiner',
+    interior: 'container',
     capacity: 8,
     areas: [{ x: container.x, z: container.z, radius: 1.65 }],
     loot: [
@@ -52,6 +56,57 @@ export const storageLayout: StorageDefinition[] = [
       ['scrap', 1, 3],
       ['cloth', 0, 2],
       ['empty-bottle', 1, 2],
+    ],
+  },
+  {
+    id: 'container-supply-box',
+    object: 'container-supply-box',
+    name: 'Caixa de suprimentos',
+    interior: 'container',
+    capacity: 4,
+    areas: [{ x: container.x - 1.88, z: container.z - 0.45, radius: 0.93 }],
+    loot: [['cloth', 1, 2]],
+  },
+  {
+    id: 'container-parts-tin',
+    object: 'container-parts-tin',
+    name: 'Estojo de peças',
+    interior: 'container',
+    capacity: 4,
+    areas: [{ x: container.x - 1.88, z: container.z + 0.48, radius: 0.93 }],
+    loot: [['scrap', 1, 2]],
+  },
+  {
+    id: 'tower-locker',
+    object: 'tower-locker',
+    name: 'Armário do posto',
+    interior: 'tower',
+    capacity: 4,
+    areas: [{ x: towerLocker.x + 0.15, z: towerLocker.z, y: platforms.tower.y, radius: 0.87 }],
+    loot: [['cloth', 1, 2]],
+  },
+  {
+    id: 'house-cupboard',
+    object: 'house-cupboard',
+    name: 'Armário da casa',
+    interior: 'house',
+    capacity: 4,
+    areas: [{ x: houseCupboard.x + 0.15, z: houseCupboard.z - 0.18, y: houseFloor, radius: 0.93 }],
+    loot: [
+      ['canned-food', 1, 2],
+      ['empty-bottle', 0, 1],
+    ],
+  },
+  {
+    id: 'house-chest',
+    object: 'house-chest',
+    name: 'Baú da casa',
+    interior: 'house',
+    capacity: 4,
+    areas: [{ x: houseChest.x - 0.15, z: houseChest.z - 0.19, y: houseFloor, radius: 0.98 }],
+    loot: [
+      ['scrap', 1, 2],
+      ['wood', 1, 2],
     ],
   },
 ]

@@ -53,6 +53,7 @@ export function createCamera(scene: Scene) {
     camera.setTarget(target)
   }
   function setInterior(amount: number) {
+    if (interior === amount) return
     interior = amount
     currentZoom(zoom)
   }

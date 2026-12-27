@@ -3,13 +3,34 @@ import { move, playerRadius, walkSpeed, type Obstacle } from './movement.ts'
 import { walkHeight, type Rock } from './surfaces.ts'
 import { groundHeight } from './terrain.ts'
 import { crateTop, crateWidth, ladderPose, vaultPose, type ContactPose } from './contacts.ts'
+import {
+  houseSupport,
+  roomWalls,
+  towerCabin,
+  towerChair,
+  towerLocker,
+  towerTable,
+} from './roomLayout.ts'
 
 type Point = { x: number; z: number }
 type Feet = Point & { y: number }
 const tower = { x: -2, z: 1.55, width: 4.4, depth: 4.2 }
+const cabinWalls = roomWalls(towerCabin)
 export const platforms = {
-  tower: { ...tower, y: 3.255, solids: [{ x: tower.x, z: tower.z, width: 2.56, depth: 2.25 }] },
-  container: { ...container, y: 1.927, solids: [] },
+  tower: {
+    ...tower,
+    y: 3.255,
+    solids: [
+      cabinWalls.left,
+      cabinWalls.right,
+      cabinWalls.back,
+      ...cabinWalls.front,
+      towerChair,
+      towerLocker,
+      towerTable,
+    ] as Obstacle[],
+  },
+  container: { ...container, y: 1.927, solids: [] as Obstacle[] },
 }
 type Platform = keyof typeof platforms
 export type ResourcePosition = Feet & { level?: Platform }
@@ -56,6 +77,7 @@ export class Traversal {
   platform?: Platform
   passage?: Passage
   pose?: ContactPose
+  readonly towerSolids = [...platforms.tower.solids]
   private aligning = false
   private obstacles: Obstacle[]
   private steps: Rock[]
@@ -79,23 +101,24 @@ export class Traversal {
   }
 
   groundY(p: Point) {
-    return this.onContainerFloor(p) ? 0.02 : walkHeight(p.x, p.z, this.steps)
+    return this.indoorSupport(p) ?? walkHeight(p.x, p.z, this.steps)
+  }
+
+  private indoorSupport(p: Point) {
+    return this.onContainerFloor(p) ? 0.02 : houseSupport(p)
   }
 
   resourcePosition({ x, z }: Point): ResourcePosition {
     const level = this.platform
-    const y = level
-      ? platforms[level].y
-      : this.onContainerFloor({ x, z })
-        ? 0.02
-        : groundHeight(x, z)
+    const y = level ? platforms[level].y : (this.indoorSupport({ x, z }) ?? groundHeight(x, z))
     return { x, y, z, level }
   }
 
   canReachResource(from: Point, to: ResourcePosition) {
     if (this.passage || this.platform !== to.level) return false
     const deck = this.platform && platforms[this.platform]
-    const solids = deck ? deck.solids : this.obstacles
+    const solids =
+      this.platform === 'tower' ? this.towerSolids : deck ? deck.solids : this.obstacles
     const samples = Math.ceil(distance(from, to) / 0.05)
     for (let i = 1; i <= samples; i++) {
       const t = i / samples
@@ -108,7 +131,8 @@ export class Traversal {
   dropPosition(from: Point, yaw: number) {
     if (this.passage) return
     const deck = this.platform && platforms[this.platform]
-    const solids = deck ? deck.solids : this.obstacles
+    const solids =
+      this.platform === 'tower' ? this.towerSolids : deck ? deck.solids : this.obstacles
     const clearance = 0.25
     const height = this.resourcePosition(from).y
     for (const radius of [0.63, 0.43, 0.32]) {
@@ -169,7 +193,7 @@ export class Traversal {
       return
     }
     const deck = platforms[this.platform]
-    move(p, direction, dt, deck.solids)
+    move(p, direction, dt, this.platform === 'tower' ? this.towerSolids : deck.solids)
     const w = deck.width / 2 - playerRadius,
       d = deck.depth / 2 - playerRadius
     p.x = clamp(p.x, deck.x - w, deck.x + w)

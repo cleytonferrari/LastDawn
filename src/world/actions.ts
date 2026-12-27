@@ -1,14 +1,15 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { Batch } from '../graphics/shapes.ts'
-import { createDoors, entrance } from '../entities/container.ts'
-import { container, lake } from './layout.ts'
+import { createDoors, createHingedDoors, entrance } from '../entities/container.ts'
+import { container, house, lake } from './layout.ts'
 import type { Obstacle } from './movement.ts'
-import { Interactions } from './interactions.ts'
+import { Interactions, type Area } from './interactions.ts'
 import { Traversal, ladders, platforms, vaults } from './traversal.ts'
 import type { Rock } from './surfaces.ts'
 import type { Inventory } from '../items/inventory.ts'
 import { catalog, type ItemId } from '../items/catalog.ts'
 import { WorldResources, type LooseResource, type Storage } from './resources.ts'
+import { houseDoor, houseFloor, roomDoorWidth, towerCabin, towerDoor } from './roomLayout.ts'
 
 export function createWorldActions(
   obstacles: Obstacle[],
@@ -28,6 +29,42 @@ export function createWorldActions(
   const resourceMeshes = new Map<string, Mesh>()
   let opened: Storage | undefined
   const grounded = () => !traversal.platform && !traversal.passage
+  const onTower = () => traversal.platform === 'tower' && !traversal.passage
+  function singleDoor(target: string, area: Area, solids: Obstacle[]) {
+    return createHingedDoors(solids, [
+      {
+        mesh: meshByName(target),
+        x: area.x - roomDoorWidth / 2,
+        z: area.z,
+        dx: 1,
+        dz: 0,
+        sign: -1,
+      },
+    ])
+  }
+  const doorways: {
+    id: string
+    name: string
+    door: ReturnType<typeof createHingedDoors>
+    area: Area
+    onLevel: () => boolean
+  }[] = [
+    { id: 'container', name: 'contêiner', door: doors, area: entrance, onLevel: grounded },
+    {
+      id: 'tower-access',
+      name: 'cabine',
+      door: singleDoor('tower-access-door', towerDoor, traversal.towerSolids),
+      area: { ...towerDoor, y: platforms.tower.y },
+      onLevel: onTower,
+    },
+    {
+      id: 'house-entry',
+      name: 'porta da casa',
+      door: singleDoor('house-entry-door', houseDoor, obstacles),
+      area: { ...houseDoor, y: houseFloor },
+      onLevel: grounded,
+    },
+  ]
   for (const id of ['tower', 'container'] as const) {
     for (const endpoint of ['bottom', 'top'] as const) {
       const up = endpoint === 'bottom'
@@ -57,19 +94,30 @@ export function createWorldActions(
     })
   }
   for (const storage of resources.containers.values()) {
-    const { id, object, name, areas } = storage
-    const inside = id === 'container-storage'
-    highlights.set(id, [meshByName(object)])
+    const { id, object, name, areas, interior } = storage
+    highlights.set(
+      id,
+      object === 'truck'
+        ? batches.filter(({ mesh }) => mesh.name.startsWith('truck-')).map(({ mesh }) => mesh)
+        : [meshByName(object)],
+    )
     interactions.register({
       id,
       areas,
       label: () =>
         `${storage.discovered ? 'Abrir' : 'Revistar'} ${name.toLocaleLowerCase('pt-BR')}`,
-      available: () => grounded() && (!inside || (doors.open && !doors.moving)),
-      reachable: inside
-        ? (p) =>
-            Math.abs(p.x - container.x) < container.width / 2 &&
-            Math.abs(p.z - container.z) < container.depth / 2 - 0.1
+      available: () =>
+        (interior === 'tower' ? onTower() : grounded()) &&
+        (interior !== 'container' || (doors.open && !doors.moving)),
+      reachable: interior
+        ? (p) => {
+            const room =
+              interior === 'tower' ? towerCabin : interior === 'house' ? house : container
+            return (
+              Math.abs(p.x - room.x) < room.width / 2 &&
+              Math.abs(p.z - room.z) < room.depth / 2 - 0.1
+            )
+          }
         : undefined,
       duration: () => (storage.discovered ? 0 : 2),
       gesture: 'search',
@@ -103,17 +151,19 @@ export function createWorldActions(
       execute: () => 'Você bebeu do lago.',
     },
   })
-  highlights.set(
-    'container',
-    doors.leaves.map((leaf) => leaf.mesh),
-  )
-  interactions.register({
-    id: 'container',
-    areas: [entrance],
-    label: () => (doors.open ? 'Fechar contêiner' : 'Abrir contêiner'),
-    available: () => grounded() && !doors.moving,
-    execute: () => doors.toggle(),
-  })
+  for (const { id, name, door, area, onLevel } of doorways) {
+    highlights.set(
+      id,
+      door.leaves.map((leaf) => leaf.mesh),
+    )
+    interactions.register({
+      id,
+      areas: [area],
+      label: () => `${door.open ? 'Fechar' : 'Abrir'} ${name}`,
+      available: () => onLevel() && !door.moving,
+      execute: () => door.toggle(),
+    })
+  }
 
   function syncResources() {
     for (const [id, mesh] of resourceMeshes) {
@@ -164,7 +214,7 @@ export function createWorldActions(
     syncResources()
   }
   function reset() {
-    doors.reset()
+    for (const { door } of doorways) door.reset()
     traversal.reset()
     restoreResources()
   }
@@ -173,6 +223,7 @@ export function createWorldActions(
     interactions,
     highlights,
     doors,
+    doorways,
     traversal,
     resources,
     reset,

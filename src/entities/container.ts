@@ -131,25 +131,72 @@ export function shippingContainer(shapes: Shapes) {
       box('#92877a', door + 0.05, 0.95, panel + offset, 0.055, 1.81, 0.06)
       box('#343638', door + 0.08, 0.81, panel + offset, 0.06, 0.07, 0.23)
     }
+    // Cadeado decorativo acompanha a folha; não interfere no funcionamento das portas.
+    if (sign < 0) {
+      box('#655747', door + 0.12, 0.72, z - 0.1, 0.09, 0.14, 0.13)
+      for (const offset of [-0.039, 0.039])
+        box('#a0967d', door + 0.12, 0.81, z - 0.1 + offset, 0.033, 0.068, 0.023)
+      box('#a0967d', door + 0.12, 0.85, z - 0.1, 0.033, 0.024, 0.1)
+    }
   }
+  const rack = x - 1.93
+  group('container-shelves')
+  walls.push({ x: rack, z, width: 0.44, depth: 1.73 })
+  for (const side of [-1, 1]) {
+    for (const offset of [-0.19, 0.19])
+      box('#786458', rack + offset, 0.8, z + side * 0.82, 0.054, 1.56, 0.052)
+  }
+  for (const y of [0.19, 0.69, 1.21]) {
+    box('#6b6254', rack, y, z, 0.44, 0.055, 1.71)
+    box('#875f4e', rack + 0.216, y, z, 0.035, 0.081, 1.71)
+  }
+  group('container-supply-box')
+  box('#8e7957', rack + 0.02, 0.84, z - 0.45, 0.33, 0.24, 0.53)
+  for (const offset of [-0.19, 0.19])
+    box('#5e5040', rack + 0.19, 0.84, z - 0.45 + offset, 0.024, 0.24, 0.052)
+  group('container-parts-tin')
+  box('#6a745d', rack, 1.33, z + 0.48, 0.31, 0.19, 0.39)
+  box('#525a4d', rack, 1.43, z + 0.48, 0.33, 0.035, 0.41)
+  box('#b19a76', rack + 0.17, 1.34, z + 0.48, 0.017, 0.04, 0.1)
+  group('container-abandoned-tools', false)
+  box('#775a47', rack + 0.07, 0.735, z + 0.47, 0.053, 0.031, 0.24).rotation.y = 0.23
+  box('#93907e', rack + 0.095, 0.748, z + 0.57, 0.13, 0.051, 0.062).rotation.y = 0.23
+  box('#aaa186', rack, 1.25, z - 0.42, 0.2, 0.012, 0.26).rotation.y = -0.19
+  // Vão inferior livre para o galão; a marca fica no piso da prateleira.
+  chip(shapes, '#a28b5e', rack, 0.22, z + 0.41, 0.32, 0.42, 'xz', 0.05)
   return walls
 }
 
 export function createDoors(obstacles: Obstacle[], meshByName: (name: string) => Mesh) {
-  const leaves = [-1, 1].map((sign) => {
-    const mesh = meshByName(`door-${sign}`)
-    const hinge = container.z + sign * 0.92
+  return createHingedDoors(
+    obstacles,
+    [-1, 1].map((sign) => ({
+      mesh: meshByName(`door-${sign}`),
+      x: door,
+      z: container.z + sign * 0.92,
+      dx: 0,
+      dz: -sign,
+      sign,
+    })),
+  )
+}
+
+type Leaf = { mesh: Mesh; x: number; z: number; dx: number; dz: number; sign: number }
+
+export function createHingedDoors(obstacles: Obstacle[], specs: Leaf[]) {
+  const leaves = specs.map((leaf) => {
+    const { mesh, x, z } = leaf
     mesh.unfreezeWorldMatrix()
-    mesh.setPivotPoint(new Vector3(door, 0, hinge))
+    mesh.setPivotPoint(new Vector3(x, 0, z))
     // Uma fileira de círculos acompanha a folha inclusive nos ângulos intermediários.
     const points = Array.from({ length: 8 }, (_, i) => ({
-      x: door,
+      x: 0,
       z: 0,
       radius: 0.11,
       offset: 0.06 + i * 0.114,
     }))
     obstacles.push(...points)
-    return { mesh, sign, hinge, points }
+    return { ...leaf, points }
   })
   let angle = 0
   let open = false
@@ -157,21 +204,23 @@ export function createDoors(obstacles: Obstacle[], meshByName: (name: string) =>
   function pose(next: number, player?: { x: number; z: number }) {
     const sin = Math.sin(next),
       cos = Math.cos(next)
-    for (const { sign, hinge, points } of leaves) {
+    for (const { x, z, dx, dz, sign, points } of leaves) {
+      const alongX = cos * dx + sign * sin * dz
+      const alongZ = cos * dz - sign * sin * dx
       for (const point of points) {
-        const x = door - sin * point.offset
-        const z = hinge - sign * cos * point.offset
-        if (player && Math.hypot(player.x - x, player.z - z) < playerRadius + point.radius - 1e-8)
+        const px = x + alongX * point.offset
+        const pz = z + alongZ * point.offset
+        if (player && Math.hypot(player.x - px, player.z - pz) < playerRadius + point.radius - 1e-8)
           return false
       }
     }
     angle = next
-    for (const { mesh, sign, hinge, points } of leaves) {
+    for (const { mesh, x, z, dx, dz, sign, points } of leaves) {
       mesh.rotation.y = sign * angle
       mesh.computeWorldMatrix(true)
       for (const point of points) {
-        point.x = door - sin * point.offset
-        point.z = hinge - sign * cos * point.offset
+        point.x = x + (cos * dx + sign * sin * dz) * point.offset
+        point.z = z + (cos * dz - sign * sin * dx) * point.offset
       }
     }
     return true

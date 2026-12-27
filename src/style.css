@@ -23,6 +23,15 @@ canvas {
 .dark header h1,
 .dark .location {
   color: #fff9e8;
+  text-shadow:
+    0 1px 3px #101e1b,
+    0 0 8px #101e1bb3;
+}
+header h1,
+.location {
+  text-shadow:
+    0 1px 2px #faf8e9cc,
+    0 0 6px #faf8e9a6;
 }
 #clock {
   position: absolute;
@@ -58,8 +67,10 @@ canvas {
   max-width: 88vw;
   padding: 10px 18px;
   border-radius: 14px;
-  background: #162e29ed;
+  background: #101e1bf5;
   color: #fff9e8;
+  border: 1px solid #d8cfac70;
+  box-shadow: 0 3px 14px #0009;
   font-size: 15px;
   text-align: center;
   pointer-events: none;

@@ -1,22 +1,28 @@
 # LastDawn
 
-Projeto experimental de exploração, sobrevivência, coleta e reconstrução em um mundo pós-apocalíptico. Na **Fase 10**, a maquete ganha uma direção artística low-poly mais desgastada, com vegetação retomando a estrada e as construções. O sobrevivente continua podendo explorar a varanda do posto, o teto e o interior do contêiner.
+Jogo experimental de exploração, sobrevivência, coleta e reconstrução em uma maquete
+low-poly pós-apocalíptica. A vegetação retoma a estrada e as construções do posto
+enquanto o sobrevivente procura recursos para recomeçar.
+
+A [Campanha 01 — O primeiro amanhecer](docs/campanha.md) prepara a recuperação da
+caminhonete, com peças independentes, motor exposto sob o capô empenado e bandeja vazia
+para a bateria. O contêiner, a cabine do posto e a casa têm interiores exploráveis.
 
 Use **E / Cruz** perto de uma das pontas da escada para se alinhar. **W/S**, **↑/↓** ou o analógico esquerdo permitem subir, parar e inverter o sentido. Ao alcançar uma ponta, os controles voltam à caminhada. As bordas e a cabine limitam o percurso na plataforma. Depois de revistar a caixa mais próxima da estrada, aproxime-se de uma das laterais e use **E / Cruz** para atravessá-la.
 
-`src/world/traversal.ts` mantém a plataforma de apoio até o desembarque pela escada. No nível inferior, a altura vem do piso do contêiner ou do terreno e das pedras; no superior, só a plataforma e seus sólidos participam da caminhada. Em F2, **Colisores, escadas e superfícies** mostra os contornos e os percursos verticais em verde.
+`src/world/traversal.ts` mantém a plataforma de apoio até o desembarque pela escada. No nível inferior, a altura vem dos pisos da casa e do contêiner ou do terreno e das pedras; no superior, só a plataforma e seus sólidos participam da caminhada. Em F2, **Colisores, escadas e superfícies** mostra os contornos e os percursos verticais em verde.
 
 Os degraus e o tampo usam as medidas de `src/world/contacts.ts`. A partir delas, cada pose indica onde ficam as palmas e as solas durante o apoio. Parar ou inverter o sentido na escada conserva esses contatos. A oclusão trata cabine, telhado, guarda-corpos, pilares, piso e escada separadamente; os apoios em uso ficam opacos.
 
 ## Ambientação e visibilidade
 
-### Interiores — trabalho em andamento
+### Interiores
 
-A base experimental de interiores detecta a entrada no contêiner com margem na soleira,
-aproxima a câmera e revela progressivamente o teto e a parede voltada para a câmera.
-Ao sair, o enquadramento retorna ao zoom externo. A Fase 12.1 ainda está incompleta:
-ambientação, acústica, recipientes individuais, painel de interiores e validação visual
-permanecem pendentes.
+Abra as portas com **E / Cruz** e atravesse a soleira. Ao entrar na casa, no contêiner
+ou na cabine do posto, a câmera se aproxima, o teto e as paredes voltadas para a câmera
+se tornam transparentes e a luz de preenchimento destaca móveis e recipientes. Gire
+com **Q / R** para ver o outro lado. Ao sair, o enquadramento retorna ao zoom externo.
+Veja os detalhes em [Interiores](docs/interiores.md).
 
 ### Direção artística
 
@@ -142,7 +148,7 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
 - Tecla `0` ou botão de seta circular: voltar a 250%.
 
-A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. No interior do contêiner, a transição aproxima automaticamente a câmera até 330% e recupera o zoom escolhido ao sair. A 100%, é possível ver a maquete inteira a partir da posição inicial.
+A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. Nos interiores, a transição aproxima automaticamente a câmera até 330% e recupera o zoom escolhido ao sair. A 100%, é possível ver a maquete inteira a partir da posição inicial.
 
 ### Mochila e recursos — Fase 11.3
 
@@ -199,11 +205,12 @@ estado, as regras de transferência e os pontos de integração.
 Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, considerando a distância e a direção do sobrevivente. Pressione uma vez e solte. Durante uma ação com barra de progresso, caminhar cancela a ação e pausar preserva o progresso. A velocidade do relógio em F2 não altera a duração.
 
 - **Contêiner:** use as portas junto à clareira para abrir ou fechar. As folhas giram para dentro e param se o personagem estiver no caminho. Afaste-se para liberar o movimento. Depois de abrir, entre para revistar o conteúdo separadamente.
+- **Casa e posto:** abra a porta da casa pela trilha ou a da cabine pela varanda da torre. Há recipientes revistáveis nos dois ambientes.
 - **Caixas e caminhonete:** a primeira busca leva dois segundos. Depois da descoberta, a transferência abre imediatamente, inclusive se o recipiente estiver vazio.
 - **Barreira rodoviária:** aproxime-se do centro da travessa por qualquer lado e pressione **E / Cruz**. O personagem apoia as mãos, gira o quadril e passa as pernas lateralmente. A caixa revistada junto à estrada usa o mesmo movimento.
 - **Lago:** com uma garrafa vazia, **E / Cruz** a preenche em dois segundos. Há uma garrafa recolhível no caminho para o lago, além das que podem ser encontradas nos recipientes. **F / Quadrado** usa a animação de beber, sem efeitos de sede ou hidratação.
 
-**Continuar** preserva portas, descobertas, itens coletados, descartes e conteúdos restantes. **Iniciar jogo** fecha o contêiner e repõe os recursos iniciais. Em desenvolvimento, **F2 → Recursos do mundo** permite inspecionar recipientes, contar objetos coletáveis, criar itens perto do personagem, exibir as áreas de interação e restaurar os recursos do cenário. Restaurar pelo F2 mantém o conteúdo da mochila.
+**Continuar** preserva portas, descobertas, itens coletados, descartes e conteúdos restantes. **Iniciar jogo** fecha as portas dos três ambientes e repõe os recursos iniciais. Em desenvolvimento, **F2 → Recursos do mundo** permite inspecionar recipientes, contar objetos coletáveis, criar itens perto do personagem, exibir as áreas de interação e restaurar os recursos do cenário. Restaurar pelo F2 mantém o conteúdo da mochila.
 
 ### Movimento e colisões
 

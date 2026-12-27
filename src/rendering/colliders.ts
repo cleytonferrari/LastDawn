@@ -50,11 +50,16 @@ export function createColliderView(
     mesh.renderingGroupId = 1
     return mesh
   }
-  const moving = new Set<Obstacle>(actions?.doors.leaves.flatMap((leaf) => leaf.points))
-  const doors = Array.from(moving, (o) => ({
-    o,
-    mesh: draw('door-radius', [outline({ ...o, x: 0, z: 0 }, true)], '#ff407a'),
-  }))
+  const doors = (actions?.doorways ?? []).flatMap(({ door, area }) =>
+    door.leaves.flatMap(({ points }) =>
+      points.map((o) => ({
+        o,
+        y: area.y,
+        mesh: draw('door-radius', [outline({ ...o, x: 0, z: 0 }, true)], '#ff407a'),
+      })),
+    ),
+  )
+  const moving = new Set<Obstacle>(doors.map(({ o }) => o))
   const areas = new Map<Interaction, LinesMesh>()
   const normal = Color3.FromHexString('#71aaff'),
     selected = Color3.FromHexString('#68ff75')
@@ -92,9 +97,9 @@ export function createColliderView(
     '#00ffff',
   )
   return (visible: boolean, position: Vector3, showAreas = false) => {
-    for (const { mesh, o } of doors) {
+    for (const { mesh, o, y } of doors) {
       mesh.isVisible = visible
-      if (visible) mesh.position.set(o.x, groundHeight(o.x, o.z), o.z)
+      if (visible) mesh.position.set(o.x, y ?? groundHeight(o.x, o.z), o.z)
     }
     const objects = actions?.interactions.objects
     for (const [object, mesh] of areas) {

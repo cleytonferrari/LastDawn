@@ -1,10 +1,12 @@
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { Shapes } from '../graphics/shapes.ts'
 import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
 
 export function truck(shapes: Shapes, x: number, z: number) {
-  const { box, cylinder, facet } = shapes
-  const paint = '#986f59'
-  const faded = '#b88c70'
+  const { box, cylinder, facet, group } = shapes
+  const paint = '#8c6654'
+  const faded = '#b19077'
   const shadow = '#6c5145'
   const rubber = '#383635'
   const metal = '#766f62'
@@ -18,50 +20,135 @@ export function truck(shapes: Shapes, x: number, z: number) {
     facet(color, [...vertices, ...vertices], [0, 1, 2, 0, 2, 3, 6, 5, 4, 7, 6, 4])
   }
 
-  box('#433d35', x, 0.46, z, 3.41, 0.2, 1.32)
-  box(shadow, x, 0.71, z, 3.54, 0.27, 1.46)
+  group('truck-chassis')
+  for (const side of [-1, 1]) box('#433d35', x, 0.46, z + side * 0.48, 3.52, 0.19, 0.17)
+  for (const axle of [-1.13, 1.13]) box(metal, x + axle, 0.4, z, 0.12, 0.12, 1.63)
+  box(shadow, x + 0.13, 0.71, z, 3.28, 0.27, 1.32)
+  group('truck-bed')
   box(interior, x - 1.06, 0.92, z, 1.37, 0.088, 1.33)
-  box(paint, x - 1.71, 1.014, z, 0.085, 0.37, 1.47)
-  box(metal, x - 1.77, 0.54, z, 0.12, 0.115, 1.5)
+  box(paint, x - 1.71, 1.014, z - 0.2, 0.085, 0.27, 1.04).rotation.z = -0.18
+  for (let i = -3; i <= 3; i++) box('#675647', x - 1.06, 0.97, z + i * 0.17, 1.29, 0.024, 0.048)
+  for (const side of [-1, 1]) {
+    const edge = side * 0.76
+    const tear = side < 0 ? -0.95 : -0.48
+    panel(paint, [
+      -1.72,
+      0.86,
+      edge,
+      tear,
+      0.86,
+      edge,
+      tear - 0.16,
+      1.08,
+      edge - 0.05,
+      -1.72,
+      1.16,
+      edge,
+    ])
+    panel(shadow, [
+      tear,
+      0.86,
+      edge,
+      -0.39,
+      0.86,
+      edge,
+      -0.39,
+      0.99,
+      edge,
+      tear + 0.02,
+      0.93,
+      edge + 0.02,
+    ])
+    for (let i = 0; i < 8; i++)
+      chip(
+        shapes,
+        pick(weathered.rust, random()),
+        x - 1.62 + random() * 0.46,
+        0.94 + random() * 0.12,
+        z + edge + side * 0.006,
+        0.13,
+        0.068,
+        'xy',
+        random() - 0.5,
+      )
+  }
+  group('truck-bumper-rear')
+  box(metal, x - 1.77, 0.54, z + 0.21, 0.12, 0.115, 1.08).rotation.y = -0.09
+  group('truck-cabin')
   box(interior, x + 0.28, 1.013, z, 1.31, 0.094, 1.22)
   box('#5d5041', x + 0.08, 1.17, z, 0.2, 0.38, 0.91).rotation.z = 0.14
+  box('#706049', x + 0.28, 1.1, z, 0.39, 0.12, 0.89)
+  box('#302b25', x + 0.19, 1.25, z - 0.19, 0.013, 0.11, 0.19).rotation.x = 0.35
   box('#51483c', x + 0.78, 1.115, z, 0.27, 0.16, 1.2).rotation.z = 0.12
   cylinder('#655b4d', x + 0.65, 1.27, z - 0.36, 0.275, 0.036, 0.27, 9).rotation.z = 1.02
   panel(faded, [-0.26, 1.66, -0.58, 0.55, 1.63, -0.59, 0.58, 1.64, 0.58, -0.31, 1.68, 0.56])
   panel(shadow, [-0.29, 1.63, -0.56, -0.29, 1.64, 0.57, 0.58, 1.61, 0.59, 0.55, 1.6, -0.57])
-  panel('#ad8066', [0.93, 1.09, -0.69, 1.65, 0.99, -0.68, 1.69, 1.0, -0.27, 0.93, 1.11, 0.03])
-  panel('#a3735b', [0.93, 1.11, 0.03, 1.69, 1.0, -0.27, 1.73, 1.035, 0.67, 0.93, 1.09, 0.69])
-  panel(paint, [1.65, 0.99, -0.68, 1.73, 1.035, 0.67, 1.78, 0.8, 0.71, 1.78, 0.8, -0.71])
-  panel('#655046', [0.92, 1.07, -0.65, 0.63, 1.5, -0.59, 0.7, 1.4, -0.09, 0.92, 1.07, 0.13])
+  panel('#656d65', [0.92, 1.07, -0.65, 0.63, 1.5, -0.59, 0.76, 1.31, -0.35, 0.92, 1.07, 0.13])
   panel('#737871', [0.58, 1.58, 0.52, 0.61, 1.56, 0.16, 0.71, 1.4, 0.43, 0.83, 1.23, 0.66])
+  for (let i = 0; i < 6; i++) {
+    const px = -0.22 + random() * 0.68
+    const pz = (random() - 0.5) * 0.96
+    const y = 1.672 - (px + 0.22) * 0.036 + pz * 0.016
+    chip(
+      shapes,
+      pick(weathered.rust, random()),
+      x + px,
+      y,
+      z + pz,
+      0.075 + random() * 0.21,
+      0.063 + random() * 0.2,
+      'xz',
+      random() - 0.5,
+    )
+  }
 
   for (const side of [-1, 1]) {
-    const fender = z + side * 0.737
-    box(paint, x - 1.12, 1.02, fender, 1.33, 0.21, 0.075)
-    box(faded, x - 1.13, 1.13, fender, 1.37, 0.033, 0.088)
-    box(paint, x + 0.23, 0.9, fender, 1.28, 0.35, 0.065)
-    box('#554b42', x + 0.07, 0.99, z + side * 0.779, 0.17, 0.035, 0.023)
+    group(`truck-cabin-frame-${side}`)
     box(shadow, x + 0.69, 1.35, z + side * 0.661, 0.073, 0.65, 0.078).rotation.z = 0.5
     box(faded, x - 0.35, 1.36, z + side * 0.654, 0.083, 0.58, 0.076).rotation.z = -0.22
     box(paint, x + 0.106, 1.637, z + side * 0.58, 0.9, 0.05, 0.054)
-    box(metal, x + 0.71, 1.14, z + side * 0.808, 0.15, 0.105, 0.13).rotation.y = side * 0.35
-    panel(paint, [
-      0.88,
-      1.09,
-      side * 0.7,
-      1.65,
-      0.99,
-      side * 0.68,
-      1.76,
-      0.74,
-      side * 0.731,
-      0.89,
+    group(side < 0 ? 'truck-door-driver' : 'truck-door-passenger')
+    box(interior, x + 0.21, 0.95, z + side * 0.728, 1.12, 0.29, 0.066)
+    const edge = side * 0.773
+    panel(paint, [-0.36, 0.756, edge, 0.78, 0.744, edge, 0.79, 1.092, edge, -0.36, 1.104, edge])
+    panel('#655044', [
+      -0.28,
       0.79,
-      side * 0.743,
+      edge,
+      0.68,
+      0.78,
+      edge,
+      0.31,
+      0.94,
+      edge + side * 0.013,
+      -0.19,
+      0.88,
+      edge,
     ])
-    box(side > 0 ? '#afa288' : '#5c4a3d', x + 1.785, 0.875, z + side * 0.532, 0.055, 0.13, 0.265)
+    box(metal, x - 0.16, 1.045, z + side * 0.794, 0.16, 0.033, 0.024)
+    for (let i = 0; i < 10; i++)
+      chip(
+        shapes,
+        pick(weathered.rust, random()),
+        x - 0.24 + random() * 0.9,
+        0.815 + random() * 0.22,
+        z + edge + side * 0.015,
+        0.07 + random() * 0.17,
+        0.044,
+        'xy',
+        random() - 0.5,
+      )
+
+    if (side > 0) {
+      group('truck-fender-front-passenger')
+      panel(paint, [0.85, 1.13, 0.71, 1.72, 0.99, 0.71, 1.67, 0.79, 0.75, 0.86, 0.92, 0.79])
+    }
+    group(`truck-lamps-${side}`)
+    box('#453b30', x + 1.771, 0.895, z + side * 0.54, 0.102, 0.21, 0.31)
+    if (side > 0) box('#a99f82', x + 1.829, 0.917, z + 0.59, 0.027, 0.096, 0.142).rotation.x = 0.29
     box('#754e43', x - 1.758, 0.923, z + side * 0.605, 0.047, 0.11, 0.17)
     for (const axle of [-1.13, 1.13]) {
+      group(`truck-wheel-${axle < 0 ? 'rear' : 'front'}-${side}`)
       const deflated = axle < 0 && side > 0
       const tire = cylinder(
         rubber,
@@ -106,40 +193,38 @@ export function truck(shapes: Shapes, x: number, z: number) {
         6,
       ).rotation.x = Math.PI / 2
     }
-    for (let i = 0; i < 13; i++) {
-      const rear = i < 6
-      const px = rear ? -1.58 + random() * 0.89 : -0.29 + random() * 1.02
-      const y = rear ? 0.944 + random() * 0.133 : 0.78 + random() * 0.225
-      chip(
-        shapes,
-        pick(weathered.rust, random()),
-        x + px,
-        y,
-        z + side * (rear ? 0.777 : 0.772),
-        0.08 + random() * 0.22,
-        0.027 + random() * 0.058,
-        'xy',
-        random() - 0.5,
-      )
-    }
   }
-  box('#433d36', x + 1.786, 0.728, z, 0.04, 0.15, 0.78)
-  for (const y of [0.692, 0.745, 0.799]) box(metal, x + 1.812, y, z, 0.024, 0.014, 0.72)
-  box(metal, x + 1.82, 0.529, z, 0.108, 0.123, 1.54).rotation.y = 0.035
-  for (let i = 0; i < 6; i++) {
-    const px = -0.22 + random() * 0.68
-    const pz = (random() - 0.5) * 0.96
-    const y = 1.672 - (px + 0.22) * 0.036 + pz * 0.016
-    chip(
-      shapes,
-      pick(weathered.rust, random()),
-      x + px,
-      y,
-      z + pz,
-      0.075 + random() * 0.21,
-      0.063 + random() * 0.2,
-      'xz',
-      random() - 0.5,
+  group('truck-engine')
+  box('#57534a', x + 1.17, 0.94, z + 0.11, 0.52, 0.32, 0.56)
+  box('#343631', x + 1.18, 1.128, z + 0.11, 0.47, 0.11, 0.28)
+  for (const offset of [-0.16, 0, 0.16])
+    box(metal, x + 1.18 + offset, 1.202, z + 0.11, 0.045, 0.045, 0.31)
+  box('#31332e', x + 1.66, 0.938, z, 0.12, 0.43, 0.81)
+  for (let i = -3; i <= 3; i++) box(metal, x + 1.731, 0.945, z + i * 0.091, 0.023, 0.31, 0.023)
+  box('#3c3931', x + 1.43, 1.077, z + 0.28, 0.41, 0.072, 0.071).rotation.y = 0.39
+  group('truck-battery-tray')
+  box('#765541', x + 1.36, 0.893, z - 0.49, 0.39, 0.056, 0.32)
+  for (const side of [-1, 1]) {
+    box(metal, x + 1.36, 0.935, z - 0.49 + side * 0.144, 0.39, 0.036, 0.028)
+    box(
+      side < 0 ? '#92574a' : '#343632',
+      x + 1.58,
+      0.956,
+      z - 0.49 + side * 0.11,
+      0.079,
+      0.04,
+      0.045,
     )
   }
+  group('truck-hood')
+  panel(faded, [0.86, 1.13, -0.69, 0.99, 1.49, -0.67, 1.19, 1.59, 0.53, 0.86, 1.15, 0.71])
+  panel(shadow, [0.99, 1.49, -0.67, 1.13, 1.61, -0.69, 1.18, 1.57, -0.19, 1.19, 1.59, 0.53])
+  group('truck-front-frame')
+  box('#433d36', x + 1.786, 0.738, z, 0.04, 0.15, 0.78)
+  for (const y of [0.702, 0.759, 0.809]) box(metal, x + 1.812, y, z, 0.024, 0.014, 0.72)
+}
+
+export function prepareTruckDriverDoor(mesh: Mesh, x: number, z: number) {
+  mesh.unfreezeWorldMatrix()
+  mesh.setPivotPoint(new Vector3(x + 0.78, 0, z - 0.773))
 }

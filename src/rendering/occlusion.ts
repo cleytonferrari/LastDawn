@@ -46,14 +46,16 @@ export function createOcclusion(meshes: Mesh[], towardCamera: Vector3) {
     transparency: number,
     support?: string,
     ladder?: string,
+    reveal?: ReadonlyMap<Mesh, number>,
   ) {
     const blend = 1 - Math.exp(-13 * seconds)
     let blocked = 0
     if (enabled) {
       for (let index = 0; index < meshes.length; index++) {
         const mesh = meshes[index]
-        coverage[index] =
-          mesh.name === support || mesh.name === ladder ? 0 : blockedSamples(mesh, position)
+        const clear =
+          mesh.name === support || mesh.name === ladder || (reveal?.get(mesh) ?? 0) > 0.55
+        coverage[index] = clear ? 0 : blockedSamples(mesh, position)
         blocked |= coverage[index]
       }
     }
@@ -64,7 +66,8 @@ export function createOcclusion(meshes: Mesh[], towardCamera: Vector3) {
         mesh.material = solid
         continue
       }
-      const target = blocked === fullCoverage && coverage[index] ? 1 - transparency : 1
+      const silhouette = blocked === fullCoverage && coverage[index] ? 1 - transparency : 1
+      const target = Math.min(silhouette, 1 - (reveal?.get(mesh) ?? 0))
       if (mesh.visibility === target) continue
       const next = mesh.visibility + (target - mesh.visibility) * blend
       mesh.visibility = Math.abs(next - target) < 0.002 ? target : next

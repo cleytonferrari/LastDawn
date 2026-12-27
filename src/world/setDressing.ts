@@ -1,6 +1,6 @@
 import type { Shapes } from '../graphics/shapes.ts'
 import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
-import { clearing, container, edge, pathDistance, roadZ } from './layout.ts'
+import { clearing, container, edge, house, pathDistance, roadZ } from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { groundHeight } from './terrain.ts'
 
@@ -184,8 +184,10 @@ export function dressWorld(shapes: Shapes, obstacles: readonly Obstacle[]) {
       const pz = z + Math.sin(angle) * r
       // Folhas e movimento pelo vento podem avançar além do centro da moita.
       if (
-        Math.abs(px - container.x) < container.width / 2 + 0.45 &&
-        Math.abs(pz - container.z) < container.depth / 2 + 0.45
+        [container, house].some(
+          ({ x, z, width, depth }) =>
+            Math.abs(px - x) < width / 2 + 0.45 && Math.abs(pz - z) < depth / 2 + 0.45,
+        )
       )
         continue
       if (

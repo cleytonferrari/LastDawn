@@ -30,12 +30,12 @@ function aim(
 export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
   const { box, cylinder, bake } = createShapes(scene)
   const skin = '#e6a06e'
-  const shirt = '#466536'
-  const leather = '#643c28'
-  const boots = '#402c25'
-  const shorts = '#967348'
-  const hair = '#f4b32d'
-  const beard = '#d78a1a'
+  const shirt = '#59634b'
+  const leather = '#605041'
+  const boots = '#403b34'
+  const shorts = '#82745b'
+  const hair = '#9a835d'
+  const beard = '#806749'
   const root = new TransformNode('survivor', scene)
   root.rotation.y = (3 * Math.PI) / 4
 
@@ -53,7 +53,9 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
   box('#e9cb89', 0, 0.09, 0.2, 0.12, 0.08, 0.025)
   box(leather, 0, 0.35, -0.25, 0.45, 0.54, 0.24)
   box(boots, 0, 0.45, -0.26, 0.47, 0.06, 0.26)
-  box('#895335', 0, 0.29, -0.38, 0.34, 0.22, 0.07)
+  box('#79664e', 0, 0.29, -0.38, 0.34, 0.22, 0.07)
+  box('#9a8a6c', -0.1, 0.31, -0.419, 0.11, 0.025, 0.009).rotation.z = -0.18
+  box('#7b8068', 0.1, 0.2, 0.206, 0.12, 0.018, 0.009).rotation.z = 0.2
   cylinder(skin, 0, 0.6, 0, 0.22, 0.19)
   cylinder(skin, 0, 0.8, 0.02, 0.36, 0.34, 0.415)
   cylinder(hair, 0, 0.98, 0.01, 0.45, 0.13, 0.33)
@@ -303,6 +305,7 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
   }
   return {
     position: root.position,
+    meshes: root.getChildMeshes(),
     get yaw() {
       return root.rotation.y
     },

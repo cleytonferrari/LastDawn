@@ -21,6 +21,7 @@ import {
 import { move, walkSpeed, playerRadius } from '../src/world/movement.ts'
 import { walkHeight } from '../src/world/surfaces.ts'
 import { platforms, ladders, vaults, vaultCrate } from '../src/world/traversal.ts'
+import { houseDoor, houseFloor, towerDoor } from '../src/world/roomLayout.ts'
 import { Inventory } from '../src/items/inventory.ts'
 
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
@@ -230,9 +231,9 @@ test('portas articuladas acompanham os colisores e interrompem o giro diante do 
   assert.equal(doors.open, true)
   doors.update(0.3, p)
   assert.equal(doors.moving, true)
-  for (const { mesh, points, hinge, sign } of doors.leaves) {
+  for (const { mesh, points, x, z, dx, dz } of doors.leaves) {
     const tip = points.at(-1)
-    const local = new Vector3(-1.8, 0, hinge - sign * tip.offset)
+    const local = new Vector3(x + dx * tip.offset, 0, z + dz * tip.offset)
     const actual = Vector3.TransformCoordinates(local, mesh.getWorldMatrix())
     assert.ok(Math.hypot(actual.x - tip.x, actual.z - tip.z) < 1e-5)
   }
@@ -276,6 +277,46 @@ test('busca do contêiner exige portas abertas e acesso pelo interior', () => {
   assert.equal(actions.takeOpened().id, 'container-storage')
   actions.reset()
 })
+
+for (const { id, entrance, floor, containerId, level } of [
+  {
+    id: 'tower-access',
+    entrance: towerDoor,
+    floor: platforms.tower.y,
+    containerId: 'tower-locker',
+    level: 'tower',
+  },
+  { id: 'house-entry', entrance: houseDoor, floor: houseFloor, containerId: 'house-cupboard' },
+]) {
+  test(`${id}: a soleira bloqueia fechada, libera passagem aberta e preserva o nível`, () => {
+    actions.reset()
+    const { traversal, interactions } = actions
+    const { door } = actions.doorways.find((entry) => entry.id === id)
+    traversal.platform = level
+    const p = { x: entrance.x + 0.08, y: floor, z: entrance.z - 0.55 }
+    const walk = (z, seconds) => traversal.update(p, { x: 0, z }, seconds)
+    walk(1, 0.4)
+    assert.ok(p.z < entrance.z)
+    interactions.update(p, 0, false, false, 0)
+    assert.equal(interactions.selected?.id, id)
+    interactions.update(p, 0, false, true, 0)
+    assert.ok(door.update(1, p))
+    assert.equal(door.open, true)
+    walk(1, 0.63)
+    assert.ok(p.z > entrance.z + 0.8)
+    assert.equal(p.y, floor)
+    const storage = interactions.objects.get(containerId)
+    assert.ok(storage.available())
+    assert.ok(storage.reachable(p))
+    const drop = traversal.dropPosition(p, 0)
+    assert.equal(drop.y, floor)
+    assert.equal(drop.level, level)
+    walk(-1, 0.75)
+    assert.ok(p.z < entrance.z)
+    actions.reset()
+    assert.equal(door.open, false)
+  })
+}
 
 test('a classificação no mapa distingue tronco, pedra decorativa, apoio e rocha sólida', () => {
   const at = (x, z) => obstacles.find((o) => o.x === x && o.z === z)

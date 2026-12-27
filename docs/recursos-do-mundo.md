@@ -1,4 +1,4 @@
-# Recursos do mundo — Fase 11.3
+# Recursos do mundo
 
 ## Dados da partida
 
@@ -24,14 +24,15 @@ o próximo ID e o estado das portas são suficientes para restaurar os recursos;
   chega a zero. Descartar primeiro encontra uma posição válida e registra as unidades
   que serão retiradas da pilha. Pilhas próximas do mesmo item e nível podem ser agrupadas.
 - `Traversal` valida os pontos de descarte com as bordas, os sólidos e o apoio usado pelo
-  personagem, inclusive o piso interno do contêiner, a varanda da torre e o teto.
+  personagem, inclusive os pisos da casa e do contêiner, a cabine, a varanda e o teto.
   A coleta exige o mesmo nível e um trecho livre de obstáculos. Coletáveis não são colisores.
 - `Inventory.replaceOne` verifica se a garrafa cheia cabe em uma pilha existente, em um
   espaço livre ou no espaço liberado pela última garrafa vazia de uma pilha. Quando não
   cabe, a troca inteira é rejeitada. Beber do lago é uma ação independente.
 - `Interactions` guarda a ação e a duração em andamento, em segundos reais. Perder o alvo
   ou se deslocar cancela a operação antes da execução. A busca interna do contêiner exige
-  entrar com as portas abertas e paradas. Depois de concluir a busca, `game.ts` despacha a
+  entrar com as portas abertas e paradas. A casa e a cabine exigem acesso pelo interior,
+  no nível correspondente. Depois de concluir a busca, `game.ts` despacha a
   transição para `transfer`; nesse estado a simulação fica suspensa como na mochila.
 - `src/rendering/resources.ts` reutiliza as geometrias do catálogo, compartilhando material
   e buffers. O registro liga cada coletável a uma malha com sombra e a uma interação de

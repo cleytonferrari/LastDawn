@@ -2,6 +2,15 @@ import type { Shapes } from '../graphics/shapes'
 import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
 import { platforms, ladders } from '../world/traversal.ts'
 import { rungs } from '../world/contacts.ts'
+import {
+  roomDoorWidth,
+  roomWalls,
+  towerCabin,
+  towerChair,
+  towerDoor,
+  towerLocker,
+  towerTable,
+} from '../world/roomLayout.ts'
 
 export function tower(shapes: Shapes, x: number, z: number) {
   const { box, cylinder, bend, group } = shapes
@@ -9,7 +18,7 @@ export function tower(shapes: Shapes, x: number, z: number) {
   const wood = '#795e45',
     beam = '#594738',
     trim = '#b5a280',
-    glass = '#515a53'
+    glass = '#69756a'
   for (const i of [-1, 1]) {
     group(`tower-pillars-${i}`)
     for (const j of [-1, 1]) {
@@ -57,23 +66,87 @@ export function tower(shapes: Shapes, x: number, z: number) {
       0.026,
       0.243,
     )
-  group('tower-cabin')
-  box('#85684e', x, 3.72, z, 2.43, 0.98, 2.13)
-  box(glass, x, 4.6, z, 2.42, 0.91, 2.12)
-  box(wood, x - 0.79, 4.54, z - 1.14, 1.12, 0.19, 0.07).rotation.z = 0.4
-  box('#977754', x - 0.79, 4.64, z - 1.19, 1.13, 0.16, 0.07).rotation.z = -0.48
-  for (let i = 0; i < 10; i++) {
-    const color = pick(weathered.timber, random())
-    box(color, x + (i - 4.5) * 0.241, 3.71, z - 1.068, 0.229, 0.87 - random() * 0.12, 0.019)
-    box(color, x + 1.215, 3.71, z + (i - 4.5) * 0.21, 0.021, 0.89, 0.2)
-  }
-  for (const y of [4.13, 5.05]) box(trim, x, y, z, 2.56, 0.105, 2.25)
-  for (const i of [-1, 1]) {
-    for (const j of [-1, -0.33, 0.33, 1]) {
-      box(trim, x + 1.19 * j, 4.59, z + i * 1.05, 0.09, 0.9, 0.09)
-      box(trim, x + i * 1.19, 4.59, z + j * 1.05, 0.09, 0.9, 0.09)
+  const walls = roomWalls(towerCabin)
+  for (const [side, segments] of [
+    ['left', [walls.left]],
+    ['right', [walls.right]],
+    ['back', [walls.back]],
+    ['front', walls.front],
+  ] as const) {
+    group(`tower-wall-${side}`)
+    for (const wall of segments) {
+      const alongX = wall.width > wall.depth
+      box(wood, wall.x, 3.7, wall.z, wall.width, 0.89, wall.depth)
+      for (const y of [4.18, 5.13])
+        box(trim, wall.x, y, wall.z, wall.width + 0.02, 0.1, wall.depth + 0.02)
+      const length = alongX ? wall.width : wall.depth
+      for (const offset of [-0.47, 0, 0.47]) {
+        box(
+          beam,
+          wall.x + (alongX ? length * offset : 0),
+          4.64,
+          wall.z + (alongX ? 0 : length * offset),
+          0.095,
+          0.91,
+          0.095,
+        )
+      }
+      for (const offset of [-0.33, 0.33]) {
+        box(
+          pick(weathered.timber, random()),
+          wall.x + (alongX ? length * offset : 0),
+          3.67,
+          wall.z + (alongX ? 0 : length * offset),
+          alongX ? length * 0.28 : 0.134,
+          0.78,
+          alongX ? 0.134 : length * 0.28,
+        )
+      }
+      const shard = box(
+        glass,
+        wall.x,
+        4.34,
+        wall.z,
+        alongX ? length * 0.28 : 0.027,
+        0.27,
+        alongX ? 0.027 : length * 0.28,
+      )
+      if (alongX) shard.rotation.z = 0.25
+      else shard.rotation.x = -0.25
     }
   }
+  group('tower-access-door')
+  box(beam, towerDoor.x, 4.195, towerDoor.z, roomDoorWidth - 0.015, 1.84, 0.071)
+  for (let i = -2; i <= 2; i++)
+    box(
+      pick(weathered.timber, random()),
+      towerDoor.x + i * 0.18,
+      4.2,
+      towerDoor.z - 0.043,
+      0.167,
+      1.79,
+      0.027,
+    )
+  box('#a49a81', towerDoor.x + 0.32, 4.11, towerDoor.z - 0.079, 0.16, 0.052, 0.078)
+  group('tower-interior-table')
+  box(beam, towerTable.x, 4.04, towerTable.z, towerTable.width, 0.08, towerTable.depth)
+  for (const side of [-1, 1])
+    box(wood, towerTable.x + side * 0.43, 3.64, towerTable.z, 0.092, 0.78, 0.36)
+  box('#bcb194', towerTable.x - 0.16, 4.087, towerTable.z, 0.29, 0.012, 0.22).rotation.y = 0.31
+  box('#c9bb9f', towerTable.x - 0.14, 4.093, towerTable.z - 0.038, 0.23, 0.012, 0.17).rotation.y =
+    -0.26
+  box('#67584a', towerTable.x + 0.26, 4.093, towerTable.z + 0.02, 0.22, 0.025, 0.16)
+  cylinder('#88775e', towerTable.x + 0.27, 4.145, towerTable.z - 0.14, 0.09, 0.13)
+  group('tower-chair')
+  box(wood, towerChair.x, 3.68, towerChair.z, towerChair.width, 0.065, towerChair.depth)
+  box(beam, towerChair.x, 3.88, towerChair.z - 0.15, 0.34, 0.38, 0.056)
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      box(beam, towerChair.x + sx * 0.14, 3.46, towerChair.z + sz * 0.13, 0.05, 0.39, 0.05)
+  group('tower-locker')
+  box('#676c59', towerLocker.x, 3.88, towerLocker.z, towerLocker.width, 1.25, towerLocker.depth)
+  box('#515747', towerLocker.x + 0.23, 3.88, towerLocker.z, 0.026, 1.06, 0.47)
+  box('#968973', towerLocker.x + 0.25, 3.95, towerLocker.z - 0.15, 0.036, 0.12, 0.052)
   group('tower-roof')
   for (const i of [-1, 1]) {
     box(beam, x, 5.16, z + i * 1.31, 3.04, 0.14, 0.12)
