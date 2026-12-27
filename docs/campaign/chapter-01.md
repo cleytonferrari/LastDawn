@@ -98,7 +98,7 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
 
 ## Progresso
 
-- Planejamento e divisão técnica documentados. Etapas C–I aguardam implementação.
+- Planejamento e divisão técnica documentados. Etapas D–I aguardam implementação.
 - Etapa A implementada: expansão, rotas pedestres, colisores, interior do galpão e
   reservas dos pontos da missão. Os 82 testes automatizados incluem alcance aos novos
   locais, continuidade da pista, descarte no galpão e limites da maquete.
@@ -129,4 +129,18 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
   `npm run format:check` e `npm run build` também passaram. No Chrome, a prévia do
   veículo e os sete ícones na mochila foram conferidos; DualSense físico não foi testado.
 - [Capturas da Etapa B](../../prints/013): caminhonete abandonada, componentes em prévia
-  e itens de demonstração na mochila. Aguardando validação para iniciar a Etapa C.
+  e itens de demonstração na mochila. Etapa aprovada e registrada no commit `b981e0e`.
+- Etapa C implementada: martelo, pé de cabra, garrafas e galões podem ser equipados pela
+  mochila, por `1`–`4`, por clique no atalho ou por L1/R1. O item acompanha o ID mesmo
+  quando a pilha muda de posição, e retirar a última unidade limpa seu equipamento.
+  As mãos voltam a ficar livres durante busca, portas, escalada e transposição.
+- Encher no lago usa a garrafa vazia na mão. Se ela já estava equipada, ao completar a
+  ação a garrafa cheia assume o encaixe e segue vinculada no atalho ativo quando este
+  apontava para a vazia. Beber à margem usa a cheia quando equipada e, caso contrário,
+  o gesto com as mãos. A animação não consome água nem altera sede ou hidratação.
+- Os 90 testes incluem vínculo dos modelos ao rig, alternância pelos atalhos, perda da
+  última unidade e transição da garrafa após o preenchimento. Lint, formatação e build
+  passaram. No Chrome, foram conferidos mochila, teclado, mouse, R1 com Gamepad API
+  simulada, preenchimento e bebida. DualSense físico não foi testado.
+- [Capturas da Etapa C](../../prints/014): pé de cabra, galão e bebida à margem.
+  Aguardando validação para iniciar a Etapa D.

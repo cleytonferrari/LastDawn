@@ -151,8 +151,9 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 - `W`, `A`, `S`, `D` ou setas: caminhar para cima, esquerda, baixo e direita na tela. Combine duas direções para andar na diagonal.
 - `E` ou Cruz (✕): executar a ação indicada na tela.
 - `Q` / `R`, botões junto ao zoom ou analógico direito: girar a câmera em quartos de volta. Solte o analógico antes de girar novamente.
-- `F` ou Quadrado (□): beber diretamente do lago quando essa opção estiver indicada.
-- `Tab` ou Triângulo: abrir ou fechar a mochila. `1`–`4` ou L1/R1 selecionam o acesso rápido.
+- `F` ou Quadrado (□): beber à margem, com a garrafa cheia em mãos ou diretamente do lago.
+- `Tab` ou Triângulo: abrir ou fechar a mochila. `1`–`4` ou L1/R1 selecionam o acesso rápido e
+  equipam o item quando compatível. Também é possível clicar nos atalhos do HUD.
 - Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 100% a 250%.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
 - Tecla `0` ou botão de seta circular: voltar a 250%.
@@ -190,7 +191,13 @@ em andamento ou fecha a mochila. **Tab / Triângulo** fecha diretamente.
 Para vincular, escolha um item, use **Vincular ao acesso rápido** e confirme uma das quatro
 posições. Vincular novamente substitui o vínculo, e **Remover vínculo** libera uma posição.
 A barra mostra o total do item na mochila e perde o vínculo quando a última unidade é removida.
-Selecionar um atalho não consome nem usa o item.
+
+Use **Equipar** ou **Guardar** nas ações da pilha para o martelo, o pé de cabra, as garrafas
+ou os galões. Selecionar um atalho compatível coloca o item em mãos e marca o atalho com
+um ponto dourado. Pressionar a mesma tecla ou clicar de novo no mesmo atalho guarda o
+item; selecionar um espaço vazio também o guarda. Escalar, transpor, abrir portas e
+revistar guardam temporariamente o equipamento. Ele volta às mãos ao terminar se
+continuar na mochila.
 
 Na mochila, **Descartar…** permite escolher de uma unidade até toda a pilha. O item aparece
 próximo ao sobrevivente, sobre o chão ou o piso em uso, e pode ser recolhido novamente. Se não
@@ -222,7 +229,7 @@ Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, co
 - **Casa e posto:** abra a porta da casa pela trilha ou a da cabine pela varanda da torre. Há recipientes revistáveis nos dois ambientes.
 - **Caixas e caminhonete:** a primeira busca leva dois segundos. Depois da descoberta, a transferência abre imediatamente, inclusive se o recipiente estiver vazio.
 - **Barreira rodoviária:** aproxime-se do centro da travessa por qualquer lado e pressione **E / Cruz**. O personagem apoia as mãos, gira o quadril e passa as pernas lateralmente. A caixa revistada junto à estrada usa o mesmo movimento.
-- **Lago:** com uma garrafa vazia, **E / Cruz** a preenche em dois segundos. Há uma garrafa recolhível no caminho para o lago, além das que podem ser encontradas nos recipientes. **F / Quadrado** usa a animação de beber, sem efeitos de sede ou hidratação.
+- **Lago:** com uma garrafa vazia, **E / Cruz** a mostra em mãos e a preenche em dois segundos. Se a vazia estava equipada, a cheia fica em mãos; o atalho ativo segue a garrafa quando apontava para a vazia. Há uma garrafa recolhível no caminho para o lago, além das que podem ser encontradas nos recipientes. **F / Quadrado** usa a animação da garrafa cheia quando equipada ou a de beber com as mãos. A ação não consome água da mochila nem altera sede ou hidratação.
 
 **Continuar** preserva portas, descobertas, itens coletados, descartes e conteúdos restantes. **Iniciar jogo** fecha as portas dos três ambientes e repõe os recursos iniciais. Em desenvolvimento, **F2 → Recursos do mundo** permite inspecionar recipientes, contar objetos coletáveis, criar itens perto do personagem, exibir as áreas de interação e restaurar os recursos do cenário. Restaurar pelo F2 mantém o conteúdo da mochila.
 

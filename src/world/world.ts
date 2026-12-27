@@ -17,7 +17,7 @@ import { rockKind, type Rock } from './surfaces.ts'
 import { asphaltDetails, dressWorld } from './setDressing.ts'
 import { chip } from '../graphics/weathering.ts'
 import { Inventory } from '../items/inventory.ts'
-import { createResourceMeshes } from '../rendering/resources.ts'
+import { createItemModels, createResourceMeshes } from '../rendering/resources.ts'
 
 export function buildWorld(
   scene: Scene,
@@ -185,14 +185,15 @@ export function buildWorld(
     truckPosition.x,
     truckPosition.z,
   )
+  const itemModels = createItemModels(scene)
   const actions = createWorldActions(
     obstacles,
     batches,
     water,
     steps,
     pack,
-    createResourceMeshes(scene, shadows),
+    createResourceMeshes(itemModels, shadows),
     resourceFeedback,
   )
-  return { obstacles, steps, batches, water, actions, truckView }
+  return { obstacles, steps, batches, water, actions, truckView, itemModels }
 }

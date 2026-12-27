@@ -4,6 +4,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
 import { Scene } from '@babylonjs/core/scene.js'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { createColliderView } from '../src/rendering/colliders.ts'
+import { createPlayer } from '../src/entities/player.ts'
 import { buildWorld } from '../src/world/world.ts'
 import { cells, cellsX, groundHeight } from '../src/world/terrain.ts'
 import {
@@ -34,11 +35,8 @@ import { Inventory } from '../src/items/inventory.ts'
 const engine = new NullEngine()
 const scene = new Scene(engine)
 const backpack = new Inventory()
-const { obstacles, steps, actions, truckView } = buildWorld(
-  scene,
-  { addShadowCaster() {} },
-  backpack,
-)
+const shadows = { addShadowCaster() {} }
+const { obstacles, steps, actions, truckView, itemModels } = buildWorld(scene, shadows, backpack)
 after(() => engine.dispose())
 
 for (const [id, { bottom, top }] of Object.entries(ladders)) {
@@ -172,16 +170,66 @@ test('garrafa só é preenchida ao concluir; beber é independente da mochila', 
   assert.match(press(), /garrafa vazia/)
   backpack.add('empty-bottle', 1)
   press()
+  assert.equal(interactions.activeAction.gesture, 'fill-bottle')
   interactions.update({ x: 8, z: -0.75 }, 0, false, false, 2)
   assert.equal(backpack.quantity('empty-bottle'), 1)
   press()
   assert.equal(finish(), 'Garrafa preenchida')
   interactions.update(shore, 0, false, false, 0, true)
-  assert.match(finish(), /bebeu/)
+  assert.equal(finish(), 'Você bebeu do lago.')
   assert.equal(backpack.quantity('water-bottle'), 1)
   assert.equal(backpack.quantity('empty-bottle'), 0)
   backpack.reset()
   actions.reset()
+})
+
+test('encher uma garrafa equipada mantém a cheia na mão e beber não muda a mochila', () => {
+  const { interactions } = actions
+  const shore = { x: 8, z: 0 }
+  backpack.add('empty-bottle', 1)
+  backpack.link(0, 'empty-bottle')
+  backpack.equipQuick(0)
+  interactions.update(shore, 0, false, true, 0)
+  assert.equal(backpack.equipped, 'empty-bottle')
+  assert.equal(interactions.update(shore, 0, false, false, 2), 'Garrafa preenchida')
+  assert.equal(backpack.equipped, 'water-bottle')
+  assert.equal(backpack.quick(0).id, 'water-bottle')
+  interactions.update(shore, 0, false, false, 0, true)
+  assert.equal(interactions.activeAction.gesture, 'drink-water')
+  assert.equal(interactions.update(shore, 0, false, false, 2), 'Você bebeu da garrafa.')
+  assert.equal(backpack.quantity('water-bottle'), 1)
+  backpack.reset()
+  actions.reset()
+})
+
+test('o rig reutiliza os modelos nas palmas e guarda o equipamento nas ações contextuais', () => {
+  const player = createPlayer(scene, shadows, itemModels)
+  const hammer = scene.getMeshByName('held-hammer')
+  const can = scene.getMeshByName('held-filled-fuel-can')
+  const empty = scene.getMeshByName('held-empty-bottle')
+  const water = scene.getMeshByName('held-water-bottle')
+  const pose = (equipped, gesture, progress) =>
+    player.animate(0, 0, 0, gesture, progress, 0, undefined, equipped)
+  assert.equal(hammer.parent.name, 'hand-right')
+  assert.equal(can.parent.name, 'hand-left')
+  assert.equal(hammer.geometry, itemModels.get('hammer').geometry)
+  pose('hammer')
+  assert.ok(hammer.isEnabled())
+  for (const gesture of ['climb', 'vault', 'search', 'door']) {
+    pose('hammer', gesture, 0.5)
+    assert.ok(!hammer.isEnabled())
+  }
+  pose('filled-fuel-can')
+  assert.ok(can.isEnabled())
+  pose('filled-fuel-can', 'fill-bottle', 0.5)
+  assert.ok(empty.isEnabled() && !can.isEnabled())
+  pose('filled-fuel-can', 'drink-water', 0.5)
+  assert.ok(!water.isEnabled() && !empty.isEnabled())
+  pose('water-bottle', 'drink-water', 0.5)
+  assert.ok(water.isEnabled())
+  player.reset()
+  assert.ok(!water.isEnabled())
+  scene.getTransformNodeByName('survivor').dispose()
 })
 
 test('a coleta física cancela ao mover e registra novamente um descarte recuperável', () => {

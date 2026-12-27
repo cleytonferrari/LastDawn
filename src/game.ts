@@ -44,7 +44,7 @@ export async function initialize(advance: () => Promise<void>) {
   illuminate(time.decimalHour)
   const camera = createCamera(scene)
   await advance()
-  const { obstacles, steps, batches, water, actions, truckView } = buildWorld(
+  const { obstacles, steps, batches, water, actions, truckView, itemModels } = buildWorld(
     scene,
     shadows,
     inventory,
@@ -93,7 +93,7 @@ export async function initialize(advance: () => Promise<void>) {
     camera.towardCamera,
   )
   await advance()
-  const player = createPlayer(scene, shadows)
+  const player = createPlayer(scene, shadows, itemModels)
   camera.reset(player.position)
   const interior = createInteriorView(
     scene,
@@ -257,6 +257,7 @@ export async function initialize(advance: () => Promise<void>) {
           ? Math.atan2(activeDoor.area.x - position.x, activeDoor.area.z - position.z)
           : interactions.facing),
       traversal.pose,
+      inventory.equipped,
     )
     audio.listener = position
     audio.update(time.decimalHour, wind.strength)
@@ -279,11 +280,14 @@ export async function initialize(advance: () => Promise<void>) {
       if (previousProgress < 0.2 && progress >= 0.2) audio.play('hands', 'character', position)
       if (previousProgress < 0.9 && progress >= 0.9) audio.play('landing', 'character', position)
     }
-    if (
-      (current === 'search' || current === 'water') &&
-      Math.floor(previousProgress * 5) !== Math.floor(progress * 5)
-    )
-      audio.play(current, 'interactions', position)
+    const actionSound =
+      current === 'fill-bottle' || current === 'drink-water'
+        ? 'water'
+        : current === 'search'
+          ? 'search'
+          : undefined
+    if (actionSound && Math.floor(previousProgress * 5) !== Math.floor(progress * 5))
+      audio.play(actionSound, 'interactions', position)
     if (activeDoor && current === 'door' && previousGesture !== 'door')
       audio.play('door', 'interactions', { ...activeDoor.area, y: (activeDoor.area.y ?? 0) + 1 })
     previousGesture = current

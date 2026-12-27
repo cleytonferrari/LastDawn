@@ -133,10 +133,17 @@ export function createWorldActions(
     label: () => (pack.quantity('empty-bottle') ? 'Encher garrafa' : 'É preciso uma garrafa vazia'),
     available: grounded,
     duration: () => (pack.quantity('empty-bottle') ? 2 : 0),
-    gesture: 'water',
+    gesture: 'fill-bottle',
     execute: () => {
       const hasBottle = pack.quantity('empty-bottle') > 0
+      const hadEquippedBottle = pack.equipped === 'empty-bottle'
+      const quick = pack.selectedQuickSlot
+      const followBottle = pack.quick(quick)?.id === 'empty-bottle'
       const filled = pack.replaceOne('empty-bottle', 'water-bottle')
+      if (filled && hadEquippedBottle) {
+        pack.equip('water-bottle')
+        if (followBottle) pack.link(quick, 'water-bottle')
+      }
       feedback(filled)
       return filled
         ? 'Garrafa preenchida'
@@ -145,10 +152,11 @@ export function createWorldActions(
           : 'É preciso uma garrafa vazia'
     },
     secondary: {
-      label: () => 'Beber do lago',
+      label: () => (pack.equipped === 'water-bottle' ? 'Beber da garrafa' : 'Beber do lago'),
       duration: 2,
-      gesture: 'water',
-      execute: () => 'Você bebeu do lago.',
+      gesture: 'drink-water',
+      execute: () =>
+        pack.equipped === 'water-bottle' ? 'Você bebeu da garrafa.' : 'Você bebeu do lago.',
     },
   })
   for (const { id, name, door, area, onLevel } of doorways) {

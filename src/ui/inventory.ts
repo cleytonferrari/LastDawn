@@ -1,11 +1,12 @@
 import type { AudioManager } from '../audio/manager.ts'
 import { catalog, categories } from '../items/catalog.ts'
+import { canEquip } from '../items/equipment.ts'
 import { Inventory, inventoryColumns, quickSlots } from '../items/inventory.ts'
 import { drawSlot, iconUrl } from './itemSlots.ts'
 import { bindQuantity } from './quantity.ts'
 
 export type InventoryCommand = 'previous' | 'next' | 'left' | 'right' | 'confirm' | 'back'
-type Action = 'move' | 'split' | 'bind' | 'unlink' | 'discard'
+type Action = 'move' | 'split' | 'bind' | 'unlink' | 'discard' | 'equip'
 type Operation = { action: Action; source: number }
 
 export function bindInventory(
@@ -21,6 +22,7 @@ export function bindInventory(
   const preview = root.querySelector<HTMLImageElement>('#pack-preview')!
   const message = root.querySelector('#pack-message')!
   const actions = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-pack-action]'))
+  const equipButton = root.querySelector<HTMLButtonElement>('[data-pack-action=equip]')!
   const closeButton = root.querySelector<HTMLButtonElement>('.pack-close')!
   const amount = bindQuantity(root.querySelector('.pack-operations')!)
   let selected = 0
@@ -57,21 +59,29 @@ export function bindInventory(
     const stack = inventory.slot(selected)
     const item = stack && catalog[stack.id]
     name.textContent = item?.name ?? 'Espaço vazio'
-    category.textContent = item ? categories[item.category] : 'INVENTÁRIO'
+    const equipped = stack && inventory.equipped === stack.id
+    category.textContent = item
+      ? categories[item.category] + (equipped ? ' · Em mãos' : '')
+      : 'INVENTÁRIO'
     description.textContent = item
       ? `${item.description} ${stack.quantity} de ${item.maxStack} nesta pilha.${item.usable ? ' Uso indisponível nesta fase.' : ''}`
       : 'Selecione uma pilha para ver seus detalhes e organizar a mochila.'
     preview.hidden = !stack
     if (stack) preview.src = iconUrl(stack)
-    const unavailable = [
-      !stack,
-      !stack || stack.quantity < 2,
-      !stack,
-      shortcuts.every((_, i) => !inventory.quick(i)),
-      !stack,
-    ]
-    actions.forEach((button, index) =>
-      button.setAttribute('aria-disabled', String(unavailable[index])),
+    equipButton.textContent = equipped ? 'Guardar' : 'Equipar'
+    const unavailable: Record<Action, boolean> = {
+      move: !stack,
+      split: !stack || stack.quantity < 2,
+      bind: !stack,
+      unlink: shortcuts.every((_, i) => !inventory.quick(i)),
+      discard: !stack,
+      equip: !stack || !canEquip(stack.id),
+    }
+    actions.forEach((button) =>
+      button.setAttribute(
+        'aria-disabled',
+        String(unavailable[button.dataset.packAction as Action]),
+      ),
     )
   }
   function refresh() {
@@ -82,8 +92,10 @@ export function bindInventory(
     })
     for (let i = 0; i < quickSlots; i++) {
       const stack = inventory.quick(i)
+      const equipped = !!stack && stack.id === inventory.equipped
       for (const button of [shortcuts[i], hud[i]]) {
-        drawSlot(button, stack, `Acesso rápido ${i + 1}`, i)
+        drawSlot(button, stack, `Acesso rápido ${i + 1}${equipped ? ' · em mãos' : ''}`, i)
+        button.classList.toggle('pack-equipped', equipped)
         button.draggable = false
         button.setAttribute('aria-pressed', String(i === inventory.selectedQuickSlot))
       }
@@ -104,6 +116,18 @@ export function bindInventory(
   function start(action: Action) {
     amount.close()
     const stack = inventory.slot(selected)
+    if (action === 'equip') {
+      if (!stack || !canEquip(stack.id)) {
+        report('Selecione um item que possa ser equipado.', false)
+        return
+      }
+      operation = undefined
+      const storing = inventory.equipped === stack.id
+      inventory.equip(storing ? undefined : stack.id)
+      refresh()
+      report(storing ? 'Item guardado.' : `${catalog[stack.id].name} em mãos.`, true)
+      return
+    }
     if (action !== 'unlink' && (!stack || (action === 'split' && stack.quantity < 2))) {
       report('Selecione uma pilha adequada para esta ação.', false)
       return
@@ -167,7 +191,7 @@ export function bindInventory(
     play('pack-confirm')
   }
   function selectQuick(index: number) {
-    if (!inventory.selectQuick(index)) return
+    if (!inventory.equipQuick(index)) return
     refresh()
     if (root.inert) play('pack-focus')
   }

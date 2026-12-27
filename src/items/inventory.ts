@@ -1,4 +1,5 @@
 import { catalog, type ItemId } from './catalog.ts'
+import { canEquip, type EquippedItem } from './equipment.ts'
 
 export const inventoryColumns = 4
 export const quickSlots = 4
@@ -12,6 +13,7 @@ export class Inventory {
   #slots: (Stack | undefined)[]
   #links: (ItemId | undefined)[] = Array(quickSlots).fill(undefined)
   #selected = 0
+  #equipped?: EquippedItem
 
   constructor(capacity = 12) {
     if (!validQuantity(capacity)) throw new RangeError('Capacidade inválida.')
@@ -26,6 +28,9 @@ export class Inventory {
   }
   get selectedQuickSlot() {
     return this.#selected
+  }
+  get equipped() {
+    return this.#equipped
   }
   slot(index: number) {
     return this.validSlot(index) ? this.#slots[index] : undefined
@@ -69,7 +74,7 @@ export class Inventory {
       this.write(i, id, stack.quantity - removed)
       remaining -= removed
     }
-    this.clearEmptyLinks(id)
+    this.clearItemReferences(id)
     return { removed: quantity - remaining, remaining }
   }
 
@@ -78,7 +83,7 @@ export class Inventory {
     if (!source || !validQuantity(quantity)) return 0
     const removed = Math.min(source.quantity, quantity)
     this.write(index, source.id, source.quantity - removed)
-    this.clearEmptyLinks(source.id)
+    this.clearItemReferences(source.id)
     return removed
   }
 
@@ -151,19 +156,34 @@ export class Inventory {
     this.#selected = index
     return true
   }
+  equip(id?: ItemId) {
+    if (id === this.#equipped || (id !== undefined && (!canEquip(id) || !this.quantity(id))))
+      return false
+    this.#equipped = id
+    return true
+  }
+  equipQuick(index: number) {
+    if (!this.validSlot(index, quickSlots)) return false
+    const selected = this.selectQuick(index)
+    const id = this.quick(index)?.id
+    const item = id && canEquip(id) && (selected || this.#equipped !== id) ? id : undefined
+    return this.equip(item) || selected
+  }
 
   reset() {
     this.#slots.fill(undefined)
     this.#links.fill(undefined)
     this.#selected = 0
+    this.#equipped = undefined
   }
 
   private validSlot(index: number, capacity = this.capacity) {
     return Number.isInteger(index) && index >= 0 && index < capacity
   }
-  private clearEmptyLinks(id: ItemId) {
+  private clearItemReferences(id: ItemId) {
     if (this.quantity(id) === 0) {
       for (let i = 0; i < quickSlots; i++) if (this.#links[i] === id) this.#links[i] = undefined
+      if (this.#equipped === id) this.#equipped = undefined
     }
   }
   private write(index: number, id: ItemId, quantity: number) {

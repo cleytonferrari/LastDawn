@@ -5,16 +5,21 @@ import { itemIds, type ItemId } from '../items/catalog.ts'
 import { buildItem } from '../items/models.ts'
 import type { LooseResource } from '../world/resources.ts'
 
-export function createResourceMeshes(scene: Scene, shadows: ShadowGenerator) {
+export function createItemModels(scene: Scene) {
   const shapes = createShapes(scene)
   for (const id of itemIds) buildItem(shapes, id)
-  const models = new Map(
+  return new Map(
     shapes.bake().map(({ mesh }) => {
       mesh.setEnabled(false)
       return [mesh.name.slice('item-'.length) as ItemId, mesh] as const
     }),
   )
+}
 
+export function createResourceMeshes(
+  models: ReturnType<typeof createItemModels>,
+  shadows: ShadowGenerator,
+) {
   return (resource: LooseResource) => {
     const model = models.get(resource.item)!
     const mesh = model.clone(resource.id, null, true)

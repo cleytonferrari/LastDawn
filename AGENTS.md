@@ -9,9 +9,8 @@ casa, do contêiner e do posto. Preserve os encaixes visuais para bateria, combu
 chave. O cadeado é decorativo; objetivos, arrombamento, instalação e condução ficam fora desta etapa.
 
 O [plano do Capítulo 01](docs/campaign/chapter-01.md) divide a campanha em entregas.
-A Etapa A amplia o cenário a leste. A Etapa B disponibiliza itens da campanha pelo
-saque existente e prepara os estados visuais da caminhonete. A Etapa C depende da
-validação do usuário.
+A Etapa C integra equipamentos visíveis à mochila e aos atalhos. A Etapa D depende
+da validação do usuário.
 
 ## Direção artística
 
@@ -28,6 +27,9 @@ Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use 
 - `src/items/catalog.ts`: definições por ID estável. `usable` é informação para fases futuras, sem efeito no jogo atual. Preserve itens marcados como `campaign` nas operações de manutenção em F2.
 - `src/items/inventory.ts`: capacidade, pilhas, consultas e vínculos de acesso rápido, independentes do DOM e do motor. `transfer` move apenas o que cabe e `replaceOne` valida a troca antes de alterar os espaços. Sistemas futuros devem operar sobre essa API.
 - `src/items/models.ts`: modelos low-poly reutilizáveis com `Shapes`; `public/items/` guarda os PNGs ortográficos com transparência renderizados a partir deles.
+- `src/items/equipment.ts`, `src/entities/player.ts` e `src/rendering/heldItems.ts`: encaixes
+  nas palmas e modelos em mãos com os mesmos buffers dos coletáveis. O equipamento é um
+  ID da mochila, e o gesto contextual pode ocultá-lo ou substituir sua representação.
 - `src/ui/inventory.ts`, `src/ui/transfer.ts` e `src/inventory.css`: mochila e transferência, navegação, arrastar e soltar, atalhos e mensagens. Reutilize `src/ui/itemSlots.ts` e `src/ui/quantity.ts`. `src/ui/inventoryDebug.ts` inspeciona a mochila em F2; `src/ui/resourceDebug.ts` monta as operações de recursos apenas em desenvolvimento.
 - `src/world/resourceLayout.ts` configura conteúdos e posições iniciais. `src/world/resources.ts` mantém os inventários e objetos da partida; `src/rendering/resources.ts` reutiliza os modelos 3D dos itens. Consulte [a documentação de recursos](docs/recursos-do-mundo.md).
 - `src/world/interactions.ts`: registro por ID estável, alcance em XZ, seleção por distância e orientação, cancelamento e execução. Mantenha o núcleo independente do DOM, das malhas e dos efeitos específicos.
@@ -77,7 +79,7 @@ O modelo olha para +Z em repouso local. Os controles convertem os eixos da tela 
 
 `tests/terrain.test.mjs` usa o `NullEngine` do Babylon.js para conferir a geometria e os caminhos com os colisores reais. Nos módulos importados diretamente pelo Node.js, mantenha as extensões `.ts` nos imports locais e `.js` nos imports do Babylon.js.
 
-O gerenciador de entrada consulta `navigator.getGamepads()` a cada quadro. Preserve o funcionamento do teclado e do mouse quando a API estiver bloqueada ou indisponível. A conversão isométrica limita a magnitude a 1 e preserva inclinações parciais. O teclado tem prioridade no movimento e os gatilhos controlam o zoom independentemente dele. Durante a partida, E/Cruz interage, F/Quadrado bebe no lago, Tab/Triângulo abre a mochila e 1–4/L1–R1 selecionam o acesso rápido. Na transferência, L1/R1 trocam de lado e G/Triângulo recolhe tudo. L3 fica reservado. Nos menus, Cruz confirma e Círculo volta; na mochila e na transferência, Esc/Círculo primeiro cancela a operação pendente. Options e Esc alternam a pausa durante a exploração.
+O gerenciador de entrada consulta `navigator.getGamepads()` a cada quadro. Preserve o funcionamento do teclado e do mouse quando a API estiver bloqueada ou indisponível. A conversão isométrica limita a magnitude a 1 e preserva inclinações parciais. O teclado tem prioridade no movimento e os gatilhos controlam o zoom independentemente dele. Durante a partida, E/Cruz interage, F/Quadrado bebe no lago, Tab/Triângulo abre a mochila e 1–4/L1–R1 selecionam o acesso rápido e equipam os itens compatíveis. Na transferência, L1/R1 trocam de lado e G/Triângulo recolhe tudo. L3 fica reservado. Nos menus, Cruz confirma e Círculo volta; na mochila e na transferência, Esc/Círculo primeiro cancela a operação pendente. Options e Esc alternam a pausa durante a exploração.
 
 Atualize as ações apenas em `playing`, em segundos reais independentes do relógio do mundo. Sem `duration`, execute no instante da pressão. Na primeira busca, ao encher a garrafa ou ao beber, espere dois segundos; cancele ao perder o alvo ou quando houver deslocamento efetivo. O lago usa os arcos de `lake` com alcance adicional. As portas do contêiner, da casa e da cabine usam pivôs móveis, com colisores circulares atualizados em pequenos passos e teste de espaço para o jogador no nível correto. Mantenha suas matrizes descongeladas e transforme os raios de oclusão para o espaço local dessas malhas.
 

@@ -1,14 +1,18 @@
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
-import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
-import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
-import type { Scene } from '@babylonjs/core/scene'
-import { createShapes } from '../graphics/shapes'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js'
+import type { Scene } from '@babylonjs/core/scene.js'
+import { createShapes } from '../graphics/shapes.ts'
 import { walkSpeed } from '../world/movement.ts'
 import type { ContactPose } from '../world/contacts.ts'
 import { lake, playerStart, waterY } from '../world/layout.ts'
 import { groundHeight } from '../world/terrain.ts'
+import { grips, type EquippedItem } from '../items/equipment.ts'
+import { createHeldItems } from '../rendering/heldItems.ts'
+import type { createItemModels } from '../rendering/resources.ts'
+import type { InteractionGesture } from '../world/interactions.ts'
 
-export type Gesture = 'water' | 'search' | 'door' | 'climb' | 'vault'
+export type Gesture = InteractionGesture | 'door' | 'climb' | 'vault'
 
 // Cadeia de dois segmentos no plano de flexão. O alcance é limitado pelo rig.
 function aim(
@@ -27,7 +31,11 @@ function aim(
   second.rotation.x = joint
 }
 
-export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
+export function createPlayer(
+  scene: Scene,
+  shadows: ShadowGenerator,
+  models: ReturnType<typeof createItemModels>,
+) {
   const { box, cylinder, bake } = createShapes(scene)
   const skin = '#e6a06e'
   const shirt = '#59634b'
@@ -96,8 +104,11 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
     cylinder(skin, 0, -0.11, 0, 0.117, 0.24, 0.15)
     cylinder(skin, 0, -0.255, 0, 0.12, 0.12, 0.142)
     bake(shadows, elbow)
-    return { leg, knee, ankle, arm, elbow, side }
+    const hand = joint(side < 0 ? 'hand-left' : 'hand-right', side * 0.018, -0.257, elbow)
+    hand.position.z = 0.046
+    return { leg, knee, ankle, arm, elbow, side, hand }
   })
+  const hold = createHeldItems({ left: limbs[0].hand, right: limbs[1].hand }, models, shadows)
 
   const torsoMatrix = Matrix.Identity(),
     pelvisMatrix = Matrix.Identity()
@@ -148,13 +159,23 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
     progress = 0,
     facing?: number,
     pose?: ContactPose,
+    equipped?: EquippedItem,
   ) {
+    const filling = gesture === 'fill-bottle'
+    const drinking = gesture === 'drink-water'
+    const bottleDrink = drinking && equipped === 'water-bottle'
+    const reachingWater = filling || (drinking && !bottleDrink)
+    let held: EquippedItem | undefined
+    if (filling) held = 'empty-bottle'
+    else if (bottleDrink || (!gesture && !pose)) held = equipped
+    const heldHand = held && grips[held].hand
+    let wristPitch = 0
     const distance = Math.hypot(dx, dz)
     const walking = !gesture && distance > 1e-6
     const blend = seconds ? 1 - Math.exp(-16 * seconds) : 1
     let yaw = facing ?? (walking ? Math.atan2(dx, dz) : undefined)
     let shore = Infinity
-    if (gesture === 'water') {
+    if (filling || drinking) {
       for (const arc of lake) {
         const dx = arc.x - root.position.x,
           dz = arc.z - root.position.z
@@ -177,9 +198,10 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
     const swing = Math.sin(phase) * stride
     const reach = gesture ? Math.min(1, progress * 6, (1 - progress) * 6) : 0
     const beat = Math.sin(progress * Math.PI * 10)
-    const bend = reach * (gesture === 'water' ? 1.25 : 0.32)
+    const bend = reach * (reachingWater ? (filling ? 1.1 : 1.25) : bottleDrink ? 0.1 : 0.32)
     const height = 0.67 * Math.cos(bend)
-    const lean = reach * (gesture === 'water' ? 1.22 : gesture === 'search' ? 0.72 : 0.24)
+    const lean =
+      reach * (reachingWater ? (filling ? 1.09 : 1.22) : gesture === 'search' ? 0.72 : 0.24)
     torso.rotation.x += (lean - torso.rotation.x) * blend
     torso.position.y +=
       (height + 0.012 * breath + 0.031 * Math.abs(swing) - torso.position.y) * blend
@@ -203,6 +225,7 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
     }
     for (const { leg, knee, ankle, arm, elbow, side } of limbs) {
       const index = side < 0 ? 0 : 1
+      const carries = !gesture && heldHand === (side < 0 ? 'left' : 'right')
       if (vault && pose) {
         target.set(side * 0.119, 0, 0)
         Vector3.TransformNormalToRef(target, pelvisMatrix, leg.position)
@@ -235,14 +258,21 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
         (height + 0.064 * Math.max(0, -side * Math.cos(phase)) * stride - leg.position.y) * blend
       let extension = reach * (1.4 + side * beat * 0.22)
       if (gesture === 'door') extension = reach * (1.85 - progress * 0.65 + side * 0.28)
+      if (bottleDrink) extension = 0
+      if (carries) extension = side < 0 ? 0.02 : 0.23
       arm.position.y = torso.position.y + 0.5 * Math.cos(torso.rotation.x)
       arm.position.z = 0.5 * Math.sin(torso.rotation.x)
       arm.rotation.x +=
-        (torso.rotation.x - side * swing * 0.47 + 0.034 * breath - extension - arm.rotation.x) *
+        (torso.rotation.x -
+          side * swing * (carries ? 0.17 : 0.47) +
+          0.034 * breath -
+          extension -
+          arm.rotation.x) *
         blend
       arm.rotation.y *= 1 - blend
-      arm.rotation.z += (side * 0.115 - arm.rotation.z) * blend
-      elbow.rotation.x *= 1 - blend
+      arm.rotation.z += (side * (carries ? 0.2 : 0.115) - arm.rotation.z) * blend
+      const flex = carries ? (side < 0 ? -0.13 : -0.69) : 0
+      elbow.rotation.x += (flex - elbow.rotation.x) * blend
       ankle.rotation.x *= 1 - blend
       const hand = pose?.hands[index]
       if (pose && hand) {
@@ -268,33 +298,49 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
           0.255,
           -1,
         )
-      } else if (gesture === 'water') {
-        const scoop = Math.max(0, Math.min(1, (progress - 0.25) / 0.34))
-        const liftWater = 0.18 * Math.sin(Math.PI * Math.max(0, (progress - 0.53) / 0.47))
-        const forward = (Math.min(0.89, shore + 0.07) - liftWater * 0.65) * reach
-        const lateral = -side * (0.08 + 0.145 * scoop) * reach
-        const handX = arm.position.x + lateral
-        const sin = Math.sin(root.rotation.y),
-          cos = Math.cos(root.rotation.y)
-        const surface = Math.max(
-          waterY,
-          groundHeight(
-            root.position.x + forward * sin + handX * cos,
-            root.position.z + forward * cos - handX * sin,
-          ),
-        )
-        const palmY =
-          (arm.position.y - 0.52) * (1 - reach) +
-          (surface - root.position.y + 0.07 + liftWater) * reach
-        const dz = forward - arm.position.z
-        arm.rotation.y = Math.atan2(lateral, dz)
-        arm.rotation.z = 0
-        aim(arm, elbow, Math.hypot(lateral, dz), palmY - arm.position.y, 0.265, 0.255, -1)
+      } else if (reachingWater) {
+        if (!filling || side > 0) {
+          const scoop = Math.max(0, Math.min(1, (progress - 0.25) / 0.34))
+          const liftWater = 0.18 * Math.sin(Math.PI * Math.max(0, (progress - 0.53) / 0.47))
+          const forward = (Math.min(0.89, shore + 0.07) - liftWater * 0.65) * reach
+          const lateral = -side * (filling ? 0.035 : 0.08 + 0.145 * scoop) * reach
+          const handX = arm.position.x + lateral
+          const sin = Math.sin(root.rotation.y),
+            cos = Math.cos(root.rotation.y)
+          const surface = Math.max(
+            waterY,
+            groundHeight(
+              root.position.x + forward * sin + handX * cos,
+              root.position.z + forward * cos - handX * sin,
+            ),
+          )
+          const palmY =
+            (arm.position.y - 0.52) * (1 - reach) +
+            (surface - root.position.y + (filling ? 0.13 : 0.07) + liftWater) * reach
+          const dz = forward - arm.position.z
+          arm.rotation.y = Math.atan2(lateral, dz)
+          arm.rotation.z = 0
+          aim(arm, elbow, Math.hypot(lateral, dz), palmY - arm.position.y, 0.265, 0.255, -1)
+        }
         leg.position.y = torso.position.y
         aim(leg, knee, 0, 0.09 - leg.position.y, 0.31, 0.27, 1)
         ankle.rotation.x = -leg.rotation.x - knee.rotation.x
+      } else if (bottleDrink && side > 0) {
+        const lateral = -0.19 * reach
+        const forward = 0.07 + reach * 0.27
+        const dy = -0.49 + reach * 0.64
+        arm.rotation.y = Math.atan2(lateral, forward)
+        arm.rotation.z = 0
+        aim(arm, elbow, Math.hypot(lateral, forward), dy, 0.265, 0.255, -1)
+      }
+      if (heldHand === (side < 0 ? 'left' : 'right')) {
+        const sip = bottleDrink
+          ? Math.max(0, Math.min(1, (progress - 0.25) * 8, (0.85 - progress) * 8))
+          : 0
+        wristPitch = -arm.rotation.x - elbow.rotation.x - sip * 1.1
       }
     }
+    hold(held, wristPitch)
   }
   function reset() {
     const { x, z, yaw } = playerStart

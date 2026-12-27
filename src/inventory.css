@@ -90,6 +90,17 @@
 .pack-slot.pack-source {
   box-shadow: inset 0 0 0 2px #a59560;
 }
+.pack-slot.pack-equipped::after {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: #e8c483;
+  content: '';
+  pointer-events: none;
+}
 .pack-slot img {
   width: 88%;
   max-height: 100%;

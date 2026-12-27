@@ -1,10 +1,11 @@
 type Point = { x: number; z: number; y?: number }
 export type Area = Point & { radius: number; y?: number }
+export type InteractionGesture = 'fill-bottle' | 'drink-water' | 'search'
 type Action = {
   label: () => string
   duration?: number | (() => number)
   execute: () => string | void
-  gesture?: 'water' | 'search'
+  gesture?: InteractionGesture
 }
 export type Interaction = Action & {
   id: string
