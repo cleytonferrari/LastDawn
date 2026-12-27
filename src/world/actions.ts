@@ -1,13 +1,14 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { Batch } from '../graphics/shapes.ts'
 import { createDoors, createHingedDoors, entrance } from '../entities/container.ts'
-import { container, house, lake } from './layout.ts'
+import { chapterSites, container, house, lake, workbench, workshop } from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { Interactions, type Area } from './interactions.ts'
 import { Traversal, ladders, platforms, vaults } from './traversal.ts'
 import type { Rock } from './surfaces.ts'
 import type { Inventory } from '../items/inventory.ts'
 import { catalog, type ItemId } from '../items/catalog.ts'
+import { craftBlocker, recipes, type RecipeId } from '../items/crafting.ts'
 import { WorldResources, type LooseResource, type Storage } from './resources.ts'
 import { houseDoor, houseFloor, roomDoorWidth, towerCabin, towerDoor } from './roomLayout.ts'
 
@@ -28,6 +29,7 @@ export function createWorldActions(
   const resources = new WorldResources((point) => traversal.resourcePosition(point))
   const resourceMeshes = new Map<string, Mesh>()
   let opened: Storage | undefined
+  let craftingRequested = false
   const grounded = () => !traversal.platform && !traversal.passage
   const onTower = () => traversal.platform === 'tower' && !traversal.passage
   function singleDoor(target: string, area: Area, solids: Obstacle[]) {
@@ -126,6 +128,47 @@ export function createWorldActions(
       },
     })
   }
+  const benchId = 'workshop-bench'
+  highlights.set(benchId, [meshByName(benchId)])
+  interactions.register({
+    id: benchId,
+    areas: [{ ...chapterSites[benchId], z: workbench.z - workbench.depth / 2 }],
+    available: grounded,
+    reachable: ({ x, z }) =>
+      Math.abs(x - workshop.x) < workshop.width / 2 &&
+      z > workshop.z - workshop.depth / 2 &&
+      z < workbench.z,
+    label: () => 'Usar bancada de manutenção',
+    execute: () => {
+      craftingRequested = true
+    },
+  })
+  function startCraft(id: RecipeId, position: { x: number; z: number }, yaw: number) {
+    if (!Object.hasOwn(recipes, id)) return 'Receita indisponível.'
+    const recipe = recipes[id]
+    const blocker = craftBlocker(pack, recipe)
+    if (blocker) return blocker
+    const started = interactions.start(
+      benchId,
+      {
+        label: () => `Fabricando: ${recipe.name.toLocaleLowerCase('pt-BR')}`,
+        duration: recipe.duration,
+        gesture: 'craft',
+        execute: () => {
+          const blocker = craftBlocker(pack, recipe)
+          const made = !blocker && pack.exchange(recipe.materials, recipe.output)
+          feedback(made)
+          return made
+            ? `${catalog[recipe.output.id].name} +${recipe.output.quantity}`
+            : (blocker ?? 'Fabricação interrompida.')
+        },
+      },
+      position,
+      yaw,
+    )
+    if (!started) return 'Aproxime-se da bancada de manutenção.'
+  }
+
   highlights.set('lake', [water])
   interactions.register({
     id: 'lake',
@@ -211,6 +254,7 @@ export function createWorldActions(
   function restoreResources(preserveCampaign: boolean) {
     interactions.reset()
     opened = undefined
+    craftingRequested = false
     // IDs iniciais voltam a ser usados; recrie os vínculos com os novos registros.
     for (const id of resourceMeshes.keys()) {
       resourceMeshes.get(id)!.dispose()
@@ -236,6 +280,12 @@ export function createWorldActions(
     resources,
     reset,
     restoreResources: () => restoreResources(true),
+    startCraft,
+    takeCraftingRequest() {
+      const requested = craftingRequested
+      craftingRequested = false
+      return requested
+    },
     takeOpened() {
       const storage = opened
       opened = undefined

@@ -8,6 +8,7 @@ export type Effect =
   | 'landing'
   | 'door'
   | 'search'
+  | 'hammer-strike'
   | 'water'
   | 'bird'
   | 'insect'
@@ -178,6 +179,7 @@ export class AudioManager {
       landing: [400, 0.18, 0.2],
       door: [700, 0.35, 0.11],
       search: [850, 0.18, 0.1],
+      'hammer-strike': [3100, 0.11, 0.19],
       water: [1500, 0.25, 0.1],
       bird: [2200, 0.11, 0.025],
       insect: [4000, 0.09, 0.012],
@@ -199,7 +201,7 @@ export class AudioManager {
     }
     filter.type = 'bandpass'
     filter.frequency.value = frequency * (0.9 + Math.random() * 0.2)
-    filter.Q.value = tone ? 1 : 0.7
+    filter.Q.value = effect === 'hammer-strike' ? 4 : tone ? 1 : 0.7
     const place = position ? spatial(position, this.listener) : { gain: 1, pan: 0 }
     pan.pan.value = place.pan
     gain.gain.setValueAtTime(0.0001, now)

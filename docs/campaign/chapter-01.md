@@ -98,7 +98,7 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
 
 ## Progresso
 
-- Planejamento e divisão técnica documentados. Etapas D–I aguardam implementação.
+- Planejamento e divisão técnica documentados. Etapas E–I aguardam implementação.
 - Etapa A implementada: expansão, rotas pedestres, colisores, interior do galpão e
   reservas dos pontos da missão. Os 82 testes automatizados incluem alcance aos novos
   locais, continuidade da pista, descarte no galpão e limites da maquete.
@@ -143,4 +143,20 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
   passaram. No Chrome, foram conferidos mochila, teclado, mouse, R1 com Gamepad API
   simulada, preenchimento e bebida. DualSense físico não foi testado.
 - [Capturas da Etapa C](../../prints/014): pé de cabra, galão e bebida à margem.
-  Aguardando validação para iniciar a Etapa D.
+  Etapa aprovada e registrada no commit `000738a`.
+- Etapa D implementada: a bancada do galpão abre uma lista de receitas com o que está
+  na mochila. A primeira receita usa uma barra de metal e exige um martelo, que
+  permanece na mochila. Após confirmar, o painel fecha e a fabricação dura 3,6 segundos,
+  com barra de progresso, marteladas animadas e som espacial.
+- Caminhar ou perder a bancada cancela a ação. Pausar preserva o progresso. Os
+  requisitos são validados de novo antes da conclusão; só então a barra dá lugar ao
+  pé de cabra, aproveitando o espaço liberado mesmo com a mochila cheia.
+- Os 92 testes, o lint, a formatação e o build passaram. No Chrome, o martelo e a
+  barra foram obtidos por saque, a primeira tentativa foi cancelada ao caminhar e
+  a segunda foi concluída via Cruz simulada. Foram verificadas quatro emissões de
+  som durante a animação, a entrega de um pé de cabra e a permanência do martelo.
+  DualSense físico não foi testado.
+- [Capturas da Etapa D](../../prints/015): receita, fabricação em andamento e
+  ferramenta produzida. Aguardando validação para iniciar a Etapa E.
+- [Revisão do martelo](../../prints/016): face plana voltada para a frente e unha
+  para trás ao empunhar; durante a martelada, a face plana desce até a barra.

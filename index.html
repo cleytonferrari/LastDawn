@@ -261,6 +261,31 @@
         </div>
       </div>
     </section>
+    <section id="crafting" class="layer" inert aria-labelledby="crafting-title">
+      <div class="pack crafting-pack">
+        <div class="pack-heading">
+          <div>
+            <small>GALPÃO DE MANUTENÇÃO</small>
+            <h2 id="crafting-title">Bancada</h2>
+          </div>
+        </div>
+        <div id="crafting-recipes"></div>
+        <p class="pack-feedback">Depois de confirmar, permaneça junto à bancada até terminar.</p>
+        <button type="button" class="crafting-button" data-action="back">Voltar</button>
+      </div>
+      <template id="crafting-recipe">
+        <article class="crafting-recipe">
+          <img alt="" width="88" height="88" />
+          <div>
+            <h3></h3>
+            <ul></ul>
+            <p class="crafting-status" role="status"></p>
+            <button type="button" class="crafting-button">Fabricar</button>
+          </div>
+        </article>
+      </template>
+    </section>
+
     <div id="playing" inert>
       <canvas id="game" aria-label="Maquete 3D do posto de vigia"></canvas>
       <div id="interaction" hidden>

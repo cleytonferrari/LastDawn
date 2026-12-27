@@ -110,6 +110,18 @@ export class Inventory {
     return true
   }
 
+  canExchange(inputs: readonly Stack[], output: Stack) {
+    return this.exchangedSlots(inputs, output) !== undefined
+  }
+
+  exchange(inputs: readonly Stack[], output: Stack) {
+    const slots = this.exchangedSlots(inputs, output)
+    if (!slots) return false
+    this.#slots = slots
+    for (const { id } of inputs) this.clearItemReferences(id)
+    return true
+  }
+
   move(from: number, to: number) {
     const source = this.slot(from)
     if (!source || !this.validSlot(to) || from === to) return false
@@ -179,6 +191,13 @@ export class Inventory {
 
   private validSlot(index: number, capacity = this.capacity) {
     return Number.isInteger(index) && index >= 0 && index < capacity
+  }
+  private exchangedSlots(inputs: readonly Stack[], output: Stack) {
+    // Planeja em uma cópia para contar também o espaço liberado pelos materiais.
+    const next = new Inventory(this.capacity)
+    next.#slots = [...this.#slots]
+    for (const { id, quantity } of inputs) if (next.remove(id, quantity)?.remaining !== 0) return
+    if (next.add(output.id, output.quantity)?.remaining === 0) return next.#slots
   }
   private clearItemReferences(id: ItemId) {
     if (this.quantity(id) === 0) {

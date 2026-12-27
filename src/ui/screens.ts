@@ -1,6 +1,7 @@
 import { createFlow, type Action } from './flow'
 import type { bindInventory, InventoryCommand } from './inventory'
 import type { bindTransfer } from './transfer'
+import type { bindCrafting } from './crafting'
 import type { Storage } from '../world/resources'
 
 export type Command =
@@ -11,6 +12,7 @@ export function createScreens(
   onPlaying: (playing: boolean) => void,
   inventory: ReturnType<typeof bindInventory>,
   transfer: ReturnType<typeof bindTransfer>,
+  crafting: ReturnType<typeof bindCrafting>,
   sound: () => void,
 ) {
   const flow = createFlow()
@@ -45,6 +47,7 @@ export function createScreens(
         : Array.from(active.querySelectorAll<HTMLButtonElement>('button'))
     if (flow.screen === 'inventory') inventory.open()
     if (flow.screen === 'transfer' && storage) transfer.open(storage)
+    if (flow.screen === 'crafting') crafting.refresh()
     const restore =
       previous === 'help' ? buttons.findIndex((button) => button.dataset.action === 'help') : 0
     select(Math.max(0, restore))

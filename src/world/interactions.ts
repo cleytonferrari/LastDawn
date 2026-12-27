@@ -1,6 +1,6 @@
 type Point = { x: number; z: number; y?: number }
 export type Area = Point & { radius: number; y?: number }
-export type InteractionGesture = 'fill-bottle' | 'drink-water' | 'search'
+export type InteractionGesture = 'fill-bottle' | 'drink-water' | 'search' | 'craft'
 type Action = {
   label: () => string
   duration?: number | (() => number)
@@ -40,6 +40,23 @@ export class Interactions {
 
   get activeAction() {
     return this.active?.action
+  }
+
+  // Confirma uma ação temporizada escolhida em uma interface do alvo.
+  start(id: string, action: Action, position: Point, yaw: number) {
+    if (this.active) return false
+    const target = this.select(position, yaw)
+    if (target?.id !== id) return false
+    const duration = typeof action.duration === 'function' ? action.duration() : action.duration
+    if (!duration || !Number.isFinite(duration) || duration < 0) return false
+    this.begin(target, action, duration)
+    return true
+  }
+
+  private begin(target: Interaction, action: Action, duration: number) {
+    this.selected = target
+    this.active = { target, action, duration }
+    this.elapsed = 0
   }
 
   private select(position: Point, yaw: number) {
@@ -91,8 +108,7 @@ export class Interactions {
       const duration = typeof action.duration === 'function' ? action.duration() : action.duration
       if (duration) {
         if (moving) return
-        this.active = { target, action, duration }
-        this.elapsed = 0
+        this.begin(target, action, duration)
         return
       }
     }

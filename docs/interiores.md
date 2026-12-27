@@ -8,7 +8,7 @@
 - **Casa:** uma rampa baixa acompanha a soleira da porta. Há armário e baú revistáveis,
   detritos e uma bancada revistável com a bateria.
 - **Galpão:** o vão aberto dá acesso à bancada de manutenção, à morsa e ao gaveteiro.
-  A bancada é cenográfica nesta etapa. O posto de combustível tem uma área coberta
+  A bancada permite fabricar um pé de cabra com barra de metal e martelo. O posto de combustível tem uma área coberta
   aberta, percorrível entre os pilares, a bomba e o reservatório.
 
 `InteriorTransition` mantém estados exterior, entrando, interior e saindo, além de um

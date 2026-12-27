@@ -8,8 +8,8 @@ catálogo são sorteadas por uma seed independente do cenário (113 por padrão)
 `WorldResources.reset(seed)` aplica a distribuição ao iniciar a partida. Abrir um recipiente
 apenas marca a descoberta e entrega a referência ao inventário existente à interface.
 As origens marcadas com `campaignItem` recebem uma unidade fixa, sem consumir números
-da seed dos recursos comuns. Pé de cabra e galão cheio ficam disponíveis para testes
-em F2 até que as operações que os produzem sejam implementadas.
+da seed dos recursos comuns. O pé de cabra é produzido na bancada do galpão; o galão
+cheio fica disponível para testes em F2 até a etapa de abastecimento.
 
 `WorldResources` mantém dois registros: recipientes por ID, com descoberta e pilhas, e
 coletáveis ativos por ID, com item, quantidade, X/Y/Z e nível de apoio. Um ID inicial
@@ -32,6 +32,9 @@ o próximo ID e o estado das portas são suficientes para restaurar os recursos;
 - `Inventory.replaceOne` verifica se a garrafa cheia cabe em uma pilha existente, em um
   espaço livre ou no espaço liberado pela última garrafa vazia de uma pilha. Quando não
   cabe, a troca inteira é rejeitada. Beber do lago é uma ação independente.
+- A bancada confere materiais e ferramentas antes de iniciar e volta a conferir ao
+  completar a interação. `Inventory.exchange` simula a retirada e a inclusão antes
+  de atualizar a mochila; usa o espaço liberado pela barra e preserva o martelo.
 - `Interactions` guarda a ação e a duração em andamento, em segundos reais. Perder o alvo
   ou se deslocar cancela a operação antes da execução. A busca interna do contêiner exige
   entrar com as portas abertas e paradas. A casa e a cabine exigem acesso pelo interior,

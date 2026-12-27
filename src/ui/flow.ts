@@ -1,4 +1,5 @@
-export type Screen = 'loading' | 'menu' | 'playing' | 'pause' | 'help' | 'inventory' | 'transfer'
+export type Screen =
+  'loading' | 'menu' | 'playing' | 'pause' | 'help' | 'inventory' | 'transfer' | 'crafting'
 export type Action =
   | 'ready'
   | 'start'
@@ -10,6 +11,7 @@ export type Action =
   | 'options'
   | 'inventory'
   | 'transfer'
+  | 'crafting'
 
 export function createFlow() {
   let screen: Screen = 'loading'
@@ -30,12 +32,16 @@ export function createFlow() {
         if (action === 'pause' || action === 'options') screen = 'pause'
         if (action === 'inventory') screen = 'inventory'
         if (action === 'transfer') screen = 'transfer'
+        if (action === 'crafting') screen = 'crafting'
         break
       case 'inventory':
         if (action === 'inventory' || action === 'back' || action === 'options') screen = 'playing'
         break
       case 'transfer':
         if (action === 'transfer' || action === 'back' || action === 'options') screen = 'playing'
+        break
+      case 'crafting':
+        if (action === 'back' || action === 'options') screen = 'playing'
         break
       case 'pause':
         if (action === 'resume' || action === 'back' || action === 'options') screen = 'playing'

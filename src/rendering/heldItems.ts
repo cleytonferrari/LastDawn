@@ -1,5 +1,5 @@
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js'
-import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
 import { equippedItemIds, grips, type EquippedItem } from '../items/equipment.ts'
 import type { createItemModels } from './resources.ts'
@@ -16,13 +16,16 @@ export function createHeldItems(
       mesh.unfreezeWorldMatrix()
       mesh.isPickable = false
       mesh.scaling.setAll(grip.scale)
-      mesh.rotation.z = grip.roll ?? 0
+      const alignment = Quaternion.RotationYawPitchRoll(grip.yaw ?? 0, 0, 0)
+      const pose = Quaternion.Identity()
+      mesh.rotationQuaternion = pose
       mesh.setEnabled(false)
       shadows.addShadowCaster(mesh)
-      return [id, { mesh, pivot: new Vector3(...grip.point) }] as const
+      return [id, { mesh, pivot: new Vector3(...grip.point), alignment, pose }] as const
     }),
   )
   const rotation = Matrix.Identity()
+  const wrist = Quaternion.Identity()
   let held: EquippedItem | undefined
   return (id: EquippedItem | undefined, wristPitch: number) => {
     if (id !== held) {
@@ -31,10 +34,12 @@ export function createHeldItems(
       held = id
     }
     if (!id) return
-    const { mesh, pivot } = items.get(id)!
-    mesh.rotation.x = wristPitch + grips[id].pitch
-    Matrix.RotationYawPitchRollToRef(0, mesh.rotation.x, mesh.rotation.z, rotation)
+    const { mesh, pivot, alignment, pose } = items.get(id)!
+    const grip = grips[id]
+    Quaternion.RotationYawPitchRollToRef(0, wristPitch + grip.pitch, grip.roll ?? 0, wrist)
+    wrist.multiplyToRef(alignment, pose)
+    pose.toRotationMatrix(rotation)
     Vector3.TransformNormalToRef(pivot, rotation, mesh.position)
-    mesh.position.scaleInPlace(-grips[id].scale)
+    mesh.position.scaleInPlace(-grip.scale)
   }
 }

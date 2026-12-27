@@ -225,6 +225,10 @@ estado, as regras de transferência e os pontos de integração.
 
 Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, considerando a distância e a direção do sobrevivente. Pressione uma vez e solte. Durante uma ação com barra de progresso, caminhar cancela a ação e pausar preserva o progresso. A velocidade do relógio em F2 não altera a duração.
 
+- **Bancada do galpão:** use **E / Cruz** em frente ao tampo. A receita do pé de cabra mostra
+  a barra de metal e o martelo na mochila. Confirme **Fabricar** com **Enter / Cruz** ou
+  clique e permaneça junto à bancada por 3,6 segundos. Caminhar cancela. Somente ao concluir
+  a barra é trocada pelo pé de cabra; o martelo permanece na mochila.
 - **Contêiner:** use as portas junto à clareira para abrir ou fechar. As folhas giram para dentro e param se o personagem estiver no caminho. Afaste-se para liberar o movimento. Depois de abrir, entre para revistar o conteúdo separadamente.
 - **Casa e posto:** abra a porta da casa pela trilha ou a da cabine pela varanda da torre. Há recipientes revistáveis nos dois ambientes.
 - **Caixas e caminhonete:** a primeira busca leva dois segundos. Depois da descoberta, a transferência abre imediatamente, inclusive se o recipiente estiver vazio.

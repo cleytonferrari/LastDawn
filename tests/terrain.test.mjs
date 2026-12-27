@@ -36,7 +36,11 @@ const engine = new NullEngine()
 const scene = new Scene(engine)
 const backpack = new Inventory()
 const shadows = { addShadowCaster() {} }
-const { obstacles, steps, actions, truckView, itemModels } = buildWorld(scene, shadows, backpack)
+const { obstacles, steps, actions, truckView, itemModels, craftStock } = buildWorld(
+  scene,
+  shadows,
+  backpack,
+)
 after(() => engine.dispose())
 
 for (const [id, { bottom, top }] of Object.entries(ladders)) {
@@ -215,6 +219,9 @@ test('o rig reutiliza os modelos nas palmas e guarda o equipamento nas ações c
   assert.equal(hammer.geometry, itemModels.get('hammer').geometry)
   pose('hammer')
   assert.ok(hammer.isEnabled())
+  const strikingFace = () =>
+    Vector3.TransformNormal(Vector3.Right(), hammer.computeWorldMatrix(true)).normalize()
+  assert.ok(strikingFace().z > 0.9, 'a face aponta para frente ao empunhar o martelo')
   for (const gesture of ['climb', 'vault', 'search', 'door']) {
     pose('hammer', gesture, 0.5)
     assert.ok(!hammer.isEnabled())
@@ -227,8 +234,16 @@ test('o rig reutiliza os modelos nas palmas e guarda o equipamento nas ações c
   assert.ok(!water.isEnabled() && !empty.isEnabled())
   pose('water-bottle', 'drink-water', 0.5)
   assert.ok(water.isEnabled())
+  const bench = chapterSites['workshop-bench']
+  player.position.set(bench.x, workshopFloor, bench.z - 0.08)
+  pose('filled-fuel-can', 'craft', 0.12 + 0.18 * 2)
+  assert.ok(hammer.isEnabled() && !water.isEnabled() && !can.isEnabled())
+  assert.ok(strikingFace().y < -0.99, 'a face aponta para o tampo no impacto')
+  const impact = Vector3.TransformCoordinates(new Vector3(0.4, 0.59, 0), hammer.getWorldMatrix())
+  const bar = craftStock.getBoundingInfo().boundingBox
+  assert.ok(Math.abs(impact.y - bar.maximumWorld.y) < 0.025, 'a face chega à altura da barra')
   player.reset()
-  assert.ok(!water.isEnabled())
+  assert.ok(!hammer.isEnabled())
   scene.getTransformNodeByName('survivor').dispose()
 })
 
@@ -569,8 +584,54 @@ test('a estrada passa pelo limite antigo e o descarte usa o novo apoio do galpã
   const inside = { x: workshop.x, z: workshop.z }
   assert.equal(traversal.groundY(inside), workshopFloor)
   assert.equal(traversal.dropPosition(inside, Math.PI)?.y, workshopFloor)
-  for (const id of ['workshop-bench', 'station-fuel'])
-    assert.ok(!actions.interactions.objects.has(id))
+  assert.ok(!actions.interactions.objects.has('station-fuel'))
+})
+
+test('a bancada fabrica somente ao concluir e preserva o martelo, mesmo com a mochila cheia', () => {
+  const { interactions } = actions
+  actions.reset()
+  backpack.reset()
+  const near = chapterSites['workshop-bench']
+  const away = { x: near.x, z: -1.55 }
+  const recipe = 'improvised-crowbar'
+  const press = (point) => interactions.update(point, 0, false, true, 0)
+  const make = () => actions.startCraft(recipe, near, 0)
+  press(away)
+  assert.equal(actions.takeCraftingRequest(), false)
+  press(near)
+  assert.equal(interactions.selected.id, 'workshop-bench')
+  assert.equal(actions.takeCraftingRequest(), true)
+  assert.equal(actions.takeCraftingRequest(), false)
+  assert.match(make(), /materiais/)
+  backpack.add('metal-bar', 1)
+  assert.match(make(), /ferramenta/)
+  backpack.add('hammer', 1)
+  backpack.add('wood', backpack.available('wood'))
+  assert.equal(backpack.occupied, backpack.capacity)
+  assert.match(actions.startCraft(recipe, away, 0), /Aproxime-se/)
+  assert.equal(make(), undefined)
+  assert.ok(make())
+  interactions.update(near, 0, false, false, 1.4)
+  assert.equal(interactions.activeAction.gesture, 'craft')
+  assert.equal(backpack.quantity('metal-bar'), 1)
+  assert.equal(backpack.quantity('crowbar'), 0)
+  interactions.update(near, 0, true, false, 4)
+  assert.equal(interactions.progress, null)
+  assert.equal(backpack.quantity('metal-bar'), 1)
+  assert.equal(make(), undefined)
+  backpack.remove('hammer', 1)
+  assert.match(interactions.update(near, 0, false, false, 4), /ferramenta/)
+  assert.equal(backpack.quantity('metal-bar'), 1)
+  backpack.add('hammer', 1)
+  assert.equal(make(), undefined)
+  assert.equal(interactions.update(near, 0, false, false, 3.6), 'Pé de cabra +1')
+  assert.equal(interactions.update(near, 0, false, false, 4), undefined)
+  assert.equal(backpack.quantity('metal-bar'), 0)
+  assert.equal(backpack.quantity('hammer'), 1)
+  assert.equal(backpack.quantity('crowbar'), 1)
+  assert.equal(backpack.occupied, backpack.capacity)
+  backpack.reset()
+  actions.reset()
 })
 
 test('os componentes da caminhonete mudam de forma independente, sem afetar seu saque', () => {

@@ -9,7 +9,7 @@ casa, do contêiner e do posto. Preserve os encaixes visuais para bateria, combu
 chave. O cadeado é decorativo; objetivos, arrombamento, instalação e condução ficam fora desta etapa.
 
 O [plano do Capítulo 01](docs/campaign/chapter-01.md) divide a campanha em entregas.
-A Etapa C integra equipamentos visíveis à mochila e aos atalhos. A Etapa D depende
+A Etapa D integra a fabricação na bancada do galpão. A Etapa E depende
 da validação do usuário.
 
 ## Direção artística
@@ -26,6 +26,9 @@ Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use 
 - `src/game.ts`: inicialização da cena, ciclo de renderização, FPS e redimensionamento.
 - `src/items/catalog.ts`: definições por ID estável. `usable` é informação para fases futuras, sem efeito no jogo atual. Preserve itens marcados como `campaign` nas operações de manutenção em F2.
 - `src/items/inventory.ts`: capacidade, pilhas, consultas e vínculos de acesso rápido, independentes do DOM e do motor. `transfer` move apenas o que cabe e `replaceOne` valida a troca antes de alterar os espaços. Sistemas futuros devem operar sobre essa API.
+- `src/items/crafting.ts` e `src/ui/crafting.ts`: receitas, requisitos e interface
+  da bancada. A fabricação reutiliza a duração e o cancelamento das interações.
+  `Inventory.exchange` valida o resultado usando o espaço liberado pelos materiais.
 - `src/items/models.ts`: modelos low-poly reutilizáveis com `Shapes`; `public/items/` guarda os PNGs ortográficos com transparência renderizados a partir deles.
 - `src/items/equipment.ts`, `src/entities/player.ts` e `src/rendering/heldItems.ts`: encaixes
   nas palmas e modelos em mãos com os mesmos buffers dos coletáveis. O equipamento é um
@@ -83,6 +86,6 @@ O gerenciador de entrada consulta `navigator.getGamepads()` a cada quadro. Prese
 
 Atualize as ações apenas em `playing`, em segundos reais independentes do relógio do mundo. Sem `duration`, execute no instante da pressão. Na primeira busca, ao encher a garrafa ou ao beber, espere dois segundos; cancele ao perder o alvo ou quando houver deslocamento efetivo. O lago usa os arcos de `lake` com alcance adicional. As portas do contêiner, da casa e da cabine usam pivôs móveis, com colisores circulares atualizados em pequenos passos e teste de espaço para o jogador no nível correto. Mantenha suas matrizes descongeladas e transforme os raios de oclusão para o espaço local dessas malhas.
 
-Centralize as transições em `flow.ts`: `loading`, `menu`, `playing`, `inventory`, `transfer`, `pause` e `help`. A ajuda guarda a origem. Atualize a simulação apenas em `playing`; mantenha a leitura do controle nas outras telas e trate cada pressão uma única vez. Fechar a mochila, a transferência ou a pausa preserva a partida. Iniciar jogo redefine personagem, câmera, zoom, mochila e recursos, reutilizando a cena existente. Os atalhos guardam IDs do catálogo; calcule suas quantidades a partir do inventário e remova os vínculos quando acabar o item.
+Centralize as transições em `flow.ts`: `loading`, `menu`, `playing`, `inventory`, `transfer`, `crafting`, `pause` e `help`. A ajuda guarda a origem. Atualize a simulação apenas em `playing`; mantenha a leitura do controle nas outras telas e trate cada pressão uma única vez. Confirmar a receita fecha a interface e inicia a ação temporizada no mundo. Iniciar jogo redefine personagem, câmera, zoom, mochila e recursos, reutilizando a cena existente. Os atalhos guardam IDs do catálogo; calcule suas quantidades a partir do inventário e remova os vínculos quando acabar o item.
 
 Antes de concluir mudanças, execute `npm test`, `npm run lint`, `npm run format:check` e `npm run build`. Deixe a execução do jogo e do servidor para o usuário, salvo solicitação explícita. Na validação manual, confira enquadramento, zoom, FPS, animações, sombras, acompanhamento da câmera e conexão e desconexão de um controle físico.

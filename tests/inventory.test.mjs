@@ -149,6 +149,37 @@ test('equipamento acompanha o ID, requer posse e pode ser alternado por atalho',
   assert.equal(pack.equipped, undefined)
 })
 
+test('troca de materiais valida todos os insumos e conta o espaço liberado sem alterar a mochila no exame', () => {
+  const pack = new Inventory(2)
+  pack.add('hammer', 1)
+  pack.add('wood', 2)
+  pack.equip('hammer')
+  pack.link(0, 'wood')
+  const output = { id: 'crowbar', quantity: 1 }
+  assert.equal(pack.canExchange([{ id: 'wood', quantity: 1 }], output), false)
+  assert.equal(pack.exchange([{ id: 'wood', quantity: 1 }], output), false)
+  assert.equal(
+    pack.exchange(
+      [
+        { id: 'wood', quantity: 2 },
+        { id: 'cloth', quantity: 1 },
+      ],
+      output,
+    ),
+    false,
+  )
+  assert.equal(pack.exchange([{ id: 'wood', quantity: 2 }], { ...output, quantity: 2 }), false)
+  assert.equal(pack.quantity('wood'), 2)
+  assert.equal(pack.quick(0).quantity, 2)
+  assert.equal(pack.canExchange([{ id: 'wood', quantity: 2 }], output), true)
+  assert.equal(pack.quantity('crowbar'), 0)
+  assert.equal(pack.exchange([{ id: 'wood', quantity: 2 }], output), true)
+  assert.equal(pack.quantity('crowbar'), 1)
+  assert.equal(pack.quantity('wood'), 0)
+  assert.equal(pack.quick(0), undefined)
+  assert.equal(pack.equipped, 'hammer')
+})
+
 test('inventário suspende a partida e só Iniciar jogo limpa mochila e atalhos', () => {
   const flow = createFlow()
   const pack = new Inventory()

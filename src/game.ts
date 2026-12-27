@@ -1,6 +1,6 @@
 import { createCamera } from './camera/isometric'
 import { createInputManager } from './controls/input'
-import { createPlayer } from './entities/player'
+import { createPlayer, hammerCycle } from './entities/player'
 import { createRenderer } from './rendering/renderer'
 import { createAmbientMotion } from './rendering/ambientMotion'
 import { createOcclusion } from './rendering/occlusion'
@@ -22,8 +22,9 @@ import { bindInventoryDebug } from './ui/inventoryDebug'
 import { bindResourceDebug } from './ui/resourceDebug'
 import { bindTruckDebug } from './ui/truckDebug'
 import { bindTransfer } from './ui/transfer'
+import { bindCrafting } from './ui/crafting'
 import { catalog } from './items/catalog'
-import { container, house, workshop, workshopDoor, workshopFloor } from './world/layout'
+import { container, house, workbench, workshop, workshopDoor, workshopFloor } from './world/layout'
 import { houseDoor, houseFloor, towerCabin, towerDoor } from './world/roomLayout'
 import { platforms } from './world/traversal'
 
@@ -44,18 +45,14 @@ export async function initialize(advance: () => Promise<void>) {
   illuminate(time.decimalHour)
   const camera = createCamera(scene)
   await advance()
-  const { obstacles, steps, batches, water, actions, truckView, itemModels } = buildWorld(
-    scene,
-    shadows,
-    inventory,
-    (success) => {
+  const { obstacles, steps, batches, water, actions, truckView, itemModels, craftStock } =
+    buildWorld(scene, shadows, inventory, (success) => {
       if (success) {
         pack.refresh()
         inventoryDebug.update()
       }
       audio.play(success ? 'pack-confirm' : 'pack-invalid', 'interface')
-    },
-  )
+    })
   const { interactions, doorways, traversal } = actions
   const houseView = roomView('house', 'Casa abandonada', house, houseDoor, houseFloor)
   houseView.walls.push({ name: 'house-wall-right-details', x: 1, z: 0 })
@@ -97,7 +94,7 @@ export async function initialize(advance: () => Promise<void>) {
   camera.reset(player.position)
   const interior = createInteriorView(
     scene,
-    batches.map(({ mesh }) => mesh),
+    [...batches.map(({ mesh }) => mesh), craftStock],
     player.meshes,
     interiorRooms,
   )
@@ -113,6 +110,12 @@ export async function initialize(advance: () => Promise<void>) {
     return removed
   })
   const transfer = bindTransfer(inventory, audio, pack.refresh)
+  const crafting = bindCrafting(inventory, audio, (id) => {
+    if (screens.flow.screen !== 'crafting') return 'Use a bancada para fabricar.'
+    const blocker = actions.startCraft(id, player.position, player.yaw)
+    if (!blocker) screens.send('back')
+    return blocker
+  })
   const inventoryDebug = bindInventoryDebug(inventory, pack.refresh)
   const resourceDebug = import.meta.env.DEV
     ? bindResourceDebug(actions, player, actionView.reset)
@@ -127,6 +130,7 @@ export async function initialize(advance: () => Promise<void>) {
     () => {
       player.reset()
       actions.reset()
+      craftStock.setEnabled(false)
       truckView.reset()
       truckDebug?.reset()
       actionView.reset()
@@ -154,6 +158,7 @@ export async function initialize(advance: () => Promise<void>) {
     },
     pack,
     transfer,
+    crafting,
     () => audio.play('menu', 'interface'),
   )
   const clock = bindClock(time, wind, () => screens.flow.playing)
@@ -209,6 +214,7 @@ export async function initialize(advance: () => Promise<void>) {
     const dx = position.x - x,
       dz = position.z - z
     const moving = Math.hypot(dx, dz) > 1e-6
+    const wasCrafting = interactions.activeAction?.gesture === 'craft'
     const message = interactions.update(
       position,
       moving ? Math.atan2(dx, dz) : player.yaw,
@@ -232,6 +238,9 @@ export async function initialize(advance: () => Promise<void>) {
       )
         activeDoor = doorway
     }
+    const isCrafting = interactions.activeAction?.gesture === 'craft'
+    if (craftStock.isEnabled() !== isCrafting) craftStock.setEnabled(isCrafting)
+    if (wasCrafting && !isCrafting && !message) resourceNotice = 'Fabricação cancelada.'
     actionView.update(
       actionSeconds,
       direction.gamepad,
@@ -270,6 +279,11 @@ export async function initialize(advance: () => Promise<void>) {
       audio.play(surfaceAt(position, traversal.platform, steps), 'footsteps', position)
     const current = gesture ?? ''
     if (current !== previousGesture) previousProgress = current === 'climb' ? progress : 0
+    if (
+      current === 'craft' &&
+      Math.floor(hammerCycle(progress)) > Math.floor(hammerCycle(previousProgress))
+    )
+      audio.play('hammer-strike', 'interactions', workbench)
     if (
       current === 'climb' &&
       traversal.pose &&
@@ -332,5 +346,6 @@ export async function initialize(advance: () => Promise<void>) {
     }
     const storage = actions.takeOpened()
     if (storage) screens.send('transfer', storage)
+    else if (actions.takeCraftingRequest()) screens.send('crafting')
   })
 }

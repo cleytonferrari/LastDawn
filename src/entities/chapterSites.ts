@@ -63,7 +63,7 @@ export function buildWorkshop(shapes: Shapes, obstacles: Obstacle[]) {
   group('workshop-bench')
   obstacles.push(workbench)
   const { x: bx, z: bz, width: bw, depth: bd } = workbench
-  box('#9a805e', bx, 0.95, bz, bw, 0.14, bd)
+  box('#9a805e', bx, workbench.y - 0.07, bz, bw, 0.14, bd)
   box('#75634e', bx, 0.35, bz, bw - 0.12, 0.065, bd - 0.11)
   for (const dx of [-0.68, 0.68])
     for (const dz of [-0.22, 0.22]) box(timber, bx + dx, 0.49, bz + dz, 0.105, 0.91, 0.1)

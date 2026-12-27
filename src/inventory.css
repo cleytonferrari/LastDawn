@@ -1,5 +1,6 @@
 #inventory,
-#transfer {
+#transfer,
+#crafting {
   background: #1719124a;
 }
 .pack {
@@ -207,6 +208,53 @@
 }
 .pack-feedback {
   text-align: right;
+}
+.crafting-pack {
+  width: min(100%, 548px);
+}
+.crafting-recipe {
+  display: grid;
+  grid-template-columns: clamp(42px, 15vw, 88px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(10px, 3vw, 22px);
+  margin: 16px 0;
+  padding: 12px;
+  background: #181b1575;
+  border: 1px solid #9e947336;
+  border-radius: 5px;
+}
+.crafting-recipe img {
+  width: 100%;
+  height: auto;
+}
+.crafting-recipe ul {
+  padding-left: 1em;
+  margin: 10px 0;
+  color: #d6cbb2;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.crafting-status {
+  color: #ded2a5;
+  font-size: 13px;
+}
+.crafting-pack .crafting-blocked {
+  color: #edaa91;
+}
+.crafting-button {
+  width: auto;
+  height: auto;
+  margin-top: 10px;
+  padding: 7px 13px;
+  color: #f4e8d0;
+  background: #454733;
+  border: 1px solid #9e947370;
+  border-radius: 4px;
+  font: inherit;
+}
+.crafting-button[aria-disabled='true'] {
+  color: #c9bda6;
+  background: #201f17;
 }
 .pack-access .pack-feedback {
   flex: 1;

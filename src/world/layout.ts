@@ -18,11 +18,11 @@ export const crates = [
 ]
 export const clearing = { x: 1.2, z: -8.65, width: 4.4, depth: 3.9 }
 
-// Reservas da campanha: as aproximações ainda não registram ações nem geram itens.
+// Estruturas e aproximações da campanha no setor leste.
 export const workshop = { x: 15.1, z: 0.65, width: 4.3, depth: 3.2 }
 export const workshopDoor = { x: workshop.x, z: workshop.z - workshop.depth / 2 }
 export const workshopFloor = 0.035
-export const workbench = { x: 15.7, z: 1.65, width: 1.65, depth: 0.66 }
+export const workbench = { x: 15.7, z: 1.65, width: 1.65, depth: 0.66, y: 1.02 }
 export const campsite = { x: 14.5, z: 5.5 }
 export const wreck = { x: 13.7, z: -6.85, width: 3.2, depth: 1.55 }
 export const fuelStation = { x: 19.05, z: -7.35, width: 4.6, depth: 3.3 }

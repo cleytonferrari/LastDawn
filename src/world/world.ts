@@ -6,7 +6,16 @@ import { createTruckView, truck } from '../entities/truck.ts'
 import { pine } from '../entities/vegetation.ts'
 import { createTerrainMesh } from '../graphics/terrainMesh.ts'
 import { buildExpansion } from './expansion.ts'
-import { crates, edge, mapBounds, mapCenterX, mapWidth, side, truckPosition } from './layout.ts'
+import {
+  crates,
+  edge,
+  mapBounds,
+  mapCenterX,
+  mapWidth,
+  side,
+  truckPosition,
+  workbench,
+} from './layout.ts'
 import { buildChapterExpansion } from './chapterExpansion.ts'
 import { createWorldActions } from './actions.ts'
 import { groundHeight } from './terrain.ts'
@@ -186,14 +195,25 @@ export function buildWorld(
     truckPosition.z,
   )
   const itemModels = createItemModels(scene)
+  const resourceMesh = createResourceMeshes(itemModels, shadows)
+  const craftStock = resourceMesh({
+    id: 'workshop-crafting-stock',
+    item: 'metal-bar',
+    quantity: 1,
+    position: { x: workbench.x + 0.14, z: workbench.z - 0.12, y: workbench.y + 0.012 },
+  })
+  craftStock.unfreezeWorldMatrix()
+  craftStock.rotation.y = 0.11
+  craftStock.freezeWorldMatrix()
+  craftStock.setEnabled(false)
   const actions = createWorldActions(
     obstacles,
     batches,
     water,
     steps,
     pack,
-    createResourceMeshes(itemModels, shadows),
+    resourceMesh,
     resourceFeedback,
   )
-  return { obstacles, steps, batches, water, actions, truckView, itemModels }
+  return { obstacles, steps, batches, water, actions, truckView, itemModels, craftStock }
 }
