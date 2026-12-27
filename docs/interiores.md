@@ -1,12 +1,13 @@
 # Interiores do primeiro setor
 
-- **Contêiner:** as portas e a busca original continuam disponíveis. A prateleira
-  metálica dá acesso ao galão vazio, a uma caixa e a um estojo com inventário próprio.
-  O cadeado acompanha uma das folhas, sem bloquear a abertura.
+- **Contêiner:** o cadeado impede a primeira abertura até ser rompido com o pé de cabra
+  equipado. O cadeado danificado acompanha uma das folhas. A prateleira dá acesso ao
+  galão vazio, a uma caixa e a um estojo com inventário próprio.
 - **Cabine do posto:** a escada leva à mesma varanda. A porta dá acesso à mesa com
   papéis e à bandeja revistável com a chave, à cadeira e ao armário revistável.
-- **Casa:** uma rampa baixa acompanha a soleira da porta. Há armário e baú revistáveis,
-  detritos e uma bancada revistável com a bateria.
+- **Casa:** uma rampa baixa acompanha a soleira da porta, que começa trancada. Depois
+  de liberada com o pé de cabra equipado, a porta pode ser fechada e reaberta. Há armário,
+  baú e bancada revistáveis; a bateria fica na bancada.
 - **Galpão:** o vão aberto dá acesso à bancada de manutenção, à morsa e ao gaveteiro.
   A bancada permite fabricar um pé de cabra com barra de metal e martelo. O posto de combustível tem uma área coberta
   aberta, percorrível entre os pilares, a bomba e o reservatório.

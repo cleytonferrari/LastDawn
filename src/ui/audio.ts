@@ -46,6 +46,8 @@ export function bindAudio(audio: AudioManager) {
     'door',
     'search',
     'hammer-strike',
+    'lock-strain',
+    'lock-release',
     'water',
     'bird',
     'insect',

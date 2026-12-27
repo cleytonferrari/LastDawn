@@ -10,6 +10,7 @@ export const towerDoor = {
   radius: 0.94,
 }
 export const houseDoor = { x: house.x, z: house.z - house.depth / 2, radius: 0.94 }
+export const houseLatch = { x: houseDoor.x + 0.43, y: 1.05, z: houseDoor.z - 0.071 }
 
 export const towerLocker = {
   x: towerCabin.x - 0.82,

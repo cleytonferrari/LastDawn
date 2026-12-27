@@ -16,9 +16,9 @@ Veja o [roteiro, mapa conceitual e etapas do Capítulo 01](campaign/chapter-01.m
 ## Preparação do primeiro setor
 
 Chave, bateria, martelo, barra e galão vazio já podem ser encontrados por meio de buscas.
-O pé de cabra pode ser fabricado na bancada do galpão. O galão com combustível tem modelo
-e ícone, com obtenção jogável prevista para a etapa de abastecimento. O cadeado do
-contêiner ainda é decorativo.
+O pé de cabra pode ser fabricado na bancada do galpão e, quando equipado, libera a porta
+da casa e o cadeado do contêiner. O galão com combustível tem modelo e ícone, com
+obtenção jogável prevista para a etapa de abastecimento.
 
 A caminhonete usa lotes `truck-*` independentes para chassi, cabine, portas, capô,
 motor, rodas, para-lama, para-choque, luzes e carroceria. A porta do motorista tem

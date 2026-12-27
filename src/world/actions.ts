@@ -1,6 +1,6 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { Batch } from '../graphics/shapes.ts'
-import { createDoors, createHingedDoors, entrance } from '../entities/container.ts'
+import { containerLatch, createDoors, createHingedDoors, entrance } from '../entities/container.ts'
 import { chapterSites, container, house, lake, workbench, workshop } from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { Interactions, type Area } from './interactions.ts'
@@ -10,7 +10,15 @@ import type { Inventory } from '../items/inventory.ts'
 import { catalog, type ItemId } from '../items/catalog.ts'
 import { craftBlocker, recipes, type RecipeId } from '../items/crafting.ts'
 import { WorldResources, type LooseResource, type Storage } from './resources.ts'
-import { houseDoor, houseFloor, roomDoorWidth, towerCabin, towerDoor } from './roomLayout.ts'
+import {
+  houseDoor,
+  houseFloor,
+  houseLatch,
+  roomDoorWidth,
+  towerCabin,
+  towerDoor,
+} from './roomLayout.ts'
+import { ToolLock } from './toolLock.ts'
 
 export function createWorldActions(
   obstacles: Obstacle[],
@@ -32,6 +40,8 @@ export function createWorldActions(
   let craftingRequested = false
   const grounded = () => !traversal.platform && !traversal.passage
   const onTower = () => traversal.platform === 'tower' && !traversal.passage
+  const containerLock = new ToolLock('crowbar')
+  const houseLock = new ToolLock('crowbar')
   function singleDoor(target: string, area: Area, solids: Obstacle[]) {
     return createHingedDoors(solids, [
       {
@@ -50,8 +60,28 @@ export function createWorldActions(
     door: ReturnType<typeof createHingedDoors>
     area: Area
     onLevel: () => boolean
+    lock?: {
+      state: ToolLock
+      point: { x: number; y: number; z: number }
+      blocked: string
+      prompt: string
+      released: string
+    }
   }[] = [
-    { id: 'container', name: 'contêiner', door: doors, area: entrance, onLevel: grounded },
+    {
+      id: 'container',
+      name: 'contêiner',
+      door: doors,
+      area: entrance,
+      onLevel: grounded,
+      lock: {
+        state: containerLock,
+        point: containerLatch,
+        blocked: 'Contêiner trancado',
+        prompt: 'Romper cadeado',
+        released: 'Cadeado rompido.',
+      },
+    },
     {
       id: 'tower-access',
       name: 'cabine',
@@ -65,8 +95,49 @@ export function createWorldActions(
       door: singleDoor('house-entry-door', houseDoor, obstacles),
       area: { ...houseDoor, y: houseFloor },
       onLevel: grounded,
+      lock: {
+        state: houseLock,
+        point: houseLatch,
+        blocked: 'Porta da casa trancada',
+        prompt: 'Forçar porta da casa',
+        released: 'Porta da casa destrancada.',
+      },
     },
   ]
+  const lockDetails = [
+    {
+      state: containerLock,
+      leaf: meshByName('door--1'),
+      mesh: meshByName('container-padlock-locked'),
+      locked: true,
+    },
+    {
+      state: containerLock,
+      leaf: meshByName('door--1'),
+      mesh: meshByName('container-padlock-broken'),
+      locked: false,
+    },
+    {
+      state: houseLock,
+      leaf: meshByName('house-entry-door'),
+      mesh: meshByName('house-latch-damaged'),
+      locked: false,
+    },
+  ]
+  for (const { mesh, leaf } of lockDetails) {
+    mesh.unfreezeWorldMatrix()
+    mesh.parent = leaf
+  }
+  function syncLocks() {
+    for (const { state, leaf, mesh, locked } of lockDetails) {
+      const visible = state.locked === locked
+      if (mesh.isEnabled() !== visible) mesh.setEnabled(visible)
+      if (!visible) continue
+      mesh.visibility = leaf.visibility
+      mesh.material = leaf.material
+    }
+  }
+  syncLocks()
   for (const id of ['tower', 'container'] as const) {
     for (const endpoint of ['bottom', 'top'] as const) {
       const up = endpoint === 'bottom'
@@ -110,7 +181,8 @@ export function createWorldActions(
         `${storage.discovered ? 'Abrir' : 'Revistar'} ${name.toLocaleLowerCase('pt-BR')}`,
       available: () =>
         (interior === 'tower' ? onTower() : grounded()) &&
-        (interior !== 'container' || (doors.open && !doors.moving)),
+        (interior !== 'container' || (!containerLock.locked && doors.open && !doors.moving)) &&
+        (interior !== 'house' || !houseLock.locked),
       reachable: interior
         ? (p) => {
             const room =
@@ -202,17 +274,41 @@ export function createWorldActions(
         pack.equipped === 'water-bottle' ? 'Você bebeu da garrafa.' : 'Você bebeu do lago.',
     },
   })
-  for (const { id, name, door, area, onLevel } of doorways) {
-    highlights.set(
-      id,
-      door.leaves.map((leaf) => leaf.mesh),
-    )
+  for (const { id, name, door, area, onLevel, lock } of doorways) {
+    const details = lockDetails.filter(({ state }) => state === lock?.state)
+    highlights.set(id, [
+      ...door.leaves.map((leaf) => leaf.mesh),
+      ...details.map(({ mesh }) => mesh),
+    ])
+    const tool = lock && catalog[lock.state.tool].name.toLocaleLowerCase('pt-BR')
     interactions.register({
       id,
       areas: [area],
-      label: () => `${door.open ? 'Fechar' : 'Abrir'} ${name}`,
+      face: lock?.point,
+      label: () => {
+        if (lock?.state.locked)
+          return lock.state.canUnlock(pack.equipped) ? lock.prompt : lock.blocked
+        return `${door.open ? 'Fechar' : 'Abrir'} ${name}`
+      },
       available: () => onLevel() && !door.moving,
-      execute: () => door.toggle(),
+      reachable: (p) =>
+        !lock?.state.locked || Math.hypot(p.x - lock.point.x, p.z - lock.point.z) <= 0.91,
+      duration: () => (lock?.state.canUnlock(pack.equipped) ? 2 : 0),
+      gesture: lock ? 'pry' : undefined,
+      canContinue: lock && (() => lock.state.canUnlock(pack.equipped)),
+      execute: () => {
+        if (!lock?.state.locked) {
+          door.toggle()
+          return
+        }
+        if (!lock.state.unlock(pack.equipped))
+          return pack.quantity(lock.state.tool)
+            ? `Equipe o ${tool} para abrir.`
+            : `Trancado. É preciso um ${tool}.`
+        syncLocks()
+        door.toggle()
+        return lock.released
+      },
     })
   }
 
@@ -266,7 +362,11 @@ export function createWorldActions(
     syncResources()
   }
   function reset() {
-    for (const { door } of doorways) door.reset()
+    for (const { door, lock } of doorways) {
+      door.reset()
+      lock?.state.reset()
+    }
+    syncLocks()
     traversal.reset()
     restoreResources(false)
   }
@@ -279,6 +379,7 @@ export function createWorldActions(
     traversal,
     resources,
     reset,
+    syncLocks,
     restoreResources: () => restoreResources(true),
     startCraft,
     takeCraftingRequest() {

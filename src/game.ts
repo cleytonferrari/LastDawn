@@ -54,6 +54,10 @@ export async function initialize(advance: () => Promise<void>) {
       audio.play(success ? 'pack-confirm' : 'pack-invalid', 'interface')
     })
   const { interactions, doorways, traversal } = actions
+  function pryingLock() {
+    if (interactions.activeAction?.gesture === 'pry')
+      return doorways.find(({ id }) => id === interactions.selected?.id)?.lock
+  }
   const houseView = roomView('house', 'Casa abandonada', house, houseDoor, houseFloor)
   houseView.walls.push({ name: 'house-wall-right-details', x: 1, z: 0 })
   const interiorRooms = [
@@ -215,6 +219,7 @@ export async function initialize(advance: () => Promise<void>) {
       dz = position.z - z
     const moving = Math.hypot(dx, dz) > 1e-6
     const wasCrafting = interactions.activeAction?.gesture === 'craft'
+    const previousLock = pryingLock()
     const message = interactions.update(
       position,
       moving ? Math.atan2(dx, dz) : player.yaw,
@@ -239,8 +244,10 @@ export async function initialize(advance: () => Promise<void>) {
         activeDoor = doorway
     }
     const isCrafting = interactions.activeAction?.gesture === 'craft'
+    const activeLock = pryingLock()
     if (craftStock.isEnabled() !== isCrafting) craftStock.setEnabled(isCrafting)
     if (wasCrafting && !isCrafting && !message) resourceNotice = 'Fabricação cancelada.'
+    if (previousLock && !activeLock && !message) resourceNotice = 'Abertura cancelada.'
     actionView.update(
       actionSeconds,
       direction.gamepad,
@@ -267,6 +274,7 @@ export async function initialize(advance: () => Promise<void>) {
           : interactions.facing),
       traversal.pose,
       inventory.equipped,
+      activeLock?.point.y,
     )
     audio.listener = position
     audio.update(time.decimalHour, wind.strength)
@@ -284,6 +292,10 @@ export async function initialize(advance: () => Promise<void>) {
       Math.floor(hammerCycle(progress)) > Math.floor(hammerCycle(previousProgress))
     )
       audio.play('hammer-strike', 'interactions', workbench)
+    if (previousLock && !previousLock.state.locked)
+      audio.play('lock-release', 'interactions', previousLock.point)
+    if (activeLock && Math.floor(progress * 2 + 0.5) > Math.floor(previousProgress * 2 + 0.5))
+      audio.play('lock-strain', 'interactions', activeLock.point)
     if (
       current === 'climb' &&
       traversal.pose &&
@@ -334,6 +346,7 @@ export async function initialize(advance: () => Promise<void>) {
       climbing && `${climbing}-ladder`,
       interior.reveal,
     )
+    actions.syncLocks()
     scene.render()
     redraw = false
     const now = performance.now()

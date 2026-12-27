@@ -19,7 +19,8 @@ Os degraus e o tampo usam as medidas de `src/world/contacts.ts`. A partir delas,
 
 ### Interiores
 
-Abra as portas com **E / Cruz** e atravesse a soleira; a entrada do galpão já está aberta.
+Abra as portas com **E / Cruz** e atravesse a soleira; a casa e o contêiner exigem
+pé de cabra equipado na primeira abertura. A entrada do galpão já está aberta.
 Ao entrar na casa, no contêiner, na cabine do posto ou no galpão de manutenção, a câmera
 se aproxima, o teto e as paredes voltadas para a câmera
 se tornam transparentes e a luz de preenchimento destaca móveis e recipientes. Gire
@@ -229,13 +230,18 @@ Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, co
   a barra de metal e o martelo na mochila. Confirme **Fabricar** com **Enter / Cruz** ou
   clique e permaneça junto à bancada por 3,6 segundos. Caminhar cancela. Somente ao concluir
   a barra é trocada pelo pé de cabra; o martelo permanece na mochila.
-- **Contêiner:** use as portas junto à clareira para abrir ou fechar. As folhas giram para dentro e param se o personagem estiver no caminho. Afaste-se para liberar o movimento. Depois de abrir, entre para revistar o conteúdo separadamente.
-- **Casa e posto:** abra a porta da casa pela trilha ou a da cabine pela varanda da torre. Há recipientes revistáveis nos dois ambientes.
+- **Casa e contêiner:** equipe o pé de cabra e use **E / Cruz** junto à porta da casa ou ao
+  cadeado do contêiner. A liberação leva dois segundos; caminhar ou guardar a ferramenta
+  cancela a ação. O pé de cabra permanece na mochila, e fechar as portas não as tranca de novo.
+  No contêiner, as folhas giram para dentro e param se o personagem estiver no caminho.
+  Depois de abrir, entre para revistar o conteúdo separadamente.
+- **Posto de vigia:** abra a porta pela varanda da torre. A cabine continua com acesso
+  normal e recipientes revistáveis.
 - **Caixas e caminhonete:** a primeira busca leva dois segundos. Depois da descoberta, a transferência abre imediatamente, inclusive se o recipiente estiver vazio.
 - **Barreira rodoviária:** aproxime-se do centro da travessa por qualquer lado e pressione **E / Cruz**. O personagem apoia as mãos, gira o quadril e passa as pernas lateralmente. A caixa revistada junto à estrada usa o mesmo movimento.
 - **Lago:** com uma garrafa vazia, **E / Cruz** a mostra em mãos e a preenche em dois segundos. Se a vazia estava equipada, a cheia fica em mãos; o atalho ativo segue a garrafa quando apontava para a vazia. Há uma garrafa recolhível no caminho para o lago, além das que podem ser encontradas nos recipientes. **F / Quadrado** usa a animação da garrafa cheia quando equipada ou a de beber com as mãos. A ação não consome água da mochila nem altera sede ou hidratação.
 
-**Continuar** preserva portas, descobertas, itens coletados, descartes e conteúdos restantes. **Iniciar jogo** fecha as portas dos três ambientes e repõe os recursos iniciais. Em desenvolvimento, **F2 → Recursos do mundo** permite inspecionar recipientes, contar objetos coletáveis, criar itens perto do personagem, exibir as áreas de interação e restaurar os recursos do cenário. Restaurar pelo F2 mantém o conteúdo da mochila.
+**Continuar** preserva portas, travas, descobertas, itens coletados, descartes e conteúdos restantes. **Iniciar jogo** fecha as portas, tranca novamente a casa e o contêiner e repõe os recursos iniciais. Em desenvolvimento, **F2 → Recursos do mundo** permite inspecionar recipientes, contar objetos coletáveis, criar itens perto do personagem, exibir as áreas de interação e restaurar os recursos do cenário. Restaurar pelo F2 mantém a mochila e o estado das travas.
 
 ### Movimento e colisões
 

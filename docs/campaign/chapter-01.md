@@ -98,7 +98,7 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
 
 ## Progresso
 
-- Planejamento e divisão técnica documentados. Etapas E–I aguardam implementação.
+- Planejamento e divisão técnica documentados. Etapas F–I aguardam implementação.
 - Etapa A implementada: expansão, rotas pedestres, colisores, interior do galpão e
   reservas dos pontos da missão. Os 82 testes automatizados incluem alcance aos novos
   locais, continuidade da pista, descarte no galpão e limites da maquete.
@@ -157,6 +157,18 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
   som durante a animação, a entrega de um pé de cabra e a permanência do martelo.
   DualSense físico não foi testado.
 - [Capturas da Etapa D](../../prints/015): receita, fabricação em andamento e
-  ferramenta produzida. Aguardando validação para iniciar a Etapa E.
+  ferramenta produzida. Etapa aprovada e registrada no commit `7d6458c`.
 - [Revisão do martelo](../../prints/016): face plana voltada para a frente e unha
   para trás ao empunhar; durante a martelada, a face plana desce até a barra.
+- Etapa E implementada: travas reutilizáveis por ferramenta equipada. Casa e contêiner
+  iniciam trancados. O pé de cabra equipado libera cada acesso após dois segundos;
+  deslocar-se, perder o alvo ou guardar a ferramenta cancela a ação. A ferramenta é
+  preservada. O cadeado rompido continua na folha e a porta da casa mostra a marca
+  da abertura. Fechar portas, pausar ou restaurar recursos no F2 não restaura as travas.
+- Os 94 testes passaram, assim como lint, formatação e build. No Chrome, foram
+  verificados a fabricação do pé de cabra, a exigência da ferramenta em mãos, o
+  cancelamento, a entrada na casa, a mudança visual e sonora do cadeado e o acesso
+  ao galão no contêiner. Cruz foi validada pela Gamepad API simulada; DualSense físico
+  não foi testado.
+- [Capturas da Etapa E](../../prints/017): casa trancada, abertura do cadeado e
+  contêiner liberado. Aguardando validação para iniciar a Etapa F.

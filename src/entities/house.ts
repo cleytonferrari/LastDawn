@@ -7,6 +7,7 @@ import {
   houseCupboard,
   houseDoor,
   houseFloor,
+  houseLatch,
   houseRamp,
   roomDoorWidth,
   roomWalls,
@@ -205,6 +206,28 @@ export function abandonedHouse(shapes: Shapes) {
       0.024,
     )
   box('#9c8c73', x + 0.32, 1.05, front - 0.066, 0.106, 0.049, 0.08)
+  group('house-latch-damaged', false)
+  chip(shapes, '#ae8a64', houseLatch.x, houseLatch.y, houseLatch.z, 0.1, 0.27, 'xy', -0.22)
+  chip(
+    shapes,
+    '#745741',
+    houseLatch.x - 0.027,
+    houseLatch.y + 0.045,
+    houseLatch.z - 0.004,
+    0.052,
+    0.16,
+    'xy',
+    0.33,
+  )
+  box(
+    '#80705d',
+    houseLatch.x + 0.019,
+    houseLatch.y - 0.047,
+    houseLatch.z - 0.017,
+    0.036,
+    0.117,
+    0.025,
+  ).rotation.z = -0.3
   group('house-cupboard')
   box(wood, houseCupboard.x, 0.91, houseCupboard.z, houseCupboard.width, 1.47, houseCupboard.depth)
   for (const y of [0.52, 0.85, 1.17]) {

@@ -9,6 +9,8 @@ export type Effect =
   | 'door'
   | 'search'
   | 'hammer-strike'
+  | 'lock-strain'
+  | 'lock-release'
   | 'water'
   | 'bird'
   | 'insect'
@@ -180,6 +182,8 @@ export class AudioManager {
       door: [700, 0.35, 0.11],
       search: [850, 0.18, 0.1],
       'hammer-strike': [3100, 0.11, 0.19],
+      'lock-strain': [1150, 0.16, 0.13],
+      'lock-release': [2450, 0.19, 0.19],
       water: [1500, 0.25, 0.1],
       bird: [2200, 0.11, 0.025],
       insect: [4000, 0.09, 0.012],

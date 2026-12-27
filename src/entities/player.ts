@@ -165,15 +165,17 @@ export function createPlayer(
     facing?: number,
     pose?: ContactPose,
     equipped?: EquippedItem,
+    latchHeight?: number,
   ) {
     const filling = gesture === 'fill-bottle'
     const drinking = gesture === 'drink-water'
     const bottleDrink = drinking && equipped === 'water-bottle'
     const reachingWater = filling || (drinking && !bottleDrink)
+    const prying = gesture === 'pry'
     let held: EquippedItem | undefined
     if (filling) held = 'empty-bottle'
     else if (gesture === 'craft') held = 'hammer'
-    else if (bottleDrink || (!gesture && !pose)) held = equipped
+    else if (bottleDrink || prying || (!gesture && !pose)) held = equipped
     const heldHand = held && grips[held].hand
     let wristPitch = 0
     const distance = Math.hypot(dx, dz)
@@ -203,6 +205,7 @@ export function createPlayer(
     const breath = Math.sin(time * 2.6) * (1 - stride)
     const swing = Math.sin(phase) * stride
     const reach = gesture ? Math.min(1, progress * 6, (1 - progress) * 6) : 0
+    const pull = prying ? reach * (0.5 - Math.cos(progress * 4 * Math.PI) * 0.5) : 0
     const cycle = gesture === 'craft' ? hammerCycle(progress) : 0
     const stroke = cycle - Math.floor(cycle)
     const windup = Math.max(0, (stroke - 0.1) / 0.58)
@@ -210,8 +213,9 @@ export function createPlayer(
     const beat = Math.sin(progress * Math.PI * 10)
     const bend = reach * (reachingWater ? (filling ? 1.1 : 1.25) : bottleDrink ? 0.1 : 0.32)
     const height = 0.67 * Math.cos(bend)
-    const lean =
-      reach * (reachingWater ? (filling ? 1.09 : 1.22) : gesture === 'search' ? 0.72 : 0.24)
+    const lean = prying
+      ? reach * 0.48 - pull * 0.22
+      : reach * (reachingWater ? (filling ? 1.09 : 1.22) : gesture === 'search' ? 0.72 : 0.24)
     torso.rotation.x += (lean - torso.rotation.x) * blend
     torso.position.y +=
       (height + 0.012 * breath + 0.031 * Math.abs(swing) - torso.position.y) * blend
@@ -268,7 +272,7 @@ export function createPlayer(
         (height + 0.064 * Math.max(0, -side * Math.cos(phase)) * stride - leg.position.y) * blend
       let extension = reach * (1.4 + side * beat * 0.22)
       if (gesture === 'door') extension = reach * (1.85 - progress * 0.65 + side * 0.28)
-      if (bottleDrink || gesture === 'craft') extension = 0
+      if (bottleDrink || gesture === 'craft' || prying) extension = 0
       if (carries) extension = side < 0 ? 0.02 : 0.23
       arm.position.y = torso.position.y + 0.5 * Math.cos(torso.rotation.x)
       arm.position.z = 0.5 * Math.sin(torso.rotation.x)
@@ -350,6 +354,14 @@ export function createPlayer(
         arm.rotation.y = Math.atan2(lateral, forward)
         arm.rotation.z = 0
         aim(arm, elbow, Math.hypot(lateral, forward), dy, 0.265, 0.255, -1)
+      } else if (prying) {
+        const lateral = -side * (side > 0 ? 0.2 : 0.13) * reach
+        const forward = 0.07 + 0.34 * reach - (side > 0 ? 0.18 : 0.075) * pull
+        const handY = (latchHeight ?? 1) - root.position.y - 0.11
+        const dy = (handY - arm.position.y) * reach - 0.42 * (1 - reach) + 0.09 * pull
+        arm.rotation.y = Math.atan2(lateral, forward)
+        arm.rotation.z = 0
+        aim(arm, elbow, Math.hypot(lateral, forward), dy, 0.265, 0.255, -1)
       }
       if (heldHand === (side < 0 ? 'left' : 'right')) {
         const sip = bottleDrink
@@ -357,7 +369,8 @@ export function createPlayer(
           : 0
         const swingPitch =
           gesture === 'craft' ? (Math.PI / 2 - grips.hammer.pitch) * (1 - raised * 0.81) * reach : 0
-        wristPitch = -arm.rotation.x - elbow.rotation.x - sip * 1.1 + swingPitch
+        const pryPitch = prying ? reach * 1.08 - pull * 0.61 : 0
+        wristPitch = -arm.rotation.x - elbow.rotation.x - sip * 1.1 + swingPitch + pryPitch
       }
     }
     hold(held, wristPitch)

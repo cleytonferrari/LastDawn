@@ -1,17 +1,19 @@
 type Point = { x: number; z: number; y?: number }
 export type Area = Point & { radius: number; y?: number }
-export type InteractionGesture = 'fill-bottle' | 'drink-water' | 'search' | 'craft'
+export type InteractionGesture = 'fill-bottle' | 'drink-water' | 'search' | 'craft' | 'pry'
 type Action = {
   label: () => string
   duration?: number | (() => number)
   execute: () => string | void
   gesture?: InteractionGesture
+  canContinue?: () => boolean
 }
 export type Interaction = Action & {
   id: string
   areas: Area[]
   available: () => boolean
   reachable?: (position: Point) => boolean
+  face?: Point
   secondary?: Action
 }
 
@@ -77,7 +79,8 @@ export class Interactions {
         if (score < best) {
           best = score
           target = object
-          this.targetYaw = Math.atan2(dx, dz)
+          const face = object.face ?? area
+          this.targetYaw = Math.atan2(face.x - position.x, face.z - position.z)
         }
       }
     }
@@ -94,7 +97,8 @@ export class Interactions {
   ) {
     this.facing = undefined
     const target = (this.selected = this.select(position, yaw))
-    if (moving || this.active?.target !== target) this.active = undefined
+    if (moving || this.active?.target !== target || this.active?.action.canContinue?.() === false)
+      this.active = undefined
     if (!target) return
     const action = this.active?.action ?? (alternate ? target.secondary : target)
     if (!action) return

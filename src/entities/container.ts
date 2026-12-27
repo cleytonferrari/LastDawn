@@ -9,6 +9,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 
 const door = container.x + container.width / 2
 export const entrance = { x: door, z: container.z, radius: 1.22 }
+export const containerLatch = { x: door + 0.13, y: 0.83, z: container.z - 0.1 }
 
 export function shippingContainer(shapes: Shapes) {
   const { box, group } = shapes
@@ -131,14 +132,21 @@ export function shippingContainer(shapes: Shapes) {
       box('#92877a', door + 0.05, 0.95, panel + offset, 0.055, 1.81, 0.06)
       box('#343638', door + 0.08, 0.81, panel + offset, 0.06, 0.07, 0.23)
     }
-    // Cadeado decorativo acompanha a folha; não interfere no funcionamento das portas.
-    if (sign < 0) {
-      box('#655747', door + 0.12, 0.72, z - 0.1, 0.09, 0.14, 0.13)
-      for (const offset of [-0.039, 0.039])
-        box('#a0967d', door + 0.12, 0.81, z - 0.1 + offset, 0.033, 0.068, 0.023)
-      box('#a0967d', door + 0.12, 0.85, z - 0.1, 0.033, 0.024, 0.1)
-    }
   }
+  group('container-padlock-locked', false)
+  box('#534b3f', door + 0.084, 0.858, z - 0.035, 0.045, 0.075, 0.32)
+  box('#806a4b', containerLatch.x, 0.746, containerLatch.z, 0.105, 0.159, 0.154)
+  box('#987d55', containerLatch.x + 0.056, 0.737, containerLatch.z, 0.014, 0.115, 0.132)
+  box('#443d32', containerLatch.x + 0.065, 0.72, containerLatch.z, 0.012, 0.044, 0.021)
+  for (const offset of [-0.052, 0.052])
+    box('#a0967d', containerLatch.x, 0.855, containerLatch.z + offset, 0.042, 0.083, 0.028)
+  box('#afa184', containerLatch.x, 0.898, containerLatch.z, 0.042, 0.027, 0.13)
+  group('container-padlock-broken', false)
+  box('#534b3f', door + 0.087, 0.855, z - 0.125, 0.046, 0.073, 0.14).rotation.x = -0.18
+  box('#806a4b', containerLatch.x + 0.035, 0.706, z - 0.235, 0.105, 0.159, 0.154).rotation.x = -0.67
+  box('#a89b7f', containerLatch.x + 0.043, 0.81, z - 0.186, 0.035, 0.107, 0.029).rotation.x = -0.57
+  box('#b0a589', containerLatch.x + 0.045, 0.86, z - 0.138, 0.034, 0.031, 0.075).rotation.x = -0.3
+  box('#d2bea0', containerLatch.x + 0.044, 0.838, z - 0.283, 0.03, 0.071, 0.032).rotation.x = 0.29
   const rack = x - 1.93
   group('container-shelves')
   walls.push({ x: rack, z, width: 0.44, depth: 1.73 })

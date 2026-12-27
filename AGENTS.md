@@ -6,11 +6,12 @@ Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência
 
 A [Campanha 01](docs/campanha.md) prepara a caminhonete sucateada e os interiores da
 casa, do contêiner e do posto. Preserve os encaixes visuais para bateria, combustível e
-chave. O cadeado é decorativo; objetivos, arrombamento, instalação e condução ficam fora desta etapa.
+chave. A Etapa E libera a casa e o contêiner com a ferramenta equipada; objetivos,
+instalação e condução ficam para as próximas entregas.
 
 O [plano do Capítulo 01](docs/campaign/chapter-01.md) divide a campanha em entregas.
-A Etapa D integra a fabricação na bancada do galpão. A Etapa E depende
-da validação do usuário.
+A Etapa E integra as travas às interações das portas. A Etapa F depende da validação
+do usuário.
 
 ## Direção artística
 
@@ -36,6 +37,9 @@ Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use 
 - `src/ui/inventory.ts`, `src/ui/transfer.ts` e `src/inventory.css`: mochila e transferência, navegação, arrastar e soltar, atalhos e mensagens. Reutilize `src/ui/itemSlots.ts` e `src/ui/quantity.ts`. `src/ui/inventoryDebug.ts` inspeciona a mochila em F2; `src/ui/resourceDebug.ts` monta as operações de recursos apenas em desenvolvimento.
 - `src/world/resourceLayout.ts` configura conteúdos e posições iniciais. `src/world/resources.ts` mantém os inventários e objetos da partida; `src/rendering/resources.ts` reutiliza os modelos 3D dos itens. Consulte [a documentação de recursos](docs/recursos-do-mundo.md).
 - `src/world/interactions.ts`: registro por ID estável, alcance em XZ, seleção por distância e orientação, cancelamento e execução. Mantenha o núcleo independente do DOM, das malhas e dos efeitos específicos.
+- `src/world/toolLock.ts`: estado de travas por ferramenta equipada. `actions.ts` mantém
+  a trava independente da abertura da folha e sincroniza os detalhes visuais com o pivô.
+  Fechar a porta ou restaurar recursos pelo F2 não restaura a trava.
 - `src/world/interiors.ts`: transições reversíveis com margem espacial e limite de altura. `src/rendering/interiors.ts` aplica zoom, recorte orientado e luz de preenchimento via `occlusion.ts`, com uma luz reutilizada e sem mapa de sombras adicional.
 - `src/world/roomLayout.ts`: compartilha paredes, soleiras, piso e móveis da casa e da cabine entre geometria, colisões e recursos. A cabine pertence ao nível da varanda; o piso da casa usa o nível do solo.
 - `src/entities/truck.ts`: lotes independentes `truck-*`, incluindo porta, capô e tampa do tanque com pivôs, bandeja fixa e bateria com visibilidade própria. `createTruckView` aplica o estado visual; mantenha o saque e o colisor independentes dos módulos substituíveis.

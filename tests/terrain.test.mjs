@@ -209,6 +209,7 @@ test('encher uma garrafa equipada mantém a cheia na mão e beber não muda a mo
 test('o rig reutiliza os modelos nas palmas e guarda o equipamento nas ações contextuais', () => {
   const player = createPlayer(scene, shadows, itemModels)
   const hammer = scene.getMeshByName('held-hammer')
+  const crowbar = scene.getMeshByName('held-crowbar')
   const can = scene.getMeshByName('held-filled-fuel-can')
   const empty = scene.getMeshByName('held-empty-bottle')
   const water = scene.getMeshByName('held-water-bottle')
@@ -242,8 +243,10 @@ test('o rig reutiliza os modelos nas palmas e guarda o equipamento nas ações c
   const impact = Vector3.TransformCoordinates(new Vector3(0.4, 0.59, 0), hammer.getWorldMatrix())
   const bar = craftStock.getBoundingInfo().boundingBox
   assert.ok(Math.abs(impact.y - bar.maximumWorld.y) < 0.025, 'a face chega à altura da barra')
+  pose('crowbar', 'pry', 0.55)
+  assert.ok(crowbar.isEnabled() && !hammer.isEnabled())
   player.reset()
-  assert.ok(!hammer.isEnabled())
+  assert.ok(!crowbar.isEnabled())
   scene.getTransformNodeByName('survivor').dispose()
 })
 
@@ -293,6 +296,86 @@ test('descartes na varanda e no teto respeitam o nível e a borda', () => {
   actions.reset()
 })
 
+function openWithCrowbar(p) {
+  backpack.add('crowbar', 1)
+  backpack.equip('crowbar')
+  actions.interactions.update(p, 0, false, true, 0)
+  assert.equal(actions.interactions.activeAction?.gesture, 'pry')
+  actions.interactions.update(p, 0, false, false, 2)
+  backpack.remove('crowbar', 1)
+}
+
+for (const { id, point, intactName, damagedName } of [
+  {
+    id: 'container',
+    point: { x: -1.13, z: container.z },
+    intactName: 'container-padlock-locked',
+    damagedName: 'container-padlock-broken',
+  },
+  {
+    id: 'house-entry',
+    point: { x: houseDoor.x + 0.1, z: houseDoor.z - 0.52 },
+    damagedName: 'house-latch-damaged',
+  },
+]) {
+  test(`${id}: exige a ferramenta nas mãos, cancela sem destrancar e só retranca numa nova partida`, () => {
+    actions.reset()
+    backpack.reset()
+    const { interactions } = actions
+    const { door, lock } = actions.doorways.find((entry) => entry.id === id)
+    const intact = intactName && scene.getMeshByName(intactName)
+    const damaged = scene.getMeshByName(damagedName)
+    assert.ok(lock.state.locked && !damaged.isEnabled())
+    if (intact) assert.ok(intact.isEnabled())
+    assert.equal(damaged.parent, door.leaves[0].mesh)
+    const detailPosition = () =>
+      Vector3.TransformCoordinates(
+        damaged.getBoundingInfo().boundingBox.center,
+        damaged.computeWorldMatrix(true),
+      )
+    const beforeSwing = detailPosition()
+    const press = () => interactions.update(point, 0, false, true, 0)
+    const finish = () => interactions.update(point, 0, false, false, 2)
+    assert.match(press(), /É preciso um pé de cabra/)
+    backpack.add('crowbar', 1)
+    assert.match(press(), /Equipe o pé de cabra/)
+    backpack.equip('crowbar')
+    press()
+    assert.equal(interactions.activeAction.gesture, 'pry')
+    interactions.update(point, 0, true, false, 2)
+    assert.ok(lock.state.locked && !door.open)
+    press()
+    backpack.equip()
+    finish()
+    assert.equal(interactions.progress, null)
+    assert.ok(lock.state.locked && !damaged.isEnabled())
+    backpack.equip('crowbar')
+    press()
+    interactions.update({ x: 0, z: 0 }, 0, false, false, 2)
+    assert.ok(lock.state.locked && !door.open)
+    press()
+    assert.equal(finish(), lock.released)
+    assert.ok(!lock.state.locked && door.open && damaged.isEnabled())
+    if (intact) assert.ok(!intact.isEnabled())
+    assert.equal(backpack.equipped, 'crowbar')
+    assert.equal(backpack.quantity('crowbar'), 1)
+    door.update(1, point)
+    assert.ok(Vector3.Distance(beforeSwing, detailPosition()) > 0.1)
+    backpack.equip()
+    press()
+    door.update(1, point)
+    assert.ok(!door.open && !lock.state.locked && damaged.isEnabled())
+    actions.restoreResources()
+    assert.ok(!lock.state.locked && damaged.isEnabled())
+    press()
+    assert.ok(door.open)
+    actions.reset()
+    assert.ok(lock.state.locked && !door.open && !damaged.isEnabled())
+    if (intact) assert.ok(intact.isEnabled())
+    backpack.reset()
+  })
+}
+
 test('portas articuladas acompanham os colisores e interrompem o giro diante do jogador', () => {
   const { doors, interactions } = actions
   const p = { x: -1, z: container.z }
@@ -300,7 +383,7 @@ test('portas articuladas acompanham os colisores e interrompem o giro diante do 
   const enter = () => move(p, { x: -1, z: 0 }, 1, obstacles)
   enter()
   assert.ok(p.x > -1.5)
-  press()
+  openWithCrowbar(p)
   assert.equal(doors.open, true)
   doors.update(0.3, p)
   assert.equal(doors.moving, true)
@@ -336,7 +419,7 @@ test('busca do contêiner exige portas abertas e acesso pelo interior', () => {
   const press = (p) => interactions.update(p, 0, false, true, 0)
   press(inside)
   assert.notEqual(interactions.selected?.id, 'container-storage')
-  press({ x: -1, z: container.z })
+  openWithCrowbar({ x: -1, z: container.z })
   assert.equal(doors.open, true)
   press(inside)
   assert.notEqual(interactions.selected?.id, 'container-storage')
@@ -377,7 +460,7 @@ for (const { id, entrance, floor, containerId, level, mission, item, approach } 
   test(`${id}: a soleira bloqueia fechada, libera passagem aberta e preserva o nível`, () => {
     actions.reset()
     const { traversal, interactions } = actions
-    const { door } = actions.doorways.find((entry) => entry.id === id)
+    const { door, lock } = actions.doorways.find((entry) => entry.id === id)
     traversal.platform = level
     const p = { x: entrance.x + 0.08, y: floor, z: entrance.z - 0.55 }
     const walk = (z, seconds) => traversal.update(p, { x: 0, z }, seconds)
@@ -385,7 +468,8 @@ for (const { id, entrance, floor, containerId, level, mission, item, approach } 
     assert.ok(p.z < entrance.z)
     interactions.update(p, 0, false, false, 0)
     assert.equal(interactions.selected?.id, id)
-    interactions.update(p, 0, false, true, 0)
+    if (lock) openWithCrowbar(p)
+    else interactions.update(p, 0, false, true, 0)
     assert.ok(door.update(1, p))
     assert.equal(door.open, true)
     walk(1, 0.63)
@@ -406,13 +490,14 @@ for (const { id, entrance, floor, containerId, level, mission, item, approach } 
   test(`${mission}: o item da campanha pode ser revistado a partir do piso do interior`, () => {
     actions.reset()
     const { traversal, interactions } = actions
-    const { door } = actions.doorways.find((entry) => entry.id === id)
+    const { door, lock } = actions.doorways.find((entry) => entry.id === id)
     const target = interactions.objects.get(mission)
     if (level) assert.equal(target.available(), false)
     traversal.platform = level
     const p = { x: entrance.x + 0.08, y: floor, z: entrance.z - 0.55 }
     assert.equal(target.reachable(p), false)
-    door.toggle()
+    if (lock) openWithCrowbar(p)
+    else door.toggle()
     assert.ok(door.update(1, p))
     traversal.update(p, { x: 0, z: 1 }, (approach.z - p.z) / walkSpeed)
     if (approach.x > p.x) traversal.update(p, { x: 1, z: 0 }, (approach.x - p.x) / walkSpeed)
