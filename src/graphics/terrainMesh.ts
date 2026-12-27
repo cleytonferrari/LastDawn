@@ -12,7 +12,7 @@ import {
   shoulderHalfWidth,
   waterY,
 } from '../world/layout.ts'
-import { cells, columns, gridX, gridZ, heights } from '../world/terrain.ts'
+import { cells, cellsX, columns, gridX, gridZ, heights } from '../world/terrain.ts'
 
 const grass = Color3.FromHexString('#afa074')
 const fern = Color3.FromHexString('#696e4b')
@@ -53,7 +53,7 @@ export function createTerrainMesh(scene: Scene, shadows: ShadowGenerator) {
     const distance = Math.abs((gridZ(row) + gridZ(row + 1)) / 2 - roadZ)
     const paint =
       distance < asphaltHalfWidth ? asphalt : distance < shoulderHalfWidth ? shoulder : null
-    for (let col = 0; col < cells; col++) {
+    for (let col = 0; col < cellsX; col++) {
       const a = row * columns + col,
         b = a + 1,
         c = a + columns,
@@ -78,11 +78,13 @@ export function createTerrainMesh(scene: Scene, shadows: ShadowGenerator) {
     vertex(a, fern, -0.24)
     vertex(b, fern, -0.24)
   }
-  for (let i = 0; i < cells; i++) {
-    const end = heights.length - 1
+  const end = heights.length - 1
+  for (let i = 0; i < cellsX; i++) {
     skirt(i, i + 1)
     skirt(end - i, end - i - 1)
-    skirt(i * columns + cells, (i + 1) * columns + cells)
+  }
+  for (let i = 0; i < cells; i++) {
+    skirt(i * columns + cellsX, (i + 1) * columns + cellsX)
     skirt((i + 1) * columns, i * columns)
   }
   const mesh = new Mesh('terrain', scene)

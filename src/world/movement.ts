@@ -1,10 +1,9 @@
-import { edge } from './layout.ts'
+import { mapBounds } from './layout.ts'
 
 type Point = { x: number; z: number }
 export type Obstacle = Point & ({ radius: number } | { width: number; depth: number })
 
 export const playerRadius = 0.31
-const limit = edge - playerRadius
 export const walkSpeed = 2.35
 const epsilon = 1e-9
 
@@ -42,8 +41,16 @@ function advance(position: Point, dx: number, dz: number, obstacles: Obstacle[])
     intentZ = dz
   for (let pass = 0; pass < 4; pass++) {
     fraction = 1
-    if (dx) hit((Math.sign(dx) * limit - position.x) / dx, -Math.sign(dx), 0)
-    if (dz) hit((Math.sign(dz) * limit - position.z) / dz, 0, -Math.sign(dz))
+    if (dx) {
+      const normal = -Math.sign(dx)
+      const edge = dx > 0 ? mapBounds.maxX : mapBounds.minX
+      hit((edge + normal * playerRadius - position.x) / dx, normal, 0)
+    }
+    if (dz) {
+      const normal = -Math.sign(dz)
+      const edge = dz > 0 ? mapBounds.maxZ : mapBounds.minZ
+      hit((edge + normal * playerRadius - position.z) / dz, 0, normal)
+    }
     for (const o of obstacles) {
       const x = position.x - o.x,
         z = position.z - o.z

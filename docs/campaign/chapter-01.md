@@ -1,0 +1,113 @@
+# Capítulo 01 — O primeiro amanhecer
+
+O sobrevivente encontra uma caminhonete abandonada: é sua chance de sair da região. A
+primeira partida tem como meta experimental 15–25 minutos. O veículo deverá acompanhar a
+campanha e, em capítulos futuros, tornar-se uma base móvel.
+
+## Roteiro e dependências
+
+1. Abrir a porta do motorista e tentar dar partida revela o primeiro impedimento: a chave.
+   A cabine do posto de vigia guarda a chave. A próxima tentativa revela a falta da bateria.
+2. A casa está trancada. O acampamento guarda um martelo e o veículo sucateado secundário
+   guarda uma barra de metal. Com a barra e o martelo, a bancada do galpão produz um pé de
+   cabra. O martelo permanece na mochila.
+3. O pé de cabra equipado abre a casa e rompe o cadeado do contêiner sem ser consumido.
+   A casa guarda a bateria; o contêiner, um galão vazio. Instalar a bateria na caminhonete
+   permite diagnosticar a falta de combustível na próxima tentativa.
+4. O reservatório do posto de combustível permite encher o galão. Ao abastecer a
+   caminhonete, o galão vazio retorna à mochila.
+5. Com chave, bateria instalada e combustível, o sobrevivente entra na cabine, liga o motor
+   e parte pela estrada em uma sequência cinematográfica. O capítulo termina com o estado
+   do personagem, da mochila e do veículo pronto para uma futura continuação.
+
+A ordem acima descreve uma primeira exploração possível. Chave, ferramentas e demais
+recursos podem ser encontrados antes de qualquer diagnóstico. Abrir casa e contêiner são
+ramos independentes. Só os requisitos materiais condicionam as ações. Pistas ambientais
+orientam a exploração sem marcar os recursos no mapa nem antecipar todos os objetivos.
+
+## Mapa conceitual
+
+A estrada corre de oeste para leste (+X). A ampliação acrescenta uma faixa de 11,25 unidades
+a leste, mantendo a largura de 22,5 unidades, a posição inicial e os marcos existentes.
+Total: 33,75 × 22,5 unidades (759,375 unidades², +50%).
+
+```text
+                           SETOR ORIGINAL     │ EXPANSÃO A LESTE
+  +Z          morros / casa · torre · lago    │ acampamento
+                                               │     |    galpão
+  oeste → entrada ─ caminhonete ─ barreira ────┼──────── placa ──→ saída
+  -Z                  contêiner · clareira    │ sucata    posto de combustível
+                                                (sem escala)
+```
+
+O galpão fica de frente para o acostamento, e a trilha lateral leva ao acampamento, para
+além do galpão. O pátio do posto e a sucata ficam no outro lado da estrada. A placa aponta
+para Vila Nova; a pista continua até a borda. A entrada aberta do galpão, a ilha coberta de
+abastecimento, o reservatório acessível e os apoios vazios preparam o uso futuro dos locais.
+
+| Referência       | Preparação no cenário                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `workshop-bench` | Aproximação pelo interior, em frente à morsa e à área livre do tampo.                                              |
+| `camp-hammer`    | Aproximação pelo lado sul do caixote baixo ao lado da barraca; tampo reservado para o martelo.                     |
+| `wreck-metal`    | Aproximação pelo lado da estrada, junto ao compartimento dianteiro aberto; espaço reservado para revistar a barra. |
+| `station-fuel`   | Aproximação sob a cobertura, em frente à torneira do reservatório, visível a partir da ilha.                       |
+| `chapterExit`    | Referência na linha central da estrada, antes do limite do mapa.                                                   |
+
+A bandeja na cabine do posto de vigia, a bancada da casa e a prateleira do contêiner
+mantêm os espaços da chave, da bateria e do galão. O acampamento tem uma fogueira apagada
+e um caixote à vista; as marcas no asfalto e as trilhas ligam os pátios à estrada.
+
+## Arquitetura e riscos
+
+- `layout.ts`, `terrain.ts` e `terrainMesh.ts`: compartilhar os novos limites e manter a
+  malha e a altura de caminhada alinhadas. Movimento, descarte, câmera e F2 também precisam
+  conhecer a faixa nova; a posição inicial, as alturas da malha original e as sementes
+  da vegetação devem ser preservadas.
+- `Shapes`, `roomLayout.ts`, `roomView` e os colisores existentes: consolidar a geometria,
+  manter os vãos caminháveis e reutilizar a transição do galpão. Validar enquadramento nas
+  quatro rotações, legibilidade noturna e custo de renderização da malha maior.
+- `Inventory`, `WorldResources`, `resourceLayout.ts` e modelos de itens: reutilizar saque,
+  coleta, descarte e atalhos. Itens críticos exigem uma política de recuperação e
+  transações que validem capacidade antes de consumir ou transformar recursos.
+- `Interactions`, `actions.ts`, pivôs de portas e lotes `truck-*`: reaproveitar alcance,
+  cancelamento, duração em tempo real e destaque. Consolidar a transferência da bateria
+  e do combustível em operações únicas; snapshots de inventário e veículo devem refletir
+  apenas operações concluídas. Manter a progressão derivada das descobertas e dos estados
+  efetivos para reconhecer ações fora de ordem.
+- O áudio usa o mixer espacial e os efeitos existentes. A sequência final deverá reutilizar
+  câmera, iluminação e transições de tela, com controle exclusivo da simulação durante
+  a saída. A validação de DualSense físico e a duração real requerem uma partida humana.
+
+## Entregas e critérios de aceitação
+
+| Etapa                       | Depende de        | Entrega e aceitação                                                                                                                                                                                                                             |
+| --------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A — Expansão e level design | Cenário existente | Área +50%; galpão, acampamento, sucata, posto, placa e saída conectados a pé. Bancada, reservatório e posições futuras definidos; colisores, transição do galpão, cenário original e visão geral preservados. Nenhuma mecânica da missão ativa. |
+| B — Componentes e itens     | A                 | Sete IDs estáveis, modelos e ícones; estados visuais da caminhonete testáveis sem alterar o saque existente. Itens críticos recuperáveis mesmo após descarte ou mochila cheia.                                                                  |
+| C — Equipamentos nas mãos   | B                 | Fixações reutilizáveis, equipar e desequipar via mochila e atalhos; martelo, pé de cabra, galão e garrafa visíveis. Coleta e bebida com garrafa contextual, com teclado, mouse e DualSense.                                                     |
+| D — Bancada e fabricação    | A–C               | Receita de pé de cabra com barra consumida e martelo preservado; interface, progresso, animação e som. Falta de capacidade ou cancelamento não altera os materiais.                                                                             |
+| E — Portas e cadeados       | B–D               | Casa e contêiner exigem pé de cabra equipado; abertura persistente na partida, cadeado alterado visualmente e ferramenta preservada.                                                                                                            |
+| F — Recuperação do veículo  | A–C               | Porta, entrada e saída da cabine; diagnóstico chave → bateria → combustível; bateria visível, abastecimento no posto e no veículo. Sem perda ou duplicação em cancelamento ou repetição.                                                        |
+| G — Objetivos e narrativa   | D–F               | Descobertas exibidas no contexto e consultáveis sob demanda; ações antecipadas reconhecidas e sem marcadores permanentes.                                                                                                                       |
+| H — Conclusão               | F–G               | Partida, faróis, saída cinematográfica com câmera e tela final. Estado transferível, sem direção livre ou segundo mapa.                                                                                                                         |
+| I — Validação da campanha   | A–H               | Partidas completas com teclado e DualSense, ordem alternativa, mochila cheia, descarte, cancelamentos, rotação, interiores e FPS. Avaliar dificuldade e meta de 15–25 minutos.                                                                  |
+
+Cada entrega passa por `npm test`, `npm run lint`, `npm run format:check` e `npm run build`,
+com registro de progresso, limitações e capturas quando pertinentes. O início da etapa
+seguinte depende da aprovação da entrega. Commits e merges requerem aprovação.
+
+## Progresso
+
+- Planejamento e divisão técnica documentados. Etapas B–I aguardam implementação.
+- Etapa A implementada: expansão, rotas pedestres, colisores, interior do galpão e
+  reservas dos pontos da missão. Os 82 testes automatizados incluem alcance aos novos
+  locais, continuidade da pista, descarte no galpão e limites da maquete.
+- `npm test`, `npm run lint`, `npm run format:check` e `npm run build` passaram. O
+  build mantém o aviso do Vite sobre o tamanho do módulo do jogo.
+- No Chrome a 1920 × 1080, a maquete coube a 100% nas quatro orientações. O percurso
+  por teclado confirmou a chegada ao galpão, o recorte do teto, a restauração ao sair e
+  a chegada ao trecho final da estrada. O indicador marcou 59–60 FPS nesses pontos;
+  são leituras pontuais. DualSense físico, médias por período e duração da campanha
+  ainda não foram validados nesta entrega.
+- [Capturas da Etapa A](../../prints/012): visão geral, interior do galpão e estrada
+  junto ao posto de combustível. Aguardando validação para iniciar a Etapa B.

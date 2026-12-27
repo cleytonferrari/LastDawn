@@ -6,7 +6,8 @@ import { prepareTruckDriverDoor, truck } from '../entities/truck.ts'
 import { pine } from '../entities/vegetation.ts'
 import { createTerrainMesh } from '../graphics/terrainMesh.ts'
 import { buildExpansion } from './expansion.ts'
-import { crates, edge, side, truckPosition } from './layout.ts'
+import { crates, edge, mapBounds, mapCenterX, mapWidth, side, truckPosition } from './layout.ts'
+import { buildChapterExpansion } from './chapterExpansion.ts'
 import { createWorldActions } from './actions.ts'
 import { groundHeight } from './terrain.ts'
 import { barrier, ladders } from './traversal.ts'
@@ -30,8 +31,8 @@ export function buildWorld(
   const { box, cylinder } = shapes
   const wood = '#725946'
   const water = createTerrainMesh(scene, shadows)
-  box('#614838', 0, -1.05, 0, side - 0.1, 0.42, side - 0.1)
-  box('#926444', 0, -0.58, 0, side - 0.04, 0.75, side - 0.04)
+  box('#614838', mapCenterX, -1.05, 0, mapWidth - 0.1, 0.42, side - 0.1)
+  box('#926444', mapCenterX, -0.58, 0, mapWidth - 0.04, 0.75, side - 0.04)
   // Semente fixa para manter a mesma distribuição em cada carregamento.
   let seed = 41
   function random() {
@@ -42,8 +43,10 @@ export function buildWorld(
     const p = (random() - 0.5) * (side - 1)
     const y = -0.31 - random() * 0.56
     const color = i % 2 ? '#79523b' : '#ab7951'
-    box(color, p, y, -edge + 0.02, 0.15 + random() * 0.59, 0.13, 0.02)
-    box(color, edge - 0.02, y, p, 0.02, 0.16, 0.18 + random() * 0.54)
+    const stratum = 0.15 + random() * 0.59
+    box(color, p, y, -edge + 0.02, stratum, 0.13, 0.02)
+    box(color, mapBounds.maxX - 0.02, y, p, 0.02, 0.16, 0.18 + random() * 0.54)
+    if (i % 2 === 0) box(color, mapCenterX + side / 2 + p / 2, y, -edge + 0.02, stratum, 0.13, 0.02)
   }
   for (let i = 0; i < 30; i++) {
     const x = random() * 12 - 6
@@ -169,6 +172,7 @@ export function buildWorld(
       -0.45
   buildExpansion(shapes, obstacles, rocks)
   dressWorld(shapes, obstacles)
+  buildChapterExpansion(shapes, obstacles)
   const steps: Rock[] = []
   for (const rock of rocks) {
     const kind = rockKind(rock)

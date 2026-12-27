@@ -1,4 +1,4 @@
-import { container, crates, edge } from './layout.ts'
+import { container, crates, mapBounds, workshop, workshopFloor } from './layout.ts'
 import { move, playerRadius, walkSpeed, type Obstacle } from './movement.ts'
 import { walkHeight, type Rock } from './surfaces.ts'
 import { groundHeight } from './terrain.ts'
@@ -60,7 +60,13 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 
 function free(point: Point, obstacles: Obstacle[], radius = playerRadius) {
-  if (Math.max(Math.abs(point.x), Math.abs(point.z)) > edge - radius) return false
+  if (
+    point.x < mapBounds.minX + radius ||
+    point.x > mapBounds.maxX - radius ||
+    point.z < mapBounds.minZ + radius ||
+    point.z > mapBounds.maxZ - radius
+  )
+    return false
   return obstacles.every((o) => {
     if ('radius' in o) return distance(point, o) >= radius + o.radius
     const dx = Math.max(0, Math.abs(point.x - o.x) - o.width / 2)
@@ -105,6 +111,11 @@ export class Traversal {
   }
 
   private indoorSupport(p: Point) {
+    if (
+      Math.abs(p.x - workshop.x) <= workshop.width / 2 &&
+      Math.abs(p.z - workshop.z) <= workshop.depth / 2
+    )
+      return workshopFloor
     return this.onContainerFloor(p) ? 0.02 : houseSupport(p)
   }
 

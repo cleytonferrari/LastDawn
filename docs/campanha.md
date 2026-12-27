@@ -11,6 +11,8 @@ Cada melhoria futura deverá aparecer fisicamente no modelo 3D.
 4. **Além do horizonte:** instalar barraca de teto, energia solar e propulsão elétrica.
 5. **Um novo começo:** alcançar uma região segura e estabelecer uma base permanente.
 
+Veja o [roteiro, mapa conceitual e etapas do Capítulo 01](campaign/chapter-01.md).
+
 ## Preparação do primeiro setor
 
 A bateria, o combustível e a chave são referências para trabalho futuro, não itens ou

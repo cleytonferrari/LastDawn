@@ -5,18 +5,24 @@ import { Scene } from '@babylonjs/core/scene.js'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { createColliderView } from '../src/rendering/colliders.ts'
 import { buildWorld } from '../src/world/world.ts'
-import { cells, groundHeight } from '../src/world/terrain.ts'
+import { cells, cellsX, groundHeight } from '../src/world/terrain.ts'
 import {
+  chapterExit,
+  chapterSites,
   clearing,
   container,
   edge,
   hills,
   house,
   lake,
+  mapBounds,
+  mapWidth,
   roadZ,
   shoreDistance,
   side,
   waterY,
+  workshop,
+  workshopFloor,
 } from '../src/world/layout.ts'
 import { move, walkSpeed, playerRadius } from '../src/world/movement.ts'
 import { walkHeight } from '../src/world/surfaces.ts'
@@ -362,11 +368,11 @@ test('F2 distingue a área selecionada e mantém disponível a caixa já revista
   actions.reset()
 })
 
-test('a área quase triplica e o posto e a pista conservam a altura original', () => {
-  assert.ok(Math.abs(side ** 2 / 13 ** 2 - 3) < 0.01)
+test('o mapa cresce 50% a leste e o posto e a pista conservam a altura original', () => {
+  assert.equal(mapWidth, side * 1.5)
   assert.ok(Math.abs(groundHeight(-2, 1.55) - 0.005) < 1e-6)
   assert.ok(Math.abs(groundHeight(-1.13, -3.56) - 0.0765) < 1e-6)
-  for (const x of [-edge, 0, edge]) {
+  for (const x of [-edge, 0, edge, mapBounds.maxX]) {
     assert.ok(Math.abs(groundHeight(x, roadZ) - 0.0765) < 1e-6)
     assert.ok(Number.isFinite(groundHeight(x, edge)))
   }
@@ -376,7 +382,7 @@ test('a altura dos pés coincide com o centro de cada triângulo e as encostas s
   const mesh = scene.getMeshByName('terrain')
   const positions = mesh.getVerticesData('position')
   const normals = mesh.getVerticesData('normal')
-  for (let i = 0; i < cells * cells * 2 * 9; i += 9) {
+  for (let i = 0; i < cellsX * cells * 2 * 9; i += 9) {
     const x = (positions[i] + positions[i + 3] + positions[i + 6]) / 3
     const y = (positions[i + 1] + positions[i + 4] + positions[i + 7]) / 3
     const z = (positions[i + 2] + positions[i + 5] + positions[i + 8]) / 3
@@ -455,6 +461,9 @@ test('há caminhos transitáveis do posto aos morros, construções e margens', 
     { x: 6.2, z: 1.6 },
     { x: 6.4, z: 6.4 },
     { x: 8, z: 0 },
+    workshop,
+    chapterExit,
+    ...Object.values(chapterSites),
   ]) {
     assert.ok(seen.has(key(x, z)), `sem acesso a (${x}, ${z})`)
   }
@@ -463,4 +472,15 @@ test('há caminhos transitáveis do posto aos morros, construções e margens', 
     assert.ok(seen.has(key(x + width / 2 + 0.5, z)))
     assert.ok(!seen.has(key(x, z)))
   }
+})
+
+test('a estrada passa pelo limite antigo e o descarte usa o novo apoio do galpão', () => {
+  const p = { x: edge - 0.5, z: roadZ }
+  move(p, { x: 1, z: 0 }, 10, obstacles)
+  assert.ok(Math.abs(p.x - (mapBounds.maxX - playerRadius)) < 1e-6)
+  const { traversal } = actions
+  const inside = { x: workshop.x, z: workshop.z }
+  assert.equal(traversal.groundY(inside), workshopFloor)
+  assert.equal(traversal.dropPosition(inside, Math.PI)?.y, workshopFloor)
+  for (const id of Object.keys(chapterSites)) assert.ok(!actions.interactions.objects.has(id))
 })

@@ -7,6 +7,7 @@ enquanto o sobrevivente procura recursos para recomeçar.
 A [Campanha 01 — O primeiro amanhecer](docs/campanha.md) prepara a recuperação da
 caminhonete, com peças independentes, motor exposto sob o capô empenado e bandeja vazia
 para a bateria. O contêiner, a cabine do posto e a casa têm interiores exploráveis.
+O [plano do Capítulo 01](docs/campaign/chapter-01.md) detalha o roteiro e as entregas.
 
 Use **E / Cruz** perto de uma das pontas da escada para se alinhar. **W/S**, **↑/↓** ou o analógico esquerdo permitem subir, parar e inverter o sentido. Ao alcançar uma ponta, os controles voltam à caminhada. As bordas e a cabine limitam o percurso na plataforma. Depois de revistar a caixa mais próxima da estrada, aproxime-se de uma das laterais e use **E / Cruz** para atravessá-la.
 
@@ -18,8 +19,9 @@ Os degraus e o tampo usam as medidas de `src/world/contacts.ts`. A partir delas,
 
 ### Interiores
 
-Abra as portas com **E / Cruz** e atravesse a soleira. Ao entrar na casa, no contêiner
-ou na cabine do posto, a câmera se aproxima, o teto e as paredes voltadas para a câmera
+Abra as portas com **E / Cruz** e atravesse a soleira; a entrada do galpão já está aberta.
+Ao entrar na casa, no contêiner, na cabine do posto ou no galpão de manutenção, a câmera
+se aproxima, o teto e as paredes voltadas para a câmera
 se tornam transparentes e a luz de preenchimento destaca móveis e recipientes. Gire
 com **Q / R** para ver o outro lado. Ao sair, o enquadramento retorna ao zoom externo.
 Veja os detalhes em [Interiores](docs/interiores.md).
@@ -95,18 +97,22 @@ Na validação da Fase 06, o Chrome em modo headless com Intel UHD 770 manteve a
 
 ## Campo de experimentação
 
-A base passou de 13 × 13 para 22,5 × 22,5 unidades. São 506,25 unidades² de área horizontal, cerca de três vezes as 169 anteriores. O posto, a caminhonete e os demais objetos originais continuam nas mesmas posições no mapa.
+A base mede 33,75 × 22,5 unidades. A Etapa A do Capítulo 01 acrescenta 11,25 unidades a
+leste ao longo da estrada, para um total de 759,375 unidades² (+50%). O posto de vigia, a
+caminhonete e os demais locais originais continuam nas mesmas posições.
 
 - À esquerda do posto, uma casa abandonada fica ao lado da trilha que sobe os morros.
 - À direita, o lago tem margens de areia, pedras e vegetação. É possível contorná-lo, mas a entrada na água está bloqueada.
 - Do outro lado da estrada ficam o contêiner marítimo e a clareira plana de 4,4 × 3,9 unidades. Quatro estacas com pontas laranja demarcam o espaço para construções futuras.
 - Cinco elevações podem ser percorridas com os controles habituais. O personagem acompanha a superfície, e a câmera segue a mudança de altura sem alterar o ângulo isométrico.
+- A leste, a estrada continua entre o galpão de manutenção, a trilha para o acampamento,
+  o veículo sucateado e o posto de combustível. A placa de Vila Nova sinaliza a futura saída.
 
 Construção, natação, direção de veículos e combate estão fora desta fase.
 
 ### Como o terreno funciona
 
-O relevo é uma grade de 90 × 90 células. Cada célula tem dois triângulos. Depois de resolver as colisões no plano XZ, o jogo identifica o triângulo sob o personagem e interpola a altura Y dos três vértices. Essa consulta usa os mesmos dados da malha visível. Caminhos, asfalto e margens compartilham a malha estática. A água usa uma malha independente com cores por profundidade.
+O relevo é uma grade de 135 × 90 células. Cada célula tem dois triângulos. Depois de resolver as colisões no plano XZ, o jogo identifica o triângulo sob o personagem e interpola a altura Y dos três vértices. Essa consulta usa os mesmos dados da malha visível. Caminhos, asfalto e margens compartilham a malha estática. A água usa uma malha independente com cores por profundidade.
 
 ## Executar localmente
 

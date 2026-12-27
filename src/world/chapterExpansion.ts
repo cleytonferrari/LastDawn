@@ -1,0 +1,162 @@
+import {
+  buildCampsite,
+  buildFuelStation,
+  buildWorkshop,
+  buildWreck,
+} from '../entities/chapterSites.ts'
+import { pine } from '../entities/vegetation.ts'
+import type { Shapes } from '../graphics/shapes.ts'
+import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
+import { edge, mapBounds, roadZ } from './layout.ts'
+import type { Obstacle } from './movement.ts'
+import { groundHeight } from './terrain.ts'
+
+// Letra de estêncil na própria malha da placa, junto com a tinta desbotada.
+const glyphs: Record<string, string> = {
+  V: '101101101101010',
+  I: '111010010010111',
+  L: '100100100100111',
+  A: '010101111101101',
+  N: '101111111111101',
+  O: '111101101101111',
+  2: '111001111100111',
+  4: '101101111001001',
+  K: '101101110101101',
+  M: '101111111101101',
+  ' ': '000000000000000',
+}
+
+function destinationSign(shapes: Shapes, obstacles: Obstacle[]) {
+  const { box, group } = shapes
+  const x = 20.15,
+    z = -1.06
+  group('road-destination-sign')
+  for (const dx of [-0.72, 0.72]) {
+    obstacles.push({ x: x + dx, z, width: 0.12, depth: 0.13 })
+    box('#695b48', x + dx, 1, z, 0.12, 2, 0.13)
+  }
+  box('#77735d', x, 1.68, z - 0.087, 1.93, 0.76, 0.065)
+  box('#56664d', x, 1.68, z - 0.125, 1.85, 0.69, 0.026)
+  for (const { text, y, size, center } of [
+    { text: 'VILA NOVA', y: 1.94, size: 0.05, center: x },
+    { text: '24 KM', y: 1.61, size: 0.044, center: x - 0.23 },
+  ]) {
+    const left = center - ((text.length * 4 - 1) * size) / 2
+    for (const [i, letter] of [...text].entries()) {
+      for (const [pixel, paint] of [...glyphs[letter]].entries()) {
+        if (paint === '0') continue
+        box(
+          '#cfbf98',
+          left + (i * 4 + (pixel % 3)) * size,
+          y - Math.floor(pixel / 3) * size,
+          z - 0.142,
+          size * 1.01,
+          size * 1.01,
+          0.009,
+        )
+      }
+    }
+  }
+  box('#cfbf98', x + 0.46, 1.52, z - 0.142, 0.38, 0.044, 0.009)
+  for (const sign of [-1, 1])
+    box('#cfbf98', x + 0.59, 1.52 + sign * 0.048, z - 0.142, 0.15, 0.039, 0.009).rotation.z =
+      -sign * 0.72
+  chip(shapes, '#81765b', x - 0.83, 1.49, z - 0.14, 0.21, 0.2, 'xy', -0.35)
+}
+
+export function buildChapterExpansion(shapes: Shapes, obstacles: Obstacle[]) {
+  buildWorkshop(shapes, obstacles)
+  buildFuelStation(shapes, obstacles)
+  buildCampsite(shapes, obstacles)
+  buildWreck(shapes, obstacles)
+  destinationSign(shapes, obstacles)
+
+  const { box, group, cylinder, bend } = shapes
+  const random = seededRandom(229)
+  group('east-road-weathering', false)
+  for (let x = 11.84; x < mapBounds.maxX - 0.3; x += 1.48) {
+    for (let i = -2; i <= 2; i++) {
+      if (random() > 0.23)
+        box('#aa936c', x + i * 0.18, 0.081, roadZ, 0.13 + random() * 0.05, 0.006, 0.085)
+    }
+    const z = roadZ + (random() - 0.5) * 2.68
+    chip(shapes, '#554e46', x - 0.19, 0.078, z, 0.35 + random() * 0.73, 0.19, 'xz', random() - 0.5)
+  }
+  for (const sign of [-1, 1]) {
+    for (let x = 11.34; x < mapBounds.maxX - 0.34; x += 0.81) {
+      if (random() > 0.13)
+        box('#a79b81', x, 0.081, roadZ + sign * 1.36, 0.66 + random() * 0.12, 0.005, 0.045)
+    }
+  }
+  for (const [x, z, height] of [
+    [11.9, -8.9, 2.65],
+    [14.75, -9.45, 2.12],
+    [17.04, -9.78, 3.07],
+    [21.4, -9.46, 2.32],
+    [11.77, 6.25, 2.41],
+    [13.05, 8.32, 3.16],
+    [15.93, 7.52, 2.63],
+    [16.93, 9.52, 3.9],
+    [18.95, 6.56, 3.4],
+    [21.33, 7.92, 2.84],
+    [20.34, 3.47, 2.7],
+    [18.59, 2.2, 1.82],
+  ])
+    obstacles.push(pine(shapes, x, z, height))
+
+  group('east-verges', false)
+  for (const [x, z, radius] of [
+    [11.8, -5.27, 0.53],
+    [13.8, -7.98, 0.74],
+    [15.85, -5.48, 0.62],
+    [16.18, -9.03, 0.93],
+    [20.22, -9.56, 0.78],
+    [21.81, -6.54, 0.54],
+    [12.25, -1.16, 0.44],
+    [16.92, -1.02, 0.44],
+    [18.13, -1.32, 0.54],
+    [21.3, -0.67, 0.66],
+    [17.48, 2.61, 0.79],
+    [11.6, 3.33, 0.47],
+    [12.83, 6.15, 0.62],
+    [16.36, 4.95, 0.54],
+    [18.75, 7.3, 0.97],
+    [13.81, 9.68, 0.9],
+    [19.7, 9.9, 1.1],
+    [21.2, 5.15, 0.87],
+  ]) {
+    for (let i = 0; i < 17; i++) {
+      const a = random() * 2 * Math.PI
+      const r = Math.sqrt(random()) * radius
+      const px = Math.max(edge + 0.05, x + Math.cos(a) * r)
+      const pz = z + Math.sin(a) * r
+      const y = groundHeight(px, pz)
+      const height = 0.09 + random() * 0.28
+      bend(y)
+      cylinder(
+        pick(weathered.olive, random()),
+        px,
+        y + height * 0.4,
+        pz,
+        0.05 + height * 0.2,
+        height,
+        0,
+        4,
+      ).rotation.z = (random() - 0.5) * 1.1
+      if (i % 4 === 0) {
+        bend()
+        const size = 0.08 + random() * 0.21
+        cylinder(
+          pick(weathered.stone, random()),
+          px,
+          y + 0.026,
+          pz,
+          size,
+          0.06,
+          size * 0.72,
+          5,
+        ).rotation.y = a
+      }
+    }
+  }
+}

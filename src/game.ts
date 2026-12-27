@@ -22,7 +22,7 @@ import { bindInventoryDebug } from './ui/inventoryDebug'
 import { bindResourceDebug } from './ui/resourceDebug'
 import { bindTransfer } from './ui/transfer'
 import { catalog } from './items/catalog'
-import { container, house } from './world/layout'
+import { container, house, workshop, workshopDoor, workshopFloor } from './world/layout'
 import { houseDoor, houseFloor, towerCabin, towerDoor } from './world/roomLayout'
 import { platforms } from './world/traversal'
 
@@ -81,6 +81,7 @@ export async function initialize(advance: () => Promise<void>) {
       ],
     },
     roomView('tower', 'Cabine do posto', towerCabin, towerDoor, platforms.tower.y),
+    roomView('workshop', 'Galpão de manutenção', workshop, workshopDoor, workshopFloor),
     houseView,
   ]
   const actionView = bindInteraction(actions)

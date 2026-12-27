@@ -2,6 +2,8 @@ import {
   asphaltHalfWidth,
   edge,
   hills,
+  mapBounds,
+  mapWidth,
   roadZ,
   shoreDistance,
   shoulderHalfWidth,
@@ -11,11 +13,12 @@ import {
 
 const step = 0.25
 export const cells = side / step
-export const columns = cells + 1
-export const gridX = (i: number) => i * step - edge
+export const cellsX = mapWidth / step
+export const columns = cellsX + 1
+export const gridX = (i: number) => i * step + mapBounds.minX
 // Alinha os vértices à pista e aos acostamentos originais.
 export function gridZ(i: number) {
-  const z = gridX(i)
+  const z = i * step - edge
   if (z === -5.25) return roadZ - shoulderHalfWidth
   if (z === -5) return roadZ - asphaltHalfWidth
   if (z === -1.5) return roadZ + shoulderHalfWidth
@@ -37,13 +40,13 @@ function elevation(x: number, z: number) {
 }
 
 // Esta tabela é compartilhada pela malha e pela simulação. Não há raycasts por quadro.
-export const heights = Float32Array.from({ length: columns * columns }, (_, i) =>
+export const heights = Float32Array.from({ length: columns * (cells + 1) }, (_, i) =>
   elevation(gridX(i % columns), gridZ(Math.floor(i / columns))),
 )
 
 export function groundHeight(x: number, z: number) {
-  const u = Math.min(cells, Math.max(0, (x + edge) / step))
-  const col = Math.min(cells - 1, Math.floor(u))
+  const u = Math.min(cellsX, Math.max(0, (x - mapBounds.minX) / step))
+  const col = Math.min(cellsX - 1, Math.floor(u))
   const clampedZ = Math.min(edge, Math.max(-edge, z))
   let row = Math.min(cells - 1, Math.floor((clampedZ + edge) / step))
   if (clampedZ < gridZ(row)) row--

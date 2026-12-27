@@ -1,6 +1,9 @@
 // O posto permanece na origem. As dimensões são dadas no plano XZ.
 export const side = 22.5
 export const edge = side / 2
+export const mapBounds = { minX: -edge, maxX: side, minZ: -edge, maxZ: edge }
+export const mapWidth = mapBounds.maxX - mapBounds.minX
+export const mapCenterX = (mapBounds.minX + mapBounds.maxX) / 2
 export const roadZ = -3.3
 export const asphaltHalfWidth = 1.55
 export const shoulderHalfWidth = 1.835
@@ -14,6 +17,23 @@ export const crates = [
   { id: 'crate-road', x: 3.6, z: 1.44 },
 ]
 export const clearing = { x: 1.2, z: -8.65, width: 4.4, depth: 3.9 }
+
+// Reservas da campanha: as aproximações ainda não registram ações nem geram itens.
+export const workshop = { x: 15.1, z: 0.65, width: 4.3, depth: 3.2 }
+export const workshopDoor = { x: workshop.x, z: workshop.z - workshop.depth / 2 }
+export const workshopFloor = 0.035
+export const workbench = { x: 15.7, z: 1.65, width: 1.65, depth: 0.66 }
+export const campsite = { x: 14.5, z: 5.5 }
+export const wreck = { x: 13.7, z: -6.85, width: 3.2, depth: 1.55 }
+export const fuelStation = { x: 19.05, z: -7.35, width: 4.6, depth: 3.3 }
+export const fuelTank = { x: 19.55, z: -8.35, width: 1.9, depth: 0.82 }
+export const chapterExit = { x: mapBounds.maxX - 0.85, z: roadZ }
+export const chapterSites = {
+  'workshop-bench': { x: workbench.x, z: workbench.z - 0.75, radius: 0.85 },
+  'camp-hammer': { x: campsite.x + 1.35, z: campsite.z - 0.55, radius: 0.75 },
+  'wreck-metal': { x: wreck.x + 0.69, z: wreck.z + 1.24, radius: 0.8 },
+  'station-fuel': { x: fuelTank.x + 0.42, z: fuelTank.z + 0.85, radius: 0.85 },
+}
 
 export const lake = [
   { x: 8.5, z: 3.55, radius: 2.08 },
@@ -71,6 +91,29 @@ const paths = [
     [6.3, -6.4],
     [7.7, -8.15],
     [9.35, -8.5],
+  ],
+  [
+    [14.85, -1.64],
+    [workshopDoor.x, workshopDoor.z],
+  ],
+  [
+    [13.1, -1.6],
+    [12.25, -0.45],
+    [12.15, 2.9],
+    [12.85, 4.38],
+    [14.35, 4.58],
+  ],
+  [
+    [12.45, -4.96],
+    [12.2, -5.75],
+    [13.7, -5.56],
+  ],
+  [
+    [17.45, -4.92],
+    [17.6, -5.75],
+    [19.25, -6.35],
+    [20.7, -6.12],
+    [21.05, -4.96],
   ],
 ]
 

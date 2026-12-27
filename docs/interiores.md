@@ -7,6 +7,9 @@
   papéis e uma bandeja para a futura chave, à cadeira e ao armário revistável.
 - **Casa:** uma rampa baixa acompanha a soleira da porta. Há armário e baú revistáveis,
   detritos e uma bancada com espaço para a futura bateria.
+- **Galpão:** o vão aberto dá acesso à bancada de manutenção, à morsa e ao gaveteiro.
+  A bancada é cenográfica nesta etapa. O posto de combustível tem uma área coberta
+  aberta, percorrível entre os pilares, a bomba e o reservatório.
 
 `InteriorTransition` mantém estados exterior, entrando, interior e saindo, além de um
 progresso reversível em tempo real. O volume inclui altura e usa margens distintas para

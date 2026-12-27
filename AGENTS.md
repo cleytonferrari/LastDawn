@@ -8,6 +8,10 @@ A [Campanha 01](docs/campanha.md) prepara a caminhonete sucateada e os interiore
 casa, do contêiner e do posto. Preserve os encaixes visuais para bateria, combustível e
 chave. O cadeado é decorativo; objetivos, arrombamento, instalação e condução ficam fora desta etapa.
 
+O [plano do Capítulo 01](docs/campaign/chapter-01.md) divide a campanha em entregas.
+A Etapa A amplia o cenário a leste e prepara locais e pontos de interação. A Etapa B e
+as seguintes dependem da validação do usuário.
+
 ## Direção artística
 
 Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use oliva, musgo, terra, bege, cinza envelhecido e ferrugem nas próprias faces, com acentos de vermelho desbotado e amarelo queimado. Concentre capim, arbustos e detritos nos pontos de acúmulo: acostamentos, rachaduras, pés de paredes e margens. Use espaços vazios para destacar as rotas, o sobrevivente e os pontos interativos. Preserve projeção ortográfica, ângulo isométrico fixo, luz ambiente suave e sombras direcionais. A 100% de zoom, a maquete inteira deve caber na tela na posição inicial. A câmera acompanha o personagem nos três eixos com suavização exponencial.
@@ -45,6 +49,9 @@ Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use 
 - `src/camera/`: projeção e enquadramento isométrico.
 - `src/controls/`: `input.ts` unifica teclado, mouse, botões de zoom e Gamepad API. `gamepad.ts` concentra o mapeamento padrão e a zona morta radial.
 - `src/world/`: `world.ts` preserva a área original e coordena a montagem. `layout.ts` define dimensões, relevo, caminhos e posições. `terrain.ts` calcula alturas. `expansion.ts` e `lake.ts` distribuem os novos elementos. `movement.ts` resolve limites e colisões.
+- `src/world/chapterExpansion.ts` e `src/entities/chapterSites.ts`: montam a faixa leste,
+  com a geometria do galpão, acampamento, sucata e posto de combustível. Reutilize as
+  áreas reservadas em `layout.ts` ao registrar as futuras ações da campanha.
 - `src/world/setDressing.ts`: desgaste da estrada, agrupamentos de detritos e vegetação decorativa. Use uma semente independente e nunca registre esses detalhes como obstáculos ou superfícies de apoio.
 - `src/entities/`: sobrevivente articulado, torre, caminhonete, casa, contêiner e vegetação.
 - `tests/`: testes unitários com o executor nativo do Node.js 24.
@@ -61,7 +68,7 @@ Iniciar jogo redefine o relógio para 07:00 do dia 1 a 1×. O ciclo padrão dura
 
 O eixo Y representa altura. A distribuição da vegetação usa uma semente fixa para facilitar comparações visuais. `bake()` combina peças por objeto ou articulação com cores por vértice. Abra um `group(nome)` para cada obstáculo independente e `group(nome, false)` para detalhes sem oclusão. Use `bend(base)` para marcar peças flexíveis e `bend()` para voltar às rígidas. A troca de grupo limpa essa marca. Os vértices do cenário consolidado ficam em coordenadas mundiais. As sombras são atualizadas a cada quadro para acompanhar a animação.
 
-O mapa mede 22,5 × 22,5 unidades, centrado na origem. Preserve a semente e as coordenadas do posto. Mantenha `clearing` plana e livre de obstáculos e vegetação. Os arcos de `lake` definem tanto o leito quanto os bloqueios temporários da água. Os caminhos são pintados na superfície e não alteram o movimento.
+O mapa mede 33,75 × 22,5 unidades; a faixa leste acrescentada na Etapa A começa em X = 11,25. Use `mapBounds` para limitar a simulação. Preserve a semente e as coordenadas do posto. Mantenha `clearing` plana e livre de obstáculos e vegetação. Os arcos de `lake` definem tanto o leito quanto os bloqueios temporários da água. Os caminhos são pintados na superfície e não alteram o movimento.
 
 `groundHeight(x, z)` interpola os vértices do triângulo sob o jogador depois de resolver as colisões horizontais. A grade tem espaçamento nominal de 0,25 unidade, com linhas ajustadas às bordas da pista. Preserve a mesma diagonal na consulta e na malha. Use a consulta também para posicionar novos objetos nas encostas.
 

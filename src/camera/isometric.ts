@@ -2,7 +2,7 @@ import { Camera } from '@babylonjs/core/Cameras/camera'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Scene } from '@babylonjs/core/scene'
-import { edge } from '../world/layout'
+import { edge, mapCenterX, mapWidth } from '../world/layout'
 import { CameraRotation } from './rotation'
 
 export function createCamera(scene: Scene) {
@@ -22,7 +22,11 @@ export function createCamera(scene: Scene) {
   function aim() {
     // A 100%, enquadra a maquete a partir do centro, mesmo com o jogador na borda.
     const weight = Math.min(1, (viewZoom() - 1) * 2)
-    framing.set(target.x * weight, 1 + (target.y - 1) * weight, target.z * weight)
+    framing.set(
+      mapCenterX + (target.x - mapCenterX) * weight,
+      1 + (target.y - 1) * weight,
+      target.z * weight,
+    )
     framing.addToRef(offset, camera.position)
     camera.setTarget(framing)
   }
@@ -45,9 +49,12 @@ export function createCamera(scene: Scene) {
     zoom = value
     const engine = scene.getEngine()
     const aspect = engine.getRenderWidth() / engine.getRenderHeight()
-    // Projeção das diagonais da base, com folga para o relevo, as copas e a moldura.
+    // A diagonal enquadra a base em qualquer rotação; de perto, conserva a escala original.
+    const distance = Math.max(0, (2.5 - viewZoom()) / 1.5)
+    const diagonal =
+      edge * Math.SQRT2 + (Math.hypot(mapWidth / 2, edge) - edge * Math.SQRT2) * distance
     const halfHeight =
-      Math.max(edge * Math.sqrt(2 / 3) + 3.65, (edge * Math.SQRT2 + 1.25) / aspect) / viewZoom()
+      Math.max(diagonal / Math.sqrt(3) + 3.65, (diagonal + 1.25) / aspect) / viewZoom()
     camera.orthoTop = halfHeight
     camera.orthoBottom = -halfHeight
     camera.orthoRight = halfHeight * aspect

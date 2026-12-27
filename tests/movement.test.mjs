@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { direction } from '../src/controls/movement.ts'
+import { mapBounds } from '../src/world/layout.ts'
 import { move, playerRadius, walkSpeed } from '../src/world/movement.ts'
 import { rockKind, stepOffset, walkHeight } from '../src/world/surfaces.ts'
 import { groundHeight } from '../src/world/terrain.ts'
@@ -70,9 +71,10 @@ test('entrada quase paralela não atravessa a parede ao virar contra ela', () =>
 test('o corpo inteiro permanece sobre o terreno nos quatro cantos', () => {
   for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) {
     const pos = { x: 0, z: 0 }
-    move(pos, direction(new Set([key])), 8, [])
-    close(Math.abs(pos.x), 10.94)
-    close(Math.abs(pos.z), 10.94)
+    const dir = direction(new Set([key]))
+    move(pos, dir, 16, [])
+    close(pos.x, dir.x > 0 ? mapBounds.maxX - playerRadius : mapBounds.minX + playerRadius)
+    close(pos.z, dir.z > 0 ? mapBounds.maxZ - playerRadius : mapBounds.minZ + playerRadius)
   }
 })
 
