@@ -10,6 +10,14 @@ Os degraus e o tampo usam as medidas de `src/world/contacts.ts`. A partir delas,
 
 ## Ambientação e visibilidade
 
+### Interiores — trabalho em andamento
+
+A base experimental de interiores detecta a entrada no contêiner com margem na soleira,
+aproxima a câmera e revela progressivamente o teto e a parede voltada para a câmera.
+Ao sair, o enquadramento retorna ao zoom externo. A Fase 12.1 ainda está incompleta:
+ambientação, acústica, recipientes individuais, painel de interiores e validação visual
+permanecem pendentes.
+
 ### Direção artística
 
 A paisagem alterna terra seca, oliva e musgo. Vermelho desbotado, madeira gasta e ferrugem
@@ -109,7 +117,7 @@ Abra o endereço exibido pelo Vite (normalmente `http://localhost:5173`). Não �
 
 O carregamento mostra a proporção de etapas concluídas: módulo do jogo, ilustração, câmera, cenário, personagem e primeiro quadro da cena. O menu principal apresenta a [ilustração original do posto ao amanhecer](public/amanhecer.svg).
 
-- **Iniciar jogo** começa uma partida na posição inicial, com zoom de 200%.
+- **Iniciar jogo** começa uma partida na posição inicial, com zoom de 250%.
 - **Pausar** congela movimento, animações, câmera e zoom. Use **Continuar** para retomar do mesmo ponto.
 - **Ajuda** apresenta os comandos e retorna ao menu de origem. Se aberta pela pausa, a partida permanece suspensa.
 - **Voltar ao menu principal** encerra a partida atual. Não há salvamento.
@@ -129,11 +137,11 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 - `E` ou Cruz (✕): executar a ação indicada na tela.
 - `F` ou Quadrado (□): beber diretamente do lago quando essa opção estiver indicada.
 - `Tab` ou Triângulo: abrir ou fechar a mochila. `1`–`4` ou L1/R1 selecionam o acesso rápido.
-- Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 100% a 300%.
+- Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 100% a 250%.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
-- Tecla `0` ou botão de seta circular: voltar a 200%.
+- Tecla `0` ou botão de seta circular: voltar a 250%.
 
-A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. A 100%, é possível ver a maquete inteira a partir da posição inicial.
+A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. No interior do contêiner, a transição aproxima automaticamente a câmera até 330% e recupera o zoom escolhido ao sair. A 100%, é possível ver a maquete inteira a partir da posição inicial.
 
 ### Mochila e recursos — Fase 11.3
 
@@ -218,7 +226,7 @@ Conecte o controle por USB ou Bluetooth e abra o jogo em `localhost` ou HTTPS. C
 | R2 / RT            | Aproximar a câmera                                |
 | Cruz / A           | Interagir                                         |
 
-Quanto maior a pressão no gatilho, mais rápido o zoom muda, respeitando os limites de 100% a 300%. Se houver entradas simultâneas de movimento, o teclado tem prioridade, seguido pelo direcional e pelo analógico.
+Quanto maior a pressão no gatilho, mais rápido o zoom muda, respeitando os limites de 100% a 250% para o zoom escolhido pelo jogador. Se houver entradas simultâneas de movimento, o teclado tem prioridade, seguido pelo direcional e pelo analógico.
 
 A zona morta radial padrão é de 16%. Para compensar desvios do analógico, ajuste `gamepadConfig.deadzone` em `src/controls/gamepad.ts` para um valor de `0` a menos de `1`. O restante do curso é reescalado até a velocidade máxima.
 

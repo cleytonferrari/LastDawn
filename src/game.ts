@@ -21,6 +21,8 @@ import { bindInventoryDebug } from './ui/inventoryDebug'
 import { bindResourceDebug } from './ui/resourceDebug'
 import { bindTransfer } from './ui/transfer'
 import { catalog } from './items/catalog'
+import { container } from './world/layout'
+import { InteriorTransition } from './world/interiors'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -52,6 +54,19 @@ export async function initialize(advance: () => Promise<void>) {
     },
   )
   const { interactions, doors, traversal } = actions
+  const interior = new InteriorTransition({
+    id: 'container',
+    name: 'Contêiner abandonado',
+    bounds: {
+      minX: container.x - container.width / 2,
+      maxX: container.x + container.width / 2,
+      minZ: container.z - container.depth / 2,
+      maxZ: container.z + container.depth / 2,
+      minY: -0.3,
+      maxY: 0.8,
+    },
+    entrance: { x: entrance.x, z: entrance.z },
+  })
   const actionView = bindInteraction(actions)
   let colliderView: ReturnType<typeof createColliderView> | undefined
   const motion = createAmbientMotion(batches, water)
@@ -88,6 +103,8 @@ export async function initialize(advance: () => Promise<void>) {
       actions.reset()
       actionView.reset()
       camera.reset()
+      interior.reset()
+      camera.setInterior(0)
       input.reset()
       time.reset()
       clock.reset()
@@ -149,6 +166,8 @@ export async function initialize(advance: () => Promise<void>) {
     const { x, z } = position
     const passage = traversal.passage
     traversal.update(position, direction, seconds, player.yaw)
+    const interiorAmount = interior.update(position, seconds)
+    camera.setInterior(interiorAmount)
     const dx = position.x - x,
       dz = position.z - z
     const moving = Math.hypot(dx, dz) > 1e-6
@@ -244,6 +263,14 @@ export async function initialize(advance: () => Promise<void>) {
       support ? `${support}-deck` : traversalPose?.kind === 'vault' ? traversalPose.id : undefined,
       climbing && `${climbing}-ladder`,
     )
+    for (const batch of batches) {
+      if (
+        batch.mesh.name === 'container-deck' ||
+        batch.mesh.name === 'container-wall--1' ||
+        batch.mesh.name === 'container-wall--1-details'
+      )
+        batch.mesh.visibility = Math.min(batch.mesh.visibility, 1 - interiorAmount)
+    }
     scene.render()
     redraw = false
     const now = performance.now()

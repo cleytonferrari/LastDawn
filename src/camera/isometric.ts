@@ -7,6 +7,8 @@ import { edge } from '../world/layout'
 export function createCamera(scene: Scene) {
   const target = new Vector3(0, 1, 0)
   const offset = new Vector3(20, 20, -20)
+  let zoom = 2.5
+  let interior = 0
   const camera = new FreeCamera('isometric', target.add(offset), scene)
   camera.setTarget(target)
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA
@@ -18,11 +20,16 @@ export function createCamera(scene: Scene) {
     target.addToRef(offset, camera.position)
   }
   function project(zoom: number) {
+    currentZoom(zoom)
+  }
+  function currentZoom(value: number) {
+    zoom = value
     const engine = scene.getEngine()
     const aspect = engine.getRenderWidth() / engine.getRenderHeight()
     // Projeção das diagonais da base, com folga para o relevo, as copas e a moldura.
     const halfHeight =
-      Math.max(edge * Math.sqrt(2 / 3) + 3.65, (edge * Math.SQRT2 + 1.25) / aspect) / zoom
+      Math.max(edge * Math.sqrt(2 / 3) + 3.65, (edge * Math.SQRT2 + 1.25) / aspect) /
+      (zoom + (3.3 - zoom) * interior)
     camera.orthoTop = halfHeight
     camera.orthoBottom = -halfHeight
     camera.orthoRight = halfHeight * aspect
@@ -32,5 +39,9 @@ export function createCamera(scene: Scene) {
     target.set(0, 1, 0)
     target.addToRef(offset, camera.position)
   }
-  return { follow, project, reset, towardCamera: offset.normalizeToNew() }
+  function setInterior(amount: number) {
+    interior = amount
+    currentZoom(zoom)
+  }
+  return { follow, project, reset, setInterior, towardCamera: offset.normalizeToNew() }
 }

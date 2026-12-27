@@ -22,6 +22,7 @@ export function shippingContainer(shapes: Shapes) {
   box(paint, back, 0.96, z, 0.1, 1.86, depth)
   box(rust, x, 0.01, z, width, 0.02, depth)
   for (const sign of [-1, 1]) {
+    group(`container-wall-${sign}`)
     const side = z + sign * (depth / 2 - 0.05)
     walls.push({ x, z: side, width, depth: 0.14 })
     box(paint, x, 0.96, side, width, 1.86, 0.09)
@@ -66,6 +67,7 @@ export function shippingContainer(shapes: Shapes) {
       box(rust, x + end * (width / 2 - 0.065), 0.965, side, 0.14, 1.93, 0.13)
     for (const y of [0.09, 1.84]) box(rust, x, y, side, width, 0.15, 0.13)
   }
+  group('container-wall--1-details')
   box('#a89779', x - 0.94, 1.22, z - depth / 2, 0.98, 0.48, 0.04)
   for (let i = -1; i <= 1; i++)
     box('#343638', x - 0.94 + i * 0.23, 1.22, z - depth / 2 - 0.03, 0.106, 0.38, 0.03).rotation.z =

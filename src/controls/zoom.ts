@@ -1,6 +1,6 @@
-const initialZoom = 300
+const initialZoom = 250
 const minimumZoom = 100
-const maximumZoom = 300
+const maximumZoom = 250
 
 export function bindZoom(
   canvas: HTMLCanvasElement,
