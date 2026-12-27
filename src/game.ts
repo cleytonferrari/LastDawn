@@ -92,6 +92,7 @@ export async function initialize(advance: () => Promise<void>) {
   )
   await advance()
   const player = createPlayer(scene, shadows)
+  camera.reset(player.position)
   const interior = createInteriorView(
     scene,
     batches.map(({ mesh }) => mesh),
@@ -124,7 +125,7 @@ export async function initialize(advance: () => Promise<void>) {
       player.reset()
       actions.reset()
       actionView.reset()
-      camera.reset()
+      camera.reset(player.position)
       interior.reset()
       camera.setInterior(0)
       input.reset()

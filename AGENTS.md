@@ -1,4 +1,4 @@
-# LastDawn — guia de desenvolvimento
+# Primeiro Amanhecer — guia de desenvolvimento
 
 ## Propósito e escopo
 
@@ -50,7 +50,7 @@ Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use 
 - `tests/`: testes unitários com o executor nativo do Node.js 24.
 - `src/graphics/`: primitivas, materiais, agrupamento de objetos e geração da malha facetada em `terrainMesh.ts`.
 - `src/graphics/weathering.ts`: paletas por material, manchas facetadas e aleatoriedade reproduzível. Mantenha as manchas junto do grupo que as recebe, incluindo portas e peças que sofrem oclusão. Os detalhes repetidos do cenário são consolidados por lote com cores por vértice; não crie uma chamada de desenho por folha, flor ou fragmento.
-- `index.html`, `src/style.css`, `src/screens.css` e `public/`: interface, transições e recursos estáticos. `public/amanhecer.svg` é a ilustração original do menu.
+- `index.html`, `src/style.css`, `src/screens.css` e `public/`: interface, transições e recursos estáticos. As capas `public/posto-ao-amanhecer*.webp` preservam a paisagem de `public/amanhecer.svg` e usam o modelo do sobrevivente visto de costas, com enquadramentos para telas largas e verticais.
 - `prints/`: histórico visual do desenvolvimento. Ao receber um pedido de prints, siga [prints/AGENTS.md](prints/AGENTS.md) para criar o próximo conjunto de três capturas.
 
 ## Decisões técnicas

@@ -9,7 +9,7 @@ const percent = document.querySelector('#percent')!
 // Cada avanço corresponde a uma etapa concluída, sem temporizador de progresso.
 const stages = [
   'Carregando o jogo',
-  'Abrindo a ilustração',
+  'Preparando a imagem do menu',
   'Preparando a câmera',
   'Montando o cenário',
   'Criando o sobrevivente',
@@ -28,7 +28,11 @@ async function advance() {
 async function start() {
   const { initialize } = await import('./game')
   await advance()
-  await document.querySelector<HTMLImageElement>('#splash')!.decode()
+  // A capa é decorativa: uma falha na imagem não deve impedir o acesso ao menu.
+  await document
+    .querySelector<HTMLImageElement>('#splash img')!
+    .decode()
+    .catch(() => {})
   await advance()
   await initialize(advance)
 }

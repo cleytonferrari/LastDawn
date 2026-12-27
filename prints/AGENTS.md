@@ -1,4 +1,4 @@
-# Histórico visual do LastDawn
+# Histórico visual de Primeiro Amanhecer
 
 Esta pasta registra a evolução do jogo. Cada pedido de prints gera uma nova subpasta com **exatamente três capturas reais** da versão atual. O número identifica a sessão de captura, independentemente da fase de desenvolvimento.
 

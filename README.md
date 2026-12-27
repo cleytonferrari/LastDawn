@@ -1,4 +1,4 @@
-# LastDawn
+# Primeiro Amanhecer
 
 Jogo experimental de exploração, sobrevivência, coleta e reconstrução em uma maquete
 low-poly pós-apocalíptica. A vegetação retoma a estrada e as construções do posto
@@ -121,9 +121,12 @@ Abra o endereço exibido pelo Vite (normalmente `http://localhost:5173`). Não �
 
 ## Telas e navegação
 
-O carregamento mostra a proporção de etapas concluídas: módulo do jogo, ilustração, câmera, cenário, personagem e primeiro quadro da cena. O menu principal apresenta a [ilustração original do posto ao amanhecer](public/amanhecer.svg).
+O carregamento avança conforme conclui cada etapa: módulo do jogo, imagem do menu, câmera,
+cenário, personagem e primeiro quadro. A abertura combina a ilustração do posto ao amanhecer
+com o modelo do sobrevivente visto de costas. Há enquadramentos para
+[telas largas](public/posto-ao-amanhecer.webp) e [verticais](public/posto-ao-amanhecer-retrato.webp).
 
-- **Iniciar jogo** começa uma partida na posição inicial, com zoom de 250%.
+- **Iniciar jogo** começa na entrada oeste da estrada, atrás da caminhonete, com zoom de 250%.
 - **Pausar** congela movimento, animações, câmera e zoom. Use **Continuar** para retomar do mesmo ponto.
 - **Ajuda** apresenta os comandos e retorna ao menu de origem. Se aberta pela pausa, a partida permanece suspensa.
 - **Voltar ao menu principal** encerra a partida atual. Não há salvamento.
@@ -148,7 +151,7 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
 - Tecla `0` ou botão de seta circular: voltar a 250%.
 
-A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. Nos interiores, a transição aproxima automaticamente a câmera até 330% e recupera o zoom escolhido ao sair. A 100%, é possível ver a maquete inteira a partir da posição inicial.
+A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. Nos interiores, a transição aproxima automaticamente a câmera até 330% e recupera o zoom escolhido ao sair. Ao afastar até 100%, o enquadramento se abre para a maquete inteira.
 
 ### Mochila e recursos — Fase 11.3
 

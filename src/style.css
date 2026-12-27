@@ -259,6 +259,16 @@ button:disabled {
   box-shadow: -6px 0 0 -5px #21383340;
 }
 @media (max-width: 420px) {
+  #playing header {
+    gap: 10px;
+  }
+  #playing header h1 {
+    font-size: clamp(17px, 5vw, 21px);
+    gap: 6px;
+  }
+  #playing .fps {
+    flex-shrink: 0;
+  }
   button {
     width: 34px;
   }

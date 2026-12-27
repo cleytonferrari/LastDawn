@@ -3,23 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>LastDawn — Posto de vigia</title>
+    <meta name="theme-color" content="#152520" />
+    <title>Primeiro Amanhecer</title>
     <link rel="icon" href="/dawn.svg" />
   </head>
   <body data-screen="loading">
     <section id="loading" class="layer" aria-label="Carregamento">
       <div>
-        <h1><img src="/dawn.svg" alt="" />LastDawn</h1>
+        <h1><img src="/dawn.svg" alt="" />Primeiro Amanhecer</h1>
         <progress max="100" value="0" aria-label="Progresso da inicialização"></progress>
         <div class="status" role="status">
           <span id="step">Carregando o jogo</span><span id="percent">0%</span>
         </div>
       </div>
     </section>
-    <img id="splash" src="/amanhecer.svg" alt="" />
+    <picture id="splash">
+      <source media="(max-aspect-ratio: 1/1)" srcset="/posto-ao-amanhecer-retrato.webp" />
+      <img src="/posto-ao-amanhecer.webp" alt="" fetchpriority="high" />
+    </picture>
     <section id="menu" class="layer" aria-label="Menu principal" inert>
       <div class="title-block">
-        <h1><img src="/dawn.svg" alt="" />LastDawn</h1>
+        <h1><img src="/dawn.svg" alt="" /><span>Primeiro Amanhecer</span></h1>
         <div class="actions">
           <button data-action="start">
             <svg viewBox="0 0 24 24" fill="currentColor">
@@ -261,7 +265,7 @@
         <span role="status"></span><progress hidden aria-label="Progresso da ação"></progress>
       </div>
       <header>
-        <h1><img src="/dawn.svg" alt="" />LastDawn</h1>
+        <h1><img src="/dawn.svg" alt="" />Primeiro Amanhecer</h1>
         <div id="clock" role="timer"></div>
         <div class="fps">
           <span

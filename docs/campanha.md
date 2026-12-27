@@ -35,6 +35,6 @@ Na validação em Chrome a 1920 × 1080, os três interiores foram percorridos n
 teto e paredes e saque. A mensagem contextual tem contraste de cerca de 14,7:1
 mesmo sobre um fundo completamente branco.
 
-Com posição inicial e zoom fixos, um ciclo a 30× manteve 60 FPS nos quatro períodos
+Com posição fixa no centro da maquete e zoom fixo, um ciclo a 30× manteve 60 FPS nos quatro períodos
 nas duas versões. No Chrome headless a 1920 × 1080, o tempo médio de tarefas da thread
 principal passou de 4,58 para 7,01 ms por quadro. A medição não estima a margem da GPU.

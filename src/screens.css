@@ -18,10 +18,17 @@
   padding: 20px;
 }
 #splash {
-  object-fit: cover;
-  object-position: 56% center;
+  display: block;
+  background: #e3c8a1;
   z-index: 1;
   pointer-events: none;
+}
+#splash img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 56% center;
 }
 .layer:not([inert]),
 body[data-backdrop='menu'] #splash {
@@ -38,11 +45,16 @@ body[data-backdrop='menu'] #splash {
   opacity: 0;
 }
 #loading {
-  background: radial-gradient(ellipse, #faf8e9, #c4d5d2);
+  background: radial-gradient(ellipse at 50% 35%, #31433a, #152520 72%);
+  color: #fff2d8;
   z-index: 5;
 }
 #loading h1 {
-  font-size: clamp(36px, 6vw, 72px);
+  font-size: clamp(28px, 6vw, 64px);
+  line-height: 1.08;
+}
+#loading h1 img {
+  flex: none;
 }
 #loading progress {
   display: block;
@@ -51,7 +63,7 @@ body[data-backdrop='menu'] #splash {
   height: 7px;
   appearance: none;
   border: 0;
-  background: #21383320;
+  background: #fff2d82b;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -73,28 +85,32 @@ progress::-moz-progress-bar {
 }
 #menu {
   justify-items: start;
-  padding-left: 9vw;
+  align-items: safe center;
+  padding: 24px 6vw 24px 9vw;
   z-index: 2;
 }
 .title-block {
+  max-width: 100%;
   transform: translateY(-5vh);
 }
 #menu h1 {
-  font-size: clamp(48px, 6.7vw, 128px);
+  font-size: clamp(32px, 4.8vw, 99px);
   line-height: 1;
   gap: 0.18em;
   margin-bottom: 0.62em;
-  letter-spacing: -0.043em;
+  letter-spacing: -0.055em;
+  text-shadow: 0 1px 8px #fff3cd75;
 }
 #menu h1 img {
   width: 1.16em;
+  flex: none;
 }
 .actions {
   display: grid;
   gap: 12px;
 }
 #menu .actions {
-  width: clamp(238px, 21vw, 354px);
+  width: min(100%, clamp(238px, 21vw, 354px));
 }
 .actions button {
   width: 100%;
@@ -192,16 +208,22 @@ thead {
 }
 @media (max-aspect-ratio: 1/1) {
   #splash {
-    object-position: 65% center;
+    background: #182f29;
+  }
+  #splash img {
+    height: 82%;
+    object-position: 48% center;
   }
   #menu {
     justify-items: center;
-    align-items: end;
-    padding: 22px 15px 8vh;
-    background: linear-gradient(transparent 44%, #142a26bf 84%);
+    align-items: safe end;
+    padding: 24px 20px max(24px, 5dvh);
+    background: linear-gradient(180deg, #182f2900 56%, #182f29c7 75%, #182f29 86%);
+    text-align: center;
   }
   #menu h1 {
-    font-size: min(13vw, 80px);
+    justify-content: center;
+    font-size: clamp(28px, 8.2vw, 56px);
     color: #fff9e8;
     text-shadow: 0 2px 12px #162e29;
   }
@@ -210,6 +232,14 @@ thead {
   }
   #menu .actions {
     margin: auto;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 530px) {
+  .title-block {
+    transform: none;
+  }
+  #menu h1 {
+    font-size: clamp(32px, 9vh, 54px);
   }
 }
 @media (max-width: 520px), (max-height: 650px) {

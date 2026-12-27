@@ -5,7 +5,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import { createShapes } from '../graphics/shapes'
 import { walkSpeed } from '../world/movement.ts'
 import type { ContactPose } from '../world/contacts.ts'
-import { lake, waterY } from '../world/layout.ts'
+import { lake, playerStart, waterY } from '../world/layout.ts'
 import { groundHeight } from '../world/terrain.ts'
 
 export type Gesture = 'water' | 'search' | 'door' | 'climb' | 'vault'
@@ -37,7 +37,6 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
   const hair = '#9a835d'
   const beard = '#806749'
   const root = new TransformNode('survivor', scene)
-  root.rotation.y = (3 * Math.PI) / 4
 
   function joint(name: string, x: number, y: number, parent = root) {
     const node = new TransformNode(name, scene)
@@ -298,11 +297,13 @@ export function createPlayer(scene: Scene, shadows: ShadowGenerator) {
     }
   }
   function reset() {
-    root.position.set(0, 0, 0)
-    root.rotation.y = (3 * Math.PI) / 4
+    const { x, z, yaw } = playerStart
+    root.position.set(x, groundHeight(x, z), z)
+    root.rotation.y = yaw
     phase = time = stride = 0
     animate(0, 0, 0)
   }
+  reset()
   return {
     position: root.position,
     meshes: root.getChildMeshes(),
