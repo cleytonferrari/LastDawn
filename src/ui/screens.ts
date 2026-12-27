@@ -14,6 +14,7 @@ export function createScreens(
   transfer: ReturnType<typeof bindTransfer>,
   crafting: ReturnType<typeof bindCrafting>,
   sound: () => void,
+  showObjectives: () => void,
 ) {
   const flow = createFlow()
   let buttons: HTMLButtonElement[] = []
@@ -23,7 +24,8 @@ export function createScreens(
     if (!buttons.length) return
     selected = (index + buttons.length) % buttons.length
     buttons[selected].focus({ preventScroll: true })
-    if (flow.screen !== 'help') buttons[selected].scrollIntoView({ block: 'nearest' })
+    if (flow.screen !== 'help' && flow.screen !== 'objectives')
+      buttons[selected].scrollIntoView({ block: 'nearest' })
   }
 
   function send(action: Action, storage?: Storage) {
@@ -48,8 +50,8 @@ export function createScreens(
     if (flow.screen === 'inventory') inventory.open()
     if (flow.screen === 'transfer' && storage) transfer.open(storage)
     if (flow.screen === 'crafting') crafting.refresh()
-    const restore =
-      previous === 'help' ? buttons.findIndex((button) => button.dataset.action === 'help') : 0
+    if (flow.screen === 'objectives') showObjectives()
+    const restore = buttons.findIndex((button) => button.dataset.action === previous)
     select(Math.max(0, restore))
   }
 
@@ -79,8 +81,11 @@ export function createScreens(
     if (key === 'left' || key === 'right') return
     if (flow.playing && key !== 'options') return
     sound()
-    if (flow.screen === 'help' && (key === 'next' || key === 'previous')) {
-      document.getElementById('help')!.scrollBy(0, key === 'next' ? 140 : -140)
+    if (
+      (flow.screen === 'help' || flow.screen === 'objectives') &&
+      (key === 'next' || key === 'previous')
+    ) {
+      document.getElementById(flow.screen)!.scrollBy(0, key === 'next' ? 140 : -140)
       return
     }
     if (key === 'options' || key === 'back') send(key)

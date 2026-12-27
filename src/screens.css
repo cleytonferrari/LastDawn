@@ -176,6 +176,24 @@ h2 {
 .panel small {
   color: #52675a;
 }
+#objectives {
+  align-items: safe center;
+}
+#objectives .panel {
+  width: min(100%, 560px);
+}
+#objectives ul {
+  padding-inline-start: 1.25em;
+}
+#objectives li + li {
+  margin-top: 0.45em;
+}
+#objectives li p {
+  margin: 0.25em 0;
+}
+#objectives .actions {
+  margin-top: 24px;
+}
 #help .panel {
   width: min(100%, 740px);
 }

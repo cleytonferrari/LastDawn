@@ -17,7 +17,7 @@ test('carregamento bloqueia a partida e ajuda retorna ao menu de origem', () => 
   assert.equal(flow.playing, false)
 })
 
-test('pausa e ajuda suspendem a simulação até continuar', () => {
+test('pausa, ajuda e objetivos suspendem a simulação até continuar', () => {
   const flow = createFlow()
   flow.send('ready')
   flow.send('start')
@@ -28,6 +28,12 @@ test('pausa e ajuda suspendem a simulação até continuar', () => {
   assert.equal(flow.backdrop, 'world')
   assert.equal(flow.playing, false)
   flow.send('options')
+  assert.equal(flow.screen, 'pause')
+  flow.send('objectives')
+  assert.equal(flow.screen, 'objectives')
+  assert.equal(flow.backdrop, 'world')
+  assert.equal(flow.playing, false)
+  flow.send('back')
   assert.equal(flow.screen, 'pause')
   flow.send('resume')
   assert.equal(flow.playing, true)

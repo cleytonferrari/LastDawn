@@ -98,7 +98,7 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
 
 ## Progresso
 
-- Planejamento e divisão técnica documentados. Etapas G–I aguardam implementação.
+- Planejamento e divisão técnica documentados. Etapas H–I aguardam implementação.
 - Etapa A implementada: expansão, rotas pedestres, colisores, interior do galpão e
   reservas dos pontos da missão. Os 82 testes automatizados incluem alcance aos novos
   locais, continuidade da pista, descarte no galpão e limites da maquete.
@@ -186,4 +186,13 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
   com devolução do galão vazio. Para isolar a recuperação, os itens iniciais foram
   fornecidos pelo F2. DualSense físico não foi testado.
 - [Capturas da Etapa F](../../prints/018): diagnóstico, bateria instalada e
-  abastecimento. Aguardando validação para iniciar a Etapa G.
+  abastecimento. Aprovada para prosseguir.
+- Etapa G implementada: **Pausa → Objetivos** reúne descobertas da partida. A primeira
+  tentativa de partida revela o próximo impedimento; o painel também reconhece os
+  reparos feitos antes do diagnóstico. As pistas mudam conforme a mochila e o veículo,
+  sem marcadores no mapa. Revistar a bandeja, a bancada ou a prateleira pela primeira
+  vez com o item presente registra a descoberta, mesmo se a mochila estiver cheia.
+  Uma nova partida limpa as anotações.
+- Os 98 testes, o lint, a formatação e o build passaram. A validação visual do painel
+  e o teste com DualSense físico ainda estão pendentes. A Etapa H depende da aprovação
+  desta entrega.

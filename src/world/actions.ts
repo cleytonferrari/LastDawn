@@ -30,6 +30,13 @@ import {
 } from './roomLayout.ts'
 import { ToolLock } from './toolLock.ts'
 import { TruckRecovery, truckAccess, truckParts } from './truck.ts'
+import { ChapterProgress, type ChapterFact } from './chapterProgress.ts'
+
+const campaignDiscoveries: Partial<Record<ItemId, readonly [ChapterFact, string]>> = {
+  'truck-key': ['key-found', 'Encontrou a chave da caminhonete.'],
+  'car-battery': ['battery-found', 'Encontrou uma bateria na bancada.'],
+  'empty-fuel-can': ['fuel-can-found', 'Encontrou um galão vazio na prateleira.'],
+}
 
 export function createWorldActions(
   obstacles: Obstacle[],
@@ -51,6 +58,7 @@ export function createWorldActions(
   let opened: Storage | undefined
   let craftingRequested = false
   const truck = new TruckRecovery()
+  const chapter = new ChapterProgress()
   const grounded = () => !traversal.platform && !traversal.passage && truck.cabin === 'outside'
   const onTower = () => traversal.platform === 'tower' && !traversal.passage
   const containerLock = new ToolLock('crowbar')
@@ -231,6 +239,12 @@ export function createWorldActions(
       gesture: 'search',
       execute: () => {
         opened = resources.discover(id)
+        const item = storage.campaignItem
+        const discovery = item && storage.inventory.quantity(item) && campaignDiscoveries[item]
+        if (discovery) {
+          const [fact, message] = discovery
+          if (chapter.record(fact)) return message
+        }
       },
     })
   }
@@ -263,6 +277,7 @@ export function createWorldActions(
         execute: () => {
           const blocker = craftBlocker(pack, recipe)
           const made = !blocker && pack.exchange(recipe.materials, recipe.output)
+          if (made && recipe.output.id === 'crowbar') chapter.record('crowbar-made')
           feedback(made)
           return made
             ? `${catalog[recipe.output.id].name} +${recipe.output.quantity}`
@@ -335,6 +350,7 @@ export function createWorldActions(
             : `Trancado. É preciso um ${tool}.`
         syncLocks()
         door.toggle()
+        chapter.record(lock.state === containerLock ? 'container-opened' : 'house-opened')
         return lock.released
       },
     })
@@ -376,7 +392,10 @@ export function createWorldActions(
     areas: [{ ...truckAccess.seat, radius: 0.3 }],
     available: () => truck.cabin === 'seated',
     label: () => 'Tentar dar partida',
-    execute: () => truck.diagnose(pack),
+    execute: () => {
+      chapter.record('truck-inspected')
+      return truck.diagnose(pack)
+    },
     secondary: {
       label: () => 'Sair da cabine',
       execute: () => {
@@ -527,6 +546,7 @@ export function createWorldActions(
     syncLocks()
     traversal.reset()
     truck.reset()
+    chapter.reset()
     truckView.reset()
     restoreResources(false)
   }
@@ -538,6 +558,7 @@ export function createWorldActions(
     doorways,
     traversal,
     truck,
+    chapter,
     driverDoor,
     resources,
     reset,

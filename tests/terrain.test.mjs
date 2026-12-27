@@ -430,11 +430,19 @@ test('busca da prateleira exige portas abertas e acesso pelo interior', () => {
   press(inside)
   assert.equal(interactions.selected.id, 'container-storage')
   assert.equal(actions.takeOpened(), undefined)
-  interactions.update(inside, 0, false, false, 2)
+  assert.equal(
+    interactions.update(inside, 0, false, false, 2),
+    'Encontrou um galão vazio na prateleira.',
+  )
   const opened = actions.takeOpened()
   assert.equal(opened.id, 'container-storage')
   assert.equal(opened.inventory.quantity('empty-fuel-can'), 1)
+  assert.ok(actions.chapter.has('container-opened'))
+  assert.ok(actions.chapter.has('fuel-can-found'))
+  assert.equal(press(inside), undefined)
+  assert.equal(actions.takeOpened(), opened)
   actions.reset()
+  assert.deepEqual(actions.chapter.discoveries, [])
 })
 
 for (const { id, entrance, floor, containerId, level, mission, item, approach } of [
@@ -775,7 +783,9 @@ test('a cabine tem porta articulada, entrada, diagnóstico e saída validada', (
   assert.ok(
     Math.hypot(p.x - truckAccess.seat.x, p.y - truckAccess.seat.y, p.z - truckAccess.seat.z) < 1e-8,
   )
+  assert.equal(actions.chapter.has('truck-inspected'), false)
   assert.equal(press(), 'Falta a chave da caminhonete.')
+  assert.equal(actions.chapter.has('truck-inspected'), true)
   backpack.add('truck-key', 1)
   assert.equal(press(), 'Falta a bateria da caminhonete.')
   assert.equal(actions.discard(0, 1, p, 0), 0)

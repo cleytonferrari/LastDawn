@@ -9,6 +9,7 @@ import { createColliderView } from './rendering/colliders'
 import { createScreens } from './ui/screens'
 import { bindClock } from './ui/clock'
 import { bindInteraction } from './ui/interaction'
+import { bindObjectives } from './ui/objectives'
 import { WorldTime } from './world/time'
 import { Wind } from './world/wind'
 import { entrance } from './entities/container'
@@ -163,6 +164,7 @@ export async function initialize(advance: () => Promise<void>) {
     transfer,
     crafting,
     () => audio.play('menu', 'interface'),
+    bindObjectives(actions.chapter, inventory, truck),
   )
   const clock = bindClock(time, wind, () => screens.flow.playing)
   document.addEventListener('visibilitychange', () => clock.frames.interrupt())

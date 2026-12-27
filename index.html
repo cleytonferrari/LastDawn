@@ -53,9 +53,23 @@
         <h2>Jogo pausado</h2>
         <div class="actions">
           <button data-action="resume">Continuar</button>
+          <button data-action="objectives">Objetivos</button>
           <button data-action="help">Ajuda</button>
           <button data-action="menu">Voltar ao menu principal</button>
         </div>
+      </div>
+    </section>
+    <section id="objectives" class="layer overlay" aria-labelledby="objectives-title" inert>
+      <div class="panel">
+        <small>CAPÍTULO 01</small>
+        <h2 id="objectives-title">Objetivos</h2>
+        <p id="objectives-summary"></p>
+        <ul id="objectives-list"></ul>
+        <div id="objectives-notes" hidden>
+          <h3>Descobertas</h3>
+          <ul></ul>
+        </div>
+        <div class="actions"><button data-action="back">Voltar</button></div>
       </div>
     </section>
     <section id="help" class="layer overlay" aria-label="Ajuda" inert>
