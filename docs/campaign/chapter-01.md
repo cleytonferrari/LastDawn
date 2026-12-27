@@ -98,7 +98,7 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
 
 ## Progresso
 
-- Planejamento e divisão técnica documentados. Etapas B–I aguardam implementação.
+- Planejamento e divisão técnica documentados. Etapas C–I aguardam implementação.
 - Etapa A implementada: expansão, rotas pedestres, colisores, interior do galpão e
   reservas dos pontos da missão. Os 82 testes automatizados incluem alcance aos novos
   locais, continuidade da pista, descarte no galpão e limites da maquete.
@@ -110,4 +110,23 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
   são leituras pontuais. DualSense físico, médias por período e duração da campanha
   ainda não foram validados nesta entrega.
 - [Capturas da Etapa A](../../prints/012): visão geral, interior do galpão e estrada
-  junto ao posto de combustível. Aguardando validação para iniciar a Etapa B.
+  junto ao posto de combustível. Etapa aprovada e registrada no commit `b2b292c`.
+- Etapa B implementada: chave na bandeja do posto de vigia, bateria na bancada da casa,
+  martelo no caixote do acampamento, barra no veículo sucateado e galão vazio no
+  contêiner. Todos reutilizam a busca e a transferência. Os sete itens têm IDs estáveis,
+  modelos low-poly e ícones de 160 × 160 renderizados a partir desses modelos; pé de
+  cabra e galão cheio podem ser inspecionados em desenvolvimento.
+- A mochila cheia deixa o item na origem, e o descarte só ocorre quando existe um ponto
+  recuperável no mesmo nível. A restauração de recursos em F2 preserva os itens de
+  campanha na mochila, no chão e nos recipientes. Iniciar nova partida repõe o saque
+  original.
+- **F2 → Componentes da caminhonete** mostra a bateria presente ou ausente, a porta do
+  motorista e a tampa do tanque fechadas ou abertas e o capô empenado, aberto ou ausente.
+  A prévia altera somente a aparência. Instalação, abastecimento e uso do veículo entram
+  em etapas posteriores.
+- Os 87 testes incluem as cinco origens dos itens, mochila cheia, descarte recuperável,
+  restauração em F2 e independência visual da caminhonete. `npm run lint`,
+  `npm run format:check` e `npm run build` também passaram. No Chrome, a prévia do
+  veículo e os sete ícones na mochila foram conferidos; DualSense físico não foi testado.
+- [Capturas da Etapa B](../../prints/013): caminhonete abandonada, componentes em prévia
+  e itens de demonstração na mochila. Aguardando validação para iniciar a Etapa C.

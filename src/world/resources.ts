@@ -1,4 +1,4 @@
-import { catalog, type ItemId } from '../items/catalog.ts'
+import { catalog, isCampaignItem, type ItemId } from '../items/catalog.ts'
 import { Inventory } from '../items/inventory.ts'
 import { looseLayout, storageLayout, type StorageDefinition } from './resourceLayout.ts'
 import type { ResourcePosition } from './traversal.ts'
@@ -28,19 +28,34 @@ export class WorldResources {
     this.reset()
   }
 
-  reset(seed = 113) {
+  reset(seed = 113, preserveCampaign = false) {
     let state = seed >>> 0
     for (const storage of this.containers.values()) {
       storage.discovered = false
-      storage.inventory.reset()
-      for (const [item, min, max] of storage.loot) {
+      const { inventory, loot, campaignItem } = storage
+      if (preserveCampaign) {
+        for (let index = 0; index < inventory.capacity; index++) {
+          const stack = inventory.slot(index)
+          if (stack && !isCampaignItem(stack.id)) inventory.take(index, stack.quantity)
+        }
+      } else {
+        inventory.reset()
+      }
+      for (const [item, min, max] of loot) {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0
         const quantity = min + Math.floor((state / 2 ** 32) * (max - min + 1))
-        if (quantity) storage.inventory.add(item, quantity)
+        if (quantity) inventory.add(item, quantity)
       }
+      if (!preserveCampaign && campaignItem) inventory.add(campaignItem, 1)
     }
-    this.loose.clear()
-    this.nextId = 0
+    if (preserveCampaign) {
+      for (const [id, { item }] of this.loose) {
+        if (!isCampaignItem(item)) this.loose.delete(id)
+      }
+    } else {
+      this.loose.clear()
+      this.nextId = 0
+    }
     looseLayout.forEach(({ item, quantity, x, z }, index) => {
       const id = `resource-initial-${index}`
       this.loose.set(id, { id, item, quantity, position: this.project({ x, z }) })

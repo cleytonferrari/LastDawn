@@ -1,7 +1,14 @@
 import type { ItemId } from '../items/catalog.ts'
-import { container, crates, truckPosition } from './layout.ts'
+import { chapterSites, container, crates, truckPosition } from './layout.ts'
 import type { Area } from './interactions.ts'
-import { houseChest, houseCupboard, houseFloor, towerLocker } from './roomLayout.ts'
+import {
+  houseBench,
+  houseChest,
+  houseCupboard,
+  houseFloor,
+  towerLocker,
+  towerTable,
+} from './roomLayout.ts'
 import { platforms } from './traversal.ts'
 
 type Loot = readonly [id: ItemId, min: number, max: number]
@@ -17,6 +24,7 @@ export type StorageDefinition = {
   capacity: number
   areas: Area[]
   loot: Loot[]
+  campaignItem?: ItemId
   interior?: 'container' | 'tower' | 'house'
 }
 
@@ -35,6 +43,7 @@ export const storageLayout: StorageDefinition[] = [
     name: 'Contêiner',
     interior: 'container',
     capacity: 8,
+    campaignItem: 'empty-fuel-can',
     areas: [{ x: container.x, z: container.z, radius: 1.65 }],
     loot: [
       ['wood', 2, 5],
@@ -108,6 +117,44 @@ export const storageLayout: StorageDefinition[] = [
       ['scrap', 1, 2],
       ['wood', 1, 2],
     ],
+  },
+  {
+    id: 'tower-key-tray',
+    object: 'tower-interior-table',
+    name: 'Bandeja da cabine',
+    interior: 'tower',
+    capacity: 4,
+    areas: [{ x: towerTable.x - 0.32, z: towerTable.z - 0.2, y: platforms.tower.y, radius: 0.67 }],
+    loot: [],
+    campaignItem: 'truck-key',
+  },
+  {
+    id: 'house-battery-bench',
+    object: 'house-workbench',
+    name: 'Bancada da casa',
+    interior: 'house',
+    capacity: 4,
+    areas: [{ x: houseBench.x - 0.4, z: houseBench.z, y: houseFloor, radius: 0.7 }],
+    loot: [],
+    campaignItem: 'car-battery',
+  },
+  {
+    id: 'camp-supplies',
+    object: 'camp-supply-crate',
+    name: 'Caixote do acampamento',
+    capacity: 4,
+    areas: [chapterSites['camp-hammer']],
+    loot: [],
+    campaignItem: 'hammer',
+  },
+  {
+    id: 'wreck-parts',
+    object: 'salvage-wreck',
+    name: 'Compartimento do veículo sucateado',
+    capacity: 4,
+    areas: [chapterSites['wreck-metal']],
+    loot: [],
+    campaignItem: 'metal-bar',
   },
 ]
 

@@ -2,6 +2,26 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { Shapes } from '../graphics/shapes.ts'
 import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
+import { buildBattery } from '../items/models.ts'
+
+const batteryBay = { x: 1.36, y: 0.893, z: -0.49 }
+const driverHinge = { x: 0.78, y: 0, z: -0.773 }
+const hoodHinge = { x: 0.86, y: 1.14, z: 0 }
+const fuelHinge = { x: -1.48, y: 1.01, z: -0.784 }
+
+export type TruckVisualState = {
+  batteryInstalled: boolean
+  driverDoorOpen: boolean
+  hood: 'bent' | 'open' | 'missing'
+  fuelPortOpen: boolean
+}
+
+export const abandonedTruck: Readonly<TruckVisualState> = {
+  batteryInstalled: false,
+  driverDoorOpen: false,
+  hood: 'bent',
+  fuelPortOpen: false,
+}
 
 export function truck(shapes: Shapes, x: number, z: number) {
   const { box, cylinder, facet, group } = shapes
@@ -74,6 +94,9 @@ export function truck(shapes: Shapes, x: number, z: number) {
   }
   group('truck-bumper-rear')
   box(metal, x - 1.77, 0.54, z + 0.21, 0.12, 0.115, 1.08).rotation.y = -0.09
+  group('truck-ignition')
+  cylinder('#817a67', x + 0.654, 1.174, z - 0.49, 0.085, 0.036).rotation.z = Math.PI / 2
+  box('#34332c', x + 0.632, 1.174, z - 0.49, 0.012, 0.016, 0.044).rotation.x = -0.15
   group('truck-cabin')
   box(interior, x + 0.28, 1.013, z, 1.31, 0.094, 1.22)
   box('#5d5041', x + 0.08, 1.17, z, 0.2, 0.38, 0.91).rotation.z = 0.14
@@ -145,6 +168,7 @@ export function truck(shapes: Shapes, x: number, z: number) {
     }
     group(`truck-lamps-${side}`)
     box('#453b30', x + 1.771, 0.895, z + side * 0.54, 0.102, 0.21, 0.31)
+    group(`truck-lenses-${side}`)
     if (side > 0) box('#a99f82', x + 1.829, 0.917, z + 0.59, 0.027, 0.096, 0.142).rotation.x = 0.29
     box('#754e43', x - 1.758, 0.923, z + side * 0.605, 0.047, 0.11, 0.17)
     for (const axle of [-1.13, 1.13]) {
@@ -202,8 +226,15 @@ export function truck(shapes: Shapes, x: number, z: number) {
   box('#31332e', x + 1.66, 0.938, z, 0.12, 0.43, 0.81)
   for (let i = -3; i <= 3; i++) box(metal, x + 1.731, 0.945, z + i * 0.091, 0.023, 0.31, 0.023)
   box('#3c3931', x + 1.43, 1.077, z + 0.28, 0.41, 0.072, 0.071).rotation.y = 0.39
+  group('truck-fuel-tank')
+  box('#595344', x - 1.27, 0.5, z + 0.13, 0.62, 0.21, 1.02)
+  cylinder('#49443a', x - 1.37, 1.007, z - 0.781, 0.126, 0.044).rotation.x = Math.PI / 2
+  cylinder('#6e6656', x - 1.37, 1.007, z - 0.808, 0.097, 0.022).rotation.x = Math.PI / 2
+  group('truck-fuel-flap')
+  box(shadow, x - 1.378, 1.009, z - 0.821, 0.202, 0.156, 0.031)
+  box(faded, x - 1.32, 1.011, z - 0.844, 0.043, 0.024, 0.014)
   group('truck-battery-tray')
-  box('#765541', x + 1.36, 0.893, z - 0.49, 0.39, 0.056, 0.32)
+  box('#765541', x + batteryBay.x, batteryBay.y, z + batteryBay.z, 0.39, 0.056, 0.32)
   for (const side of [-1, 1]) {
     box(metal, x + 1.36, 0.935, z - 0.49 + side * 0.144, 0.39, 0.036, 0.028)
     box(
@@ -216,6 +247,14 @@ export function truck(shapes: Shapes, x: number, z: number) {
       0.045,
     )
   }
+  group('truck-battery')
+  buildBattery(
+    shapes,
+    x + batteryBay.x,
+    batteryBay.y + 0.028 + 0.453 * 0.25,
+    z + batteryBay.z,
+    0.25,
+  )
   group('truck-hood')
   panel(faded, [0.86, 1.13, -0.69, 0.99, 1.49, -0.67, 1.19, 1.59, 0.53, 0.86, 1.15, 0.71])
   panel(shadow, [0.99, 1.49, -0.67, 1.13, 1.61, -0.69, 1.18, 1.57, -0.19, 1.19, 1.59, 0.53])
@@ -224,7 +263,26 @@ export function truck(shapes: Shapes, x: number, z: number) {
   for (const y of [0.702, 0.759, 0.809]) box(metal, x + 1.812, y, z, 0.024, 0.014, 0.72)
 }
 
-export function prepareTruckDriverDoor(mesh: Mesh, x: number, z: number) {
-  mesh.unfreezeWorldMatrix()
-  mesh.setPivotPoint(new Vector3(x + 0.78, 0, z - 0.773))
+export function createTruckView(meshes: readonly Mesh[], x: number, z: number) {
+  const byName = new Map(meshes.map((mesh) => [mesh.name, mesh]))
+  function hinged(name: string, pivot: { x: number; y: number; z: number }) {
+    const mesh = byName.get(name)!
+    mesh.unfreezeWorldMatrix()
+    mesh.setPivotPoint(new Vector3(x + pivot.x, pivot.y, z + pivot.z))
+    return mesh
+  }
+  const driverDoor = hinged('truck-door-driver', driverHinge)
+  const hood = hinged('truck-hood', hoodHinge)
+  const fuelFlap = hinged('truck-fuel-flap', fuelHinge)
+  const battery = byName.get('truck-battery')!
+
+  function apply(state: TruckVisualState) {
+    driverDoor.rotation.y = state.driverDoorOpen ? -1.08 : 0
+    hood.setEnabled(state.hood !== 'missing')
+    hood.rotation.z = state.hood === 'open' ? 0.48 : 0
+    fuelFlap.rotation.y = state.fuelPortOpen ? 1.17 : 0
+    battery.setEnabled(state.batteryInstalled)
+  }
+  apply(abandonedTruck)
+  return { apply, reset: () => apply(abandonedTruck) }
 }

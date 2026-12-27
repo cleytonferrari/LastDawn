@@ -20,6 +20,7 @@ import { Inventory } from './items/inventory'
 import { bindInventory } from './ui/inventory'
 import { bindInventoryDebug } from './ui/inventoryDebug'
 import { bindResourceDebug } from './ui/resourceDebug'
+import { bindTruckDebug } from './ui/truckDebug'
 import { bindTransfer } from './ui/transfer'
 import { catalog } from './items/catalog'
 import { container, house, workshop, workshopDoor, workshopFloor } from './world/layout'
@@ -43,7 +44,7 @@ export async function initialize(advance: () => Promise<void>) {
   illuminate(time.decimalHour)
   const camera = createCamera(scene)
   await advance()
-  const { obstacles, steps, batches, water, actions } = buildWorld(
+  const { obstacles, steps, batches, water, actions, truckView } = buildWorld(
     scene,
     shadows,
     inventory,
@@ -116,6 +117,7 @@ export async function initialize(advance: () => Promise<void>) {
   const resourceDebug = import.meta.env.DEV
     ? bindResourceDebug(actions, player, actionView.reset)
     : undefined
+  const truckDebug = import.meta.env.DEV ? bindTruckDebug(truckView) : undefined
   await advance()
 
   let lastActionTime = 0
@@ -125,6 +127,8 @@ export async function initialize(advance: () => Promise<void>) {
     () => {
       player.reset()
       actions.reset()
+      truckView.reset()
+      truckDebug?.reset()
       actionView.reset()
       camera.reset(player.position)
       interior.reset()

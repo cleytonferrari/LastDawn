@@ -2,6 +2,8 @@ export const categories = {
   material: 'Material',
   consumable: 'Consumível',
   container: 'Recipiente',
+  tool: 'Ferramenta',
+  component: 'Componente',
 } as const
 
 type Definition = {
@@ -11,6 +13,7 @@ type Definition = {
   icon: string
   maxStack: number
   usable: boolean
+  campaign?: true
 }
 
 export const catalog = {
@@ -62,7 +65,74 @@ export const catalog = {
     maxStack: 20,
     usable: false,
   },
+  'truck-key': {
+    name: 'Chave da caminhonete',
+    description: 'Uma chave de ignição com uma etiqueta verde presa à argola.',
+    category: 'component',
+    icon: 'items/truck-key.png',
+    maxStack: 1,
+    usable: false,
+    campaign: true,
+  },
+  'car-battery': {
+    name: 'Bateria automotiva',
+    description: 'Uma bateria pesada, com terminais marcados em vermelho e cinza.',
+    category: 'component',
+    icon: 'items/car-battery.png',
+    maxStack: 1,
+    usable: false,
+    campaign: true,
+  },
+  hammer: {
+    name: 'Martelo',
+    description: 'Um martelo de oficina com cabo de madeira e cabeça de aço.',
+    category: 'tool',
+    icon: 'items/hammer.png',
+    maxStack: 1,
+    usable: false,
+    campaign: true,
+  },
+  'metal-bar': {
+    name: 'Barra de metal',
+    description: 'Uma barra grossa de aço, com uma extremidade cortada e sinais de ferrugem.',
+    category: 'material',
+    icon: 'items/metal-bar.png',
+    maxStack: 1,
+    usable: false,
+    campaign: true,
+  },
+  crowbar: {
+    name: 'Pé de cabra',
+    description: 'Uma alavanca improvisada, com ponta achatada e gancho curto.',
+    category: 'tool',
+    icon: 'items/crowbar.png',
+    maxStack: 1,
+    usable: false,
+    campaign: true,
+  },
+  'empty-fuel-can': {
+    name: 'Galão vazio',
+    description: 'Um galão metálico leve, com alça e tampa de vedação.',
+    category: 'container',
+    icon: 'items/empty-fuel-can.png',
+    maxStack: 1,
+    usable: false,
+    campaign: true,
+  },
+  'filled-fuel-can': {
+    name: 'Galão com combustível',
+    description: 'O galão está cheio, com a tampa firmemente fechada.',
+    category: 'container',
+    icon: 'items/filled-fuel-can.png',
+    maxStack: 1,
+    usable: false,
+    campaign: true,
+  },
 } as const satisfies Record<string, Definition>
 
 export type ItemId = keyof typeof catalog
 export const itemIds = Object.keys(catalog) as ItemId[]
+
+export function isCampaignItem(id: ItemId) {
+  return 'campaign' in catalog[id]
+}

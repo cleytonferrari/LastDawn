@@ -3,7 +3,7 @@ import type { ItemId } from './catalog.ts'
 
 // Modelos em torno da origem, sem dependência da mochila nem da interface.
 export function buildItem(shapes: Shapes, id: ItemId) {
-  const { box, cylinder, group } = shapes
+  const { box, cylinder, group, facet } = shapes
   group(`item-${id}`, false)
   switch (id) {
     case 'wood':
@@ -50,5 +50,134 @@ export function buildItem(shapes: Shapes, id: ItemId) {
       box('#7c6d56', 0.05, 0.302, 0.04, 0.23, 0.104, 0.22).rotation.y = -0.33
       box('#b3a88c', 0.31, 0.051, 0.43, 0.35, 0.09, 0.24).rotation.x = 0.32
       break
+    case 'truck-key': {
+      box('#96958a', 0.35, 0, 0, 0.92, 0.1, 0.195)
+      for (const dx of [0.29, 0.49, 0.71]) box('#a6a598', dx, 0, -0.12, 0.085, 0.1, 0.13)
+      cylinder('#48443a', -0.25, 0, 0, 0.46, 0.14, 0.41, 6).scaling.x = 1.18
+      box('#686259', -0.22, 0.08, 0, 0.22, 0.03, 0.105)
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4
+        box(
+          '#b2a98f',
+          -0.54 + Math.cos(angle) * 0.15,
+          0.045,
+          Math.sin(angle) * 0.15,
+          0.125,
+          0.035,
+          0.036,
+        ).rotation.y = -angle + Math.PI / 2
+      }
+      box('#697755', -0.79, -0.016, 0.16, 0.28, 0.075, 0.27).rotation.y = -0.35
+      box('#ad9a74', -0.81, 0.025, 0.177, 0.15, 0.01, 0.09).rotation.y = -0.35
+      break
+    }
+    case 'car-battery':
+      buildBattery(shapes, 0, 0, 0, 1)
+      break
+    case 'hammer':
+      box('#977655', 0, -0.1, 0, 0.15, 1.28, 0.14).rotation.z = -0.06
+      box('#6c5541', -0.039, -0.58, 0, 0.18, 0.34, 0.16).rotation.z = -0.06
+      box('#676960', 0.025, 0.59, 0, 0.58, 0.22, 0.21)
+      cylinder('#8d8c7d', 0.33, 0.59, 0, 0.27, 0.14, 0.25, 8).rotation.z = Math.PI / 2
+      box('#5b5b51', -0.29, 0.53, 0, 0.24, 0.117, 0.2).rotation.z = 0.48
+      for (const z of [-0.078, 0.078])
+        box('#757468', -0.4, 0.438, z, 0.15, 0.078, 0.061).rotation.z = 0.78
+      break
+    case 'metal-bar':
+      box('#756e5e', 0, 0, 0, 1.64, 0.158, 0.24)
+      box('#918a78', -0.015, 0.08, -0.084, 1.61, 0.028, 0.055)
+      box('#584e42', 0.05, 0.057, 0.045, 1.26, 0.034, 0.126)
+      for (const [x, z, width] of [
+        [-0.48, 0.04, 0.25],
+        [-0.28, -0.05, 0.16],
+        [0.51, 0.045, 0.32],
+      ])
+        box('#906449', x, 0.082, z, width, 0.012, 0.072).rotation.y = 0.17
+      box('#a39b87', 0.825, 0, 0, 0.029, 0.156, 0.23).rotation.z = 0.21
+      break
+    case 'crowbar':
+      box('#825343', -0.035, 0, 0, 0.145, 1.21, 0.136).rotation.z = 0.15
+      box('#986d56', -0.057, -0.08, -0.072, 0.21, 0.036, 0.013).rotation.z = -0.2
+      box('#8c6050', -0.21, 0.626, 0, 0.14, 0.34, 0.13).rotation.z = 0.62
+      box('#795345', -0.372, 0.71, 0, 0.24, 0.13, 0.136).rotation.z = 0.24
+      box('#a29a85', -0.492, 0.628, 0, 0.13, 0.24, 0.115).rotation.z = -0.27
+      box('#a79c86', 0.092, -0.618, 0, 0.205, 0.22, 0.07).rotation.z = 0.29
+      break
+    case 'empty-fuel-can':
+    case 'filled-fuel-can': {
+      const filled = id === 'filled-fuel-can'
+      const tone = filled ? '#855743' : '#717451'
+      const edge = filled ? '#654537' : '#545941'
+      const ridge = filled ? '#a16a50' : '#8a895e'
+      box(tone, 0, -0.102, 0, 0.93, 0.995, 0.46)
+      box(edge, 0, -0.61, 0, 0.97, 0.07, 0.483)
+      box(edge, 0, 0.358, 0, 0.98, 0.061, 0.483)
+      box(ridge, 0.02, 0.603, 0, 0.64, 0.09, 0.245)
+      for (const x of [-0.25, 0.27]) box(tone, x, 0.495, 0, 0.12, 0.25, 0.22)
+      cylinder('#675745', -0.355, 0.421, 0, 0.21, 0.14, 0.2, 8).rotation.z = 0.45
+      for (const z of [-0.236, 0.236]) {
+        for (const angle of [-0.67, 0.67])
+          box(ridge, 0, -0.108, z, 0.06, 0.78, 0.024).rotation.z = angle
+        if (filled)
+          facet(
+            '#c1a480',
+            [
+              -0.205,
+              0.28,
+              z * 1.06,
+              0.231,
+              0.28,
+              z * 1.06,
+              0.17,
+              0.13,
+              z * 1.06,
+              -0.18,
+              0.13,
+              z * 1.06,
+            ],
+            [0, 1, 2, 0, 2, 3, 3, 2, 1, 3, 1, 0],
+          )
+      }
+      break
+    }
   }
+}
+
+export function buildBattery(shapes: Shapes, x: number, y: number, z: number, scale: number) {
+  const { box, cylinder } = shapes
+  box('#464942', x, y - 0.086 * scale, z, 1.31 * scale, 0.733 * scale, 0.95 * scale)
+  box('#333831', x, y + 0.273 * scale, z, 1.36 * scale, 0.135 * scale, 0.99 * scale)
+  box('#96917c', x, y - 0.08 * scale, z - 0.482 * scale, 0.78 * scale, 0.28 * scale, 0.028 * scale)
+  box(
+    '#625649',
+    x - 0.107 * scale,
+    y - 0.08 * scale,
+    z - 0.5 * scale,
+    0.29 * scale,
+    0.05 * scale,
+    0.022 * scale,
+  )
+  for (const sign of [-1, 1]) {
+    const tx = x + sign * 0.43 * scale
+    cylinder(
+      sign < 0 ? '#9d6150' : '#67685e',
+      tx,
+      y + 0.347 * scale,
+      z - 0.26 * scale,
+      0.25 * scale,
+      0.07 * scale,
+    )
+    cylinder('#a49f8a', tx, y + 0.415 * scale, z - 0.26 * scale, 0.137 * scale, 0.115 * scale)
+  }
+  box('#575950', x, y + 0.419 * scale, z + 0.26 * scale, 0.48 * scale, 0.09 * scale, 0.107 * scale)
+  for (const sign of [-1, 1])
+    box(
+      '#575950',
+      x + sign * 0.21 * scale,
+      y + 0.373 * scale,
+      z + 0.26 * scale,
+      0.075 * scale,
+      0.14 * scale,
+      0.105 * scale,
+    )
 }

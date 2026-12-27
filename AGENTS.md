@@ -9,8 +9,9 @@ casa, do contêiner e do posto. Preserve os encaixes visuais para bateria, combu
 chave. O cadeado é decorativo; objetivos, arrombamento, instalação e condução ficam fora desta etapa.
 
 O [plano do Capítulo 01](docs/campaign/chapter-01.md) divide a campanha em entregas.
-A Etapa A amplia o cenário a leste e prepara locais e pontos de interação. A Etapa B e
-as seguintes dependem da validação do usuário.
+A Etapa A amplia o cenário a leste. A Etapa B disponibiliza itens da campanha pelo
+saque existente e prepara os estados visuais da caminhonete. A Etapa C depende da
+validação do usuário.
 
 ## Direção artística
 
@@ -24,7 +25,7 @@ Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use 
 
 - `src/main.ts`: carregamento progressivo por etapas concluídas, sem espera artificial.
 - `src/game.ts`: inicialização da cena, ciclo de renderização, FPS e redimensionamento.
-- `src/items/catalog.ts`: definições por ID estável. `usable` é informação para fases futuras, sem efeito no jogo atual.
+- `src/items/catalog.ts`: definições por ID estável. `usable` é informação para fases futuras, sem efeito no jogo atual. Preserve itens marcados como `campaign` nas operações de manutenção em F2.
 - `src/items/inventory.ts`: capacidade, pilhas, consultas e vínculos de acesso rápido, independentes do DOM e do motor. `transfer` move apenas o que cabe e `replaceOne` valida a troca antes de alterar os espaços. Sistemas futuros devem operar sobre essa API.
 - `src/items/models.ts`: modelos low-poly reutilizáveis com `Shapes`; `public/items/` guarda os PNGs ortográficos com transparência renderizados a partir deles.
 - `src/ui/inventory.ts`, `src/ui/transfer.ts` e `src/inventory.css`: mochila e transferência, navegação, arrastar e soltar, atalhos e mensagens. Reutilize `src/ui/itemSlots.ts` e `src/ui/quantity.ts`. `src/ui/inventoryDebug.ts` inspeciona a mochila em F2; `src/ui/resourceDebug.ts` monta as operações de recursos apenas em desenvolvimento.
@@ -32,7 +33,7 @@ Construa maquetes 3D low-poly com silhuetas irregulares e materiais foscos. Use 
 - `src/world/interactions.ts`: registro por ID estável, alcance em XZ, seleção por distância e orientação, cancelamento e execução. Mantenha o núcleo independente do DOM, das malhas e dos efeitos específicos.
 - `src/world/interiors.ts`: transições reversíveis com margem espacial e limite de altura. `src/rendering/interiors.ts` aplica zoom, recorte orientado e luz de preenchimento via `occlusion.ts`, com uma luz reutilizada e sem mapa de sombras adicional.
 - `src/world/roomLayout.ts`: compartilha paredes, soleiras, piso e móveis da casa e da cabine entre geometria, colisões e recursos. A cabine pertence ao nível da varanda; o piso da casa usa o nível do solo.
-- `src/entities/truck.ts`: lotes independentes `truck-*`, incluindo a porta do motorista com pivô e a bandeja sem bateria. Mantenha o saque e o colisor do veículo independentes dos módulos substituíveis.
+- `src/entities/truck.ts`: lotes independentes `truck-*`, incluindo porta, capô e tampa do tanque com pivôs, bandeja fixa e bateria com visibilidade própria. `createTruckView` aplica o estado visual; mantenha o saque e o colisor independentes dos módulos substituíveis.
 - `src/world/actions.ts`: registra áreas, rótulos, disponibilidade, malhas de destaque e ações do mundo. Preserve `container` para as portas, `container-storage` para a busca interna e os IDs `lake`, `crate-west`, `crate-east` e `crate-road`. A descoberta da caixa da estrada libera sua transposição. Redefina portas e recursos ao iniciar jogo.
 - `src/ui/interaction.ts`: destaque, comando do dispositivo ativo, progresso, avisos e ID selecionado. F2 usa as mesmas áreas do registro em `src/rendering/colliders.ts`.
 - `src/world/time.ts`: `WorldTime` fornece dia, hora, minuto, hora fracionária, período e velocidade sem depender do DOM ou do Babylon.js. Use esta instância como fonte de tempo para sistemas futuros.

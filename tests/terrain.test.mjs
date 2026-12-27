@@ -34,7 +34,11 @@ import { Inventory } from '../src/items/inventory.ts'
 const engine = new NullEngine()
 const scene = new Scene(engine)
 const backpack = new Inventory()
-const { obstacles, steps, actions } = buildWorld(scene, { addShadowCaster() {} }, backpack)
+const { obstacles, steps, actions, truckView } = buildWorld(
+  scene,
+  { addShadowCaster() {} },
+  backpack,
+)
 after(() => engine.dispose())
 
 for (const [id, { bottom, top }] of Object.entries(ladders)) {
@@ -280,19 +284,32 @@ test('busca do contêiner exige portas abertas e acesso pelo interior', () => {
   assert.equal(interactions.selected.id, 'container-storage')
   assert.equal(actions.takeOpened(), undefined)
   interactions.update(inside, 0, false, false, 2)
-  assert.equal(actions.takeOpened().id, 'container-storage')
+  const opened = actions.takeOpened()
+  assert.equal(opened.id, 'container-storage')
+  assert.equal(opened.inventory.quantity('empty-fuel-can'), 1)
   actions.reset()
 })
 
-for (const { id, entrance, floor, containerId, level } of [
+for (const { id, entrance, floor, containerId, level, mission, item, approach } of [
   {
     id: 'tower-access',
     entrance: towerDoor,
     floor: platforms.tower.y,
     containerId: 'tower-locker',
     level: 'tower',
+    mission: 'tower-key-tray',
+    item: 'truck-key',
+    approach: { x: -1.92, z: 1.64 },
   },
-  { id: 'house-entry', entrance: houseDoor, floor: houseFloor, containerId: 'house-cupboard' },
+  {
+    id: 'house-entry',
+    entrance: houseDoor,
+    floor: houseFloor,
+    containerId: 'house-cupboard',
+    mission: 'house-battery-bench',
+    item: 'car-battery',
+    approach: { x: -8.39, z: -0.17 },
+  },
 ]) {
   test(`${id}: a soleira bloqueia fechada, libera passagem aberta e preserva o nível`, () => {
     actions.reset()
@@ -321,6 +338,28 @@ for (const { id, entrance, floor, containerId, level } of [
     assert.ok(p.z < entrance.z)
     actions.reset()
     assert.equal(door.open, false)
+  })
+
+  test(`${mission}: o item da campanha pode ser revistado a partir do piso do interior`, () => {
+    actions.reset()
+    const { traversal, interactions } = actions
+    const { door } = actions.doorways.find((entry) => entry.id === id)
+    const target = interactions.objects.get(mission)
+    if (level) assert.equal(target.available(), false)
+    traversal.platform = level
+    const p = { x: entrance.x + 0.08, y: floor, z: entrance.z - 0.55 }
+    assert.equal(target.reachable(p), false)
+    door.toggle()
+    assert.ok(door.update(1, p))
+    traversal.update(p, { x: 0, z: 1 }, (approach.z - p.z) / walkSpeed)
+    if (approach.x > p.x) traversal.update(p, { x: 1, z: 0 }, (approach.x - p.x) / walkSpeed)
+    assert.ok(Math.hypot(p.x - approach.x, p.z - approach.z) < 1e-6)
+    interactions.update(p, Math.PI / 2, false, true, 0)
+    interactions.update(p, Math.PI / 2, false, false, 2)
+    const opened = actions.takeOpened()
+    assert.equal(opened?.id, mission)
+    assert.equal(opened.inventory.quantity(item), 1)
+    actions.reset()
   })
 }
 
@@ -482,5 +521,55 @@ test('a estrada passa pelo limite antigo e o descarte usa o novo apoio do galpã
   const inside = { x: workshop.x, z: workshop.z }
   assert.equal(traversal.groundY(inside), workshopFloor)
   assert.equal(traversal.dropPosition(inside, Math.PI)?.y, workshopFloor)
-  for (const id of Object.keys(chapterSites)) assert.ok(!actions.interactions.objects.has(id))
+  for (const id of ['workshop-bench', 'station-fuel'])
+    assert.ok(!actions.interactions.objects.has(id))
+})
+
+test('os componentes da caminhonete mudam de forma independente, sem afetar seu saque', () => {
+  const battery = scene.getMeshByName('truck-battery')
+  const tray = scene.getMeshByName('truck-battery-tray')
+  const hood = scene.getMeshByName('truck-hood')
+  const door = scene.getMeshByName('truck-door-driver')
+  const fuel = scene.getMeshByName('truck-fuel-flap')
+  const loot = actions.resources.containers.get('truck-storage').inventory
+  const initial = loot.slot(0)
+  const colliders = [...obstacles]
+  assert.equal(battery.isEnabled(), false)
+  truckView.apply({
+    batteryInstalled: true,
+    driverDoorOpen: true,
+    hood: 'open',
+    fuelPortOpen: true,
+  })
+  assert.ok(battery.isEnabled() && tray.isEnabled() && hood.isEnabled())
+  assert.ok(hood.rotation.z > 0 && door.rotation.y < 0 && fuel.rotation.y > 0)
+  truckView.apply({
+    batteryInstalled: true,
+    driverDoorOpen: false,
+    hood: 'missing',
+    fuelPortOpen: false,
+  })
+  assert.equal(hood.isEnabled(), false)
+  assert.equal(door.rotation.y, 0)
+  assert.ok(battery.isEnabled())
+  truckView.reset()
+  assert.ok(!battery.isEnabled() && hood.isEnabled())
+  assert.equal(hood.rotation.z, 0)
+  assert.equal(loot.slot(0), initial)
+  assert.deepEqual(obstacles, colliders)
+})
+
+test('o martelo e a barra usam busca e transferência nas aproximações da faixa leste', () => {
+  actions.reset()
+  for (const [id, item, site] of [
+    ['camp-supplies', 'hammer', chapterSites['camp-hammer']],
+    ['wreck-parts', 'metal-bar', chapterSites['wreck-metal']],
+  ]) {
+    actions.interactions.update(site, 0, false, true, 0)
+    actions.interactions.update(site, 0, false, false, 2)
+    const opened = actions.takeOpened()
+    assert.equal(opened?.id, id)
+    assert.equal(opened.inventory.quantity(item), 1)
+  }
+  actions.reset()
 })

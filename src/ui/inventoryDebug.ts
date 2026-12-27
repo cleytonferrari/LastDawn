@@ -1,4 +1,4 @@
-import { catalog, itemIds, type ItemId } from '../items/catalog.ts'
+import { catalog, isCampaignItem, itemIds, type ItemId } from '../items/catalog.ts'
 import { Inventory, quickSlots } from '../items/inventory.ts'
 
 const sample: readonly [ItemId, number][] = [
@@ -23,7 +23,7 @@ export function bindInventoryDebug(inventory: Inventory, refresh: () => void) {
       <button type="button" data-operation="remove">Remover</button>
       <button type="button" data-operation="sample">Preencher amostra</button>
       <button type="button" data-operation="full">Simular cheio</button>
-      <button type="button" data-operation="clear">Limpar mochila</button>
+      <button type="button" data-operation="clear">Limpar itens comuns</button>
     </div>
     <p role="status"></p>
     <p class="dev-slots"></p>
@@ -59,6 +59,10 @@ export function bindInventoryDebug(inventory: Inventory, refresh: () => void) {
           break
         }
         case 'remove': {
+          if (isCampaignItem(id)) {
+            status.textContent = 'Use Descartar… na mochila para manter o item recuperável.'
+            break
+          }
           const result = inventory.remove(id, quantity)
           status.textContent = result
             ? `Removido: ${result.removed}. Restante: ${result.remaining}.`
@@ -75,10 +79,14 @@ export function bindInventoryDebug(inventory: Inventory, refresh: () => void) {
           status.textContent = 'Todos os espaços estão ocupados.'
           break
         }
-        case 'clear':
-          inventory.reset()
-          status.textContent = 'Mochila e vínculos limpos.'
+        case 'clear': {
+          for (let index = 0; index < inventory.capacity; index++) {
+            const stack = inventory.slot(index)
+            if (stack && !isCampaignItem(stack.id)) inventory.take(index, stack.quantity)
+          }
+          status.textContent = 'Itens comuns removidos. Itens da campanha preservados.'
           break
+        }
       }
       refresh()
       update()

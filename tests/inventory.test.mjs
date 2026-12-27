@@ -9,7 +9,7 @@ test('catálogo define pilhas e uso futuro; mochila tem 12 espaços configuráve
   assert.equal(new Inventory().capacity, 12)
   assert.deepEqual(
     itemIds.map((id) => catalog[id].maxStack),
-    [20, 20, 5, 5, 5, 20],
+    [20, 20, 5, 5, 5, 20, 1, 1, 1, 1, 1, 1, 1],
   )
   assert.deepEqual(
     itemIds.filter((id) => catalog[id].usable),

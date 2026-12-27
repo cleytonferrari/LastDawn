@@ -70,6 +70,36 @@ test('descarte inválido conserva a pilha; descarte, agrupamento e coleta parcia
   assert.equal(resources.loose.has(pile.id), false)
 })
 
+test('itens da campanha sobrevivem a mochila cheia, descarte, transferência e restauração pelo F2', () => {
+  const resources = world()
+  const keyTray = resources.containers.get('tower-key-tray').inventory
+  const truck = resources.containers.get('truck-storage').inventory
+  const pack = new Inventory(1)
+  pack.add('wood', 20)
+  assert.equal(keyTray.transfer(0, pack), 0)
+  assert.equal(keyTray.quantity('truck-key'), 1)
+  pack.reset()
+  assert.equal(keyTray.transfer(0, pack), 1)
+  assert.equal(resources.discard(pack, 0, 1), 0)
+  assert.equal(resources.discard(pack, 0, 1, position), 1)
+  const dropped = 'resource-dropped-0'
+  pack.add('wood', 20)
+  assert.equal(resources.collect(dropped, pack), 0)
+  resources.reset(undefined, true)
+  assert.equal(resources.loose.get(dropped).quantity, 1)
+  assert.equal(keyTray.quantity('truck-key'), 0)
+  pack.reset()
+  assert.equal(resources.collect(dropped, pack), 1)
+  assert.equal(pack.transfer(0, truck), 1)
+  resources.reset(undefined, true)
+  assert.equal(truck.quantity('truck-key'), 1)
+  assert.equal(keyTray.quantity('truck-key'), 0)
+  assert.equal(resources.loose.has(dropped), false)
+  resources.reset()
+  assert.equal(truck.quantity('truck-key'), 0)
+  assert.equal(keyTray.quantity('truck-key'), 1)
+})
+
 test('troca atômica testa espaço liberado, pilha compatível e redução do vínculo', () => {
   const pack = new Inventory(1)
   pack.add('empty-bottle', 2)

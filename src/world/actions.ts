@@ -200,7 +200,7 @@ export function createWorldActions(
     }
   }
 
-  function restoreResources() {
+  function restoreResources(preserveCampaign: boolean) {
     interactions.reset()
     opened = undefined
     // IDs iniciais voltam a ser usados; recrie os vínculos com os novos registros.
@@ -210,13 +210,13 @@ export function createWorldActions(
       highlights.delete(id)
     }
     resourceMeshes.clear()
-    resources.reset()
+    resources.reset(undefined, preserveCampaign)
     syncResources()
   }
   function reset() {
     for (const { door } of doorways) door.reset()
     traversal.reset()
-    restoreResources()
+    restoreResources(false)
   }
   syncResources()
   return {
@@ -227,7 +227,7 @@ export function createWorldActions(
     traversal,
     resources,
     reset,
-    restoreResources,
+    restoreResources: () => restoreResources(true),
     takeOpened() {
       const storage = opened
       opened = undefined

@@ -2,7 +2,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { createShapes } from '../graphics/shapes.ts'
 import { tower } from '../entities/tower.ts'
-import { prepareTruckDriverDoor, truck } from '../entities/truck.ts'
+import { createTruckView, truck } from '../entities/truck.ts'
 import { pine } from '../entities/vegetation.ts'
 import { createTerrainMesh } from '../graphics/terrainMesh.ts'
 import { buildExpansion } from './expansion.ts'
@@ -180,8 +180,11 @@ export function buildWorld(
     if (kind === 'walkable') steps.push(rock)
   }
   const batches = shapes.bake(shadows)
-  const driverDoor = batches.find(({ mesh }) => mesh.name === 'truck-door-driver')!.mesh
-  prepareTruckDriverDoor(driverDoor, truckPosition.x, truckPosition.z)
+  const truckView = createTruckView(
+    batches.filter(({ mesh }) => mesh.name.startsWith('truck-')).map(({ mesh }) => mesh),
+    truckPosition.x,
+    truckPosition.z,
+  )
   const actions = createWorldActions(
     obstacles,
     batches,
@@ -191,5 +194,5 @@ export function buildWorld(
     createResourceMeshes(scene, shadows),
     resourceFeedback,
   )
-  return { obstacles, steps, batches, water, actions }
+  return { obstacles, steps, batches, water, actions, truckView }
 }

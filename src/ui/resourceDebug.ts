@@ -62,7 +62,7 @@ export function bindResourceDebug(
   section.querySelector<HTMLButtonElement>('[data-reset-resources]')!.onclick = () => {
     actions.restoreResources()
     refreshHighlight()
-    status.textContent = 'Recursos do mundo restaurados.'
+    status.textContent = 'Recursos comuns restaurados. Itens de campanha preservados.'
     update()
   }
   storage.onchange = update

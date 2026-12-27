@@ -54,7 +54,10 @@ export function createOcclusion(meshes: Mesh[], towardCamera: Vector3) {
       for (let index = 0; index < meshes.length; index++) {
         const mesh = meshes[index]
         const clear =
-          mesh.name === support || mesh.name === ladder || (reveal?.get(mesh) ?? 0) > 0.55
+          !mesh.isEnabled() ||
+          mesh.name === support ||
+          mesh.name === ladder ||
+          (reveal?.get(mesh) ?? 0) > 0.55
         coverage[index] = clear ? 0 : blockedSamples(mesh, position)
         blocked |= coverage[index]
       }

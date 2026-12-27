@@ -175,6 +175,11 @@ mostram a transferência, um item recolhível e o preenchimento de uma garrafa.
 | Garrafa com água  | Consumível |                5 |
 | Tecido            | Material   |               20 |
 
+A Etapa B do [Capítulo 01](docs/campaign/chapter-01.md) inclui itens com pilha de uma unidade:
+chave da caminhonete, bateria automotiva, martelo, barra de metal, pé de cabra e os dois
+estados do galão. Em desenvolvimento, **F2 → Componentes da caminhonete** permite
+inspecionar bateria, porta do motorista, capô e tampa do tanque visualmente.
+
 A mochila suspende o movimento, as animações e o relógio. Use **setas / Direcional / analógico
 esquerdo** para navegar. Na grade, **Enter / Cruz** leva o destaque até as ações da pilha à
 direita. Use cima e baixo para escolher a ação e confirme novamente. Para vincular, use esquerda

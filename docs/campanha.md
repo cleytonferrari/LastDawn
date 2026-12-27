@@ -15,19 +15,19 @@ Veja o [roteiro, mapa conceitual e etapas do Capítulo 01](campaign/chapter-01.m
 
 ## Preparação do primeiro setor
 
-A bateria, o combustível e a chave são referências para trabalho futuro, não itens ou
-objetivos implementados. Não há condução, reparação, instalação, arrombamento ou crafting.
-O cadeado do contêiner é apenas decorativo e não altera suas portas.
+Chave, bateria, martelo, barra e galão vazio já podem ser encontrados por meio de buscas.
+O pé de cabra e o galão com combustível têm modelos e ícones, com obtenção jogável nas
+etapas de fabricação e abastecimento. O cadeado do contêiner ainda é decorativo.
 
 A caminhonete usa lotes `truck-*` independentes para chassi, cabine, portas, capô,
 motor, rodas, para-lama, para-choque, luzes e carroceria. A porta do motorista tem
-pivô próprio; o motor é visível sob o capô empenado, e o suporte está vazio para a
-futura bateria. O saque usa os mesmos pontos de interação e destaca o conjunto.
+pivô próprio, assim como o capô e a tampa do tanque. O motor é visível sob o capô empenado,
+e a bandeja começa vazia. Em desenvolvimento, o F2 oferece uma prévia da bateria instalada,
+da porta aberta e dos estados do capô. O saque usa os mesmos pontos de interação.
 
-Os [três interiores](interiores.md) são exploráveis. O espaço para o galão fica na
-prateleira do contêiner; a bandeja para a chave, sobre a mesa do posto; a bancada da
-casa tem uma marca onde a bateria poderá ser encontrada. Esses sinais ligam o abandono
-do setor ao futuro trabalho de recuperação do veículo.
+Nos [interiores](interiores.md), a busca do contêiner inclui o galão, a bandeja sobre
+a mesa do posto guarda a chave e a bateria fica na bancada da casa. Esses recursos já
+podem ser levados na mochila.
 
 As [capturas do primeiro setor](../prints/011) registram o contêiner e a caminhonete
 junto à estrada, a cabine sobre a varanda e a iluminação noturna da casa.

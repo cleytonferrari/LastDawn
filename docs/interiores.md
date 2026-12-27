@@ -1,12 +1,12 @@
 # Interiores do primeiro setor
 
 - **Contêiner:** as portas e a busca original continuam disponíveis. A prateleira
-  metálica tem uma caixa, um estojo com inventário próprio e lugar para um futuro galão.
+  metálica dá acesso ao galão vazio, a uma caixa e a um estojo com inventário próprio.
   O cadeado acompanha uma das folhas, sem bloquear a abertura.
 - **Cabine do posto:** a escada leva à mesma varanda. A porta dá acesso à mesa com
-  papéis e uma bandeja para a futura chave, à cadeira e ao armário revistável.
+  papéis e à bandeja revistável com a chave, à cadeira e ao armário revistável.
 - **Casa:** uma rampa baixa acompanha a soleira da porta. Há armário e baú revistáveis,
-  detritos e uma bancada com espaço para a futura bateria.
+  detritos e uma bancada revistável com a bateria.
 - **Galpão:** o vão aberto dá acesso à bancada de manutenção, à morsa e ao gaveteiro.
   A bancada é cenográfica nesta etapa. O posto de combustível tem uma área coberta
   aberta, percorrível entre os pilares, a bomba e o reservatório.

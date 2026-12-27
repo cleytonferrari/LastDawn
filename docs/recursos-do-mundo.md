@@ -7,6 +7,9 @@ interação e nome da malha. Novos tipos reutilizam `Inventory`: as faixas de qu
 catálogo são sorteadas por uma seed independente do cenário (113 por padrão).
 `WorldResources.reset(seed)` aplica a distribuição ao iniciar a partida. Abrir um recipiente
 apenas marca a descoberta e entrega a referência ao inventário existente à interface.
+As origens marcadas com `campaignItem` recebem uma unidade fixa, sem consumir números
+da seed dos recursos comuns. Pé de cabra e galão cheio ficam disponíveis para testes
+em F2 até que as operações que os produzem sejam implementadas.
 
 `WorldResources` mantém dois registros: recipientes por ID, com descoberta e pilhas, e
 coletáveis ativos por ID, com item, quantidade, X/Y/Z e nível de apoio. Um ID inicial
@@ -40,5 +43,7 @@ o próximo ID e o estado das portas são suficientes para restaurar os recursos;
 
 Em desenvolvimento, **F2 → Recursos do mundo** permite inspecionar esses registros,
 criar itens sobre o apoio usado pelo personagem e restaurar a distribuição de teste.
-Esse botão restaura apenas o mundo. **Iniciar jogo** também limpa a mochila e redefine
-as portas, o movimento e a câmera.
+Esse botão restaura os recursos comuns do mundo e preserva os itens de campanha onde
+estão: na mochila, no chão ou nos recipientes. A remoção direta e a limpeza da mochila
+pelo painel F2 também preservam os itens de campanha. **Iniciar jogo** restaura os
+conteúdos originais, limpa a mochila e redefine as portas, o movimento e a câmera.
