@@ -315,7 +315,7 @@
   border-color: #d4bf89;
 }
 #interaction {
-  bottom: calc(var(--gap) + 85px);
+  bottom: calc(var(--gap) + 117px);
 }
 #inventory-dev .inventory-tools {
   display: grid;
@@ -457,6 +457,6 @@
     bottom: 47px;
   }
   #interaction {
-    bottom: calc(var(--gap) + 114px);
+    bottom: calc(var(--gap) + 146px);
   }
 }

@@ -453,7 +453,25 @@
           <small>SETOR 01</small><span id="region-name">Posto de vigia</span>
         </div>
         <div id="pack-hud">
-          <div id="survival-status" hidden aria-label="Condição do sobrevivente"></div>
+          <div id="survival-status" aria-label="Condição do sobrevivente" role="group">
+            <div>
+              <label for="hydration-meter">Hidratação</label>
+              <span id="hydration-value" aria-hidden="true">82%</span>
+              <meter
+                id="hydration-meter"
+                min="0"
+                max="100"
+                low="42"
+                optimum="100"
+                value="82"
+              ></meter>
+            </div>
+            <div>
+              <label for="energy-meter">Energia</label>
+              <span id="energy-value" aria-hidden="true">90%</span>
+              <meter id="energy-meter" min="0" max="100" low="37" optimum="100" value="90"></meter>
+            </div>
+          </div>
           <button
             type="button"
             data-action="inventory"

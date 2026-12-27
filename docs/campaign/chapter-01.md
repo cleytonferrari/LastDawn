@@ -255,7 +255,8 @@ Validar cada entrega antes de iniciar a seguinte. Preservar os dois percursos ac
 
 #### Sobrevivência, exploração opcional e salvamento
 
-- Hidratação e energia caem durante a exploração. Valores baixos reduzem a velocidade
+- Os indicadores de hidratação e energia ficam acima dos atalhos da mochila.
+  Ambos os valores caem durante a exploração. Valores baixos reduzem a velocidade
   a pé, sem morte nem bloqueio da missão. Na mochila, **Comer** e **Beber** iniciam uma
   ação que pode ser cancelada com movimento. A garrafa vazia volta à mochila ou cai
   num ponto alcançável se não houver espaço. Na margem, beber do lago continua disponível.

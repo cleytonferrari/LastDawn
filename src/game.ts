@@ -47,7 +47,6 @@ import { shelter } from './world/fieldNotes'
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
   const fps = document.querySelector('#fps')!
-  const survivalStatus = document.querySelector<HTMLElement>('#survival-status')!
   const regionName = document.querySelector('#region-name')!
   const regions = [
     { ...house, name: 'Casa abandonada', radius: 2.48 },
@@ -87,6 +86,23 @@ export async function initialize(advance: () => Promise<void>) {
       (effect, point) => audio.play(effect, 'interactions', point),
     )
   const { interactions, doorways, traversal, truck, survival } = actions
+  const survivalMeters = (['hydration', 'energy'] as const).map((kind) => {
+    const meter = document.querySelector<HTMLMeterElement>(`#${kind}-meter`)!
+    const value = document.querySelector(`#${kind}-value`)!
+    return { kind, meter, value }
+  })
+  function updateSurvivalHud() {
+    for (const { kind, meter, value } of survivalMeters) {
+      const percent = Math.round(survival[kind])
+      if (meter.value !== percent) {
+        meter.value = percent
+        value.textContent = `${percent}%`
+      }
+      const low = survival[kind] < meter.low
+      if (meter.parentElement!.hasAttribute('data-low') !== low)
+        meter.parentElement!.toggleAttribute('data-low', low)
+    }
+  }
   const houseLock = doorways.find(({ id }) => id === 'house-entry')?.lock
   function pryingLock() {
     if (interactions.activeAction?.gesture === 'pry')
@@ -202,7 +218,7 @@ export async function initialize(advance: () => Promise<void>) {
         traversal.platform = checkpoint.player.level ?? undefined
         traversal.crouched = checkpoint.player.crouched
       } else actions.reset()
-      survivalStatus.hidden = true
+      updateSurvivalHud()
       craftStock.setEnabled(false)
       truckDebug?.reset()
       actionView.reset()
@@ -392,14 +408,6 @@ export async function initialize(advance: () => Promise<void>) {
       dz = cabinActive ? 0 : position.z - z
     const moving = Math.hypot(dx, dz) > 1e-6
     actions.updateSurvival(seconds, cabinActive ? 0 : Math.hypot(dx, dz))
-    const condition = [
-      survival.hydration < 42 && `Sede · ${Math.round(survival.hydration)}%`,
-      survival.energy < 37 && `Energia baixa · ${Math.round(survival.energy)}%`,
-    ]
-      .filter(Boolean)
-      .join(' · ')
-    if (survivalStatus.textContent !== condition) survivalStatus.textContent = condition
-    survivalStatus.hidden = !condition
     const previousAction = interactions.activeAction?.gesture
     const previousLock = pryingLock()
     const hadDiagnosis = actions.chapter.has('truck-inspected')
@@ -412,6 +420,7 @@ export async function initialize(advance: () => Promise<void>) {
       !passage && direction.secondary,
       (stand) => traversal.approach(position, stand, seconds),
     )
+    updateSurvivalHud()
     if (!cabinActive) {
       dx = position.x - x
       dz = position.z - z
