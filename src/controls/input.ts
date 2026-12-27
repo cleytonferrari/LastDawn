@@ -40,7 +40,7 @@ export function createInputManager(
     const pad = readGamepads(pads)
     const hidden = !pad.connected
     if (indicator.hidden !== hidden) indicator.hidden = hidden
-    const key = menuKey(pads, playing())
+    const key = menuKey(pads, playing(), screens.flow.screen === 'inventory')
     const focused = document.hasFocus()
     const cross = playing() && key === 'confirm'
     if (!pad.connected) gamepad = false
@@ -62,6 +62,7 @@ export function createInputManager(
     reset: zoom.reset,
     clearAction: () => {
       pending = false
+      keyboard().clear()
     },
   }
 }

@@ -1,11 +1,13 @@
 import { createFlow, type Action } from './flow'
+import type { bindInventory, InventoryCommand } from './inventory'
 
-export type Command = 'previous' | 'next' | 'confirm' | 'back' | 'options'
+export type Command = InventoryCommand | 'options' | 'inventory' | 'quick-previous' | 'quick-next'
 
 export function createScreens(
   onStart: () => void,
   onPlaying: (playing: boolean) => void,
-  sound?: () => void,
+  inventory: ReturnType<typeof bindInventory>,
+  sound: () => void,
 ) {
   const flow = createFlow()
   let buttons: HTMLButtonElement[] = []
@@ -24,20 +26,41 @@ export function createScreens(
     if (previous === flow.screen) return
     if (action === 'start') onStart()
     if (previous === 'playing' || flow.playing) onPlaying(flow.playing)
+    if (previous === 'inventory') inventory.close()
     document.getElementById(previous)!.inert = true
     const active = document.getElementById(flow.screen)!
     active.inert = false
     active.scrollTop = 0
     document.body.dataset.screen = flow.screen
     document.body.dataset.backdrop = flow.backdrop
-    buttons = flow.playing ? [] : Array.from(active.querySelectorAll<HTMLButtonElement>('button'))
+    buttons =
+      flow.playing || flow.screen === 'inventory'
+        ? []
+        : Array.from(active.querySelectorAll<HTMLButtonElement>('button'))
+    if (flow.screen === 'inventory') inventory.open()
     const restore =
       previous === 'help' ? buttons.findIndex((button) => button.dataset.action === 'help') : 0
     select(Math.max(0, restore))
   }
 
   function command(key: Command) {
-    sound?.()
+    if (key === 'inventory') {
+      send(key)
+      return
+    }
+    if (flow.screen === 'inventory') {
+      if (key === 'quick-previous' || key === 'quick-next') return
+      if (key === 'options') send(key)
+      else if (!inventory.command(key)) send('back')
+      return
+    }
+    if (key === 'quick-previous' || key === 'quick-next') {
+      if (flow.playing) inventory.cycleQuick(key === 'quick-previous' ? -1 : 1)
+      return
+    }
+    if (key === 'left' || key === 'right') return
+    if (flow.playing && key !== 'options') return
+    sound()
     if (flow.screen === 'help' && (key === 'next' || key === 'previous')) {
       document.getElementById('help')!.scrollBy(0, key === 'next' ? 140 : -140)
       return
@@ -51,8 +74,9 @@ export function createScreens(
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action]')) {
     button.addEventListener('click', () => {
-      sound?.()
-      send(button.dataset.action as Action)
+      const action = button.dataset.action as Action
+      if (action !== 'inventory') sound()
+      send(action)
     })
     button.addEventListener('focus', () => {
       if (buttons.includes(button)) selected = buttons.indexOf(button)
@@ -63,7 +87,35 @@ export function createScreens(
     })
   }
   window.addEventListener('keydown', (event) => {
-    if (event.altKey || event.metaKey || event.ctrlKey) return
+    if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented) return
+    if (event.key === 'Tab' && (flow.playing || flow.screen === 'inventory')) {
+      event.preventDefault()
+      if (!event.repeat) send('inventory')
+      return
+    }
+    if (flow.screen === 'inventory') {
+      const keys: Record<string, InventoryCommand> = {
+        ArrowUp: 'previous',
+        ArrowDown: 'next',
+        ArrowLeft: 'left',
+        ArrowRight: 'right',
+        Enter: 'confirm',
+        ' ': 'confirm',
+        Escape: 'back',
+      }
+      const key = keys[event.key]
+      if (!key) return
+      event.preventDefault()
+      if (!event.repeat || (key !== 'confirm' && key !== 'back')) command(key)
+      return
+    }
+    if (flow.playing && /^[1-4]$/.test(event.key) && !event.repeat) {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
+        return
+      event.preventDefault()
+      inventory.selectQuick(Number(event.key) - 1)
+      return
+    }
     if (event.key === 'Escape') {
       event.preventDefault()
       if (!event.repeat) command('options')

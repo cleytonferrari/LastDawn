@@ -1,5 +1,6 @@
 import './style.css'
 import './screens.css'
+import './inventory.css'
 
 const bar = document.querySelector('progress')!
 const step = document.querySelector('#step')!

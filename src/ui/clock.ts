@@ -76,7 +76,8 @@ export function bindClock(time: WorldTime, wind: Wind, playing: () => boolean) {
   })
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'F2' || event.key === 'Escape') return
-    if (event.target instanceof HTMLInputElement || event.target === speed) event.stopPropagation()
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
+      event.stopPropagation()
   })
   panel.onsubmit = (event) => {
     event.preventDefault()

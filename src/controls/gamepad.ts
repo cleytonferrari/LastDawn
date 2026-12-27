@@ -11,7 +11,9 @@ export const gamepadConfig = {
     confirm: 0,
     back: 1,
     interact: 0,
-    // Reservas para fases futuras (L3, quadrado e triângulo).
+    quickPrevious: 4,
+    quickNext: 5,
+    // Reservas para fases futuras (L3 e quadrado).
     run: 10,
     collect: 2,
     inventory: 3,
@@ -21,21 +23,45 @@ export const gamepadConfig = {
 // Uma ativação por pressão, inclusive ao trocar de tela com o botão mantido.
 export function createMenuReader() {
   let held = new Set<string>()
-  return (pads: readonly (Gamepad | null)[], playing = false) => {
+  return (pads: readonly (Gamepad | null)[], playing = false, inInventory = false) => {
     const current = new Set<string>()
-    const { options, back, confirm, up, down } = gamepadConfig.buttons
+    const { options, back, confirm, up, down, left, right, inventory, quickPrevious, quickNext } =
+      gamepadConfig.buttons
     for (const pad of pads) {
       if (!pad?.connected || pad.mapping !== 'standard') continue
       if (pad.buttons[options]?.pressed) current.add('options')
       if (pad.buttons[back]?.pressed) current.add('back')
       if (pad.buttons[playing ? gamepadConfig.buttons.interact : confirm]?.pressed)
         current.add('confirm')
-      if (pad.buttons[up]?.pressed || pad.axes[1] < -0.55) current.add('previous')
-      if (pad.buttons[down]?.pressed || pad.axes[1] > 0.55) current.add('next')
+      const north = pad.buttons[up]?.pressed
+      const south = pad.buttons[down]?.pressed
+      const west = pad.buttons[left]?.pressed
+      const east = pad.buttons[right]?.pressed
+      const x = pad.axes[0] ?? 0
+      const y = pad.axes[1] ?? 0
+      // Na mochila, o direcional tem prioridade e o analógico escolhe um eixo por vez.
+      const analog = !inInventory || !(north || south || west || east)
+      const horizontal = Math.abs(x) > Math.abs(y)
+      const vertical = analog && (!inInventory || !horizontal)
+      if (north || (vertical && y < -0.55)) current.add('previous')
+      if (south || (vertical && y > 0.55)) current.add('next')
+      if (west || (analog && horizontal && x < -0.55)) current.add('left')
+      if (east || (analog && horizontal && x > 0.55)) current.add('right')
+      if (pad.buttons[inventory]?.pressed) current.add('inventory')
+      if (pad.buttons[quickPrevious]?.pressed) current.add('quick-previous')
+      if (pad.buttons[quickNext]?.pressed) current.add('quick-next')
     }
-    const action = (['options', 'back', 'confirm', 'previous', 'next'] as const).find(
-      (key) => current.has(key) && !held.has(key),
-    )
+    const actions = [
+      ...(playing || inInventory ? (['inventory'] as const) : []),
+      'options',
+      'back',
+      'confirm',
+      'previous',
+      'next',
+      ...(inInventory ? (['left', 'right'] as const) : []),
+      ...(playing ? (['quick-previous', 'quick-next'] as const) : []),
+    ] as const
+    const action = actions.find((key) => current.has(key) && !held.has(key))
     held = current
     return action
   }

@@ -15,6 +15,9 @@ import { buildWorld } from './world/world'
 import { AudioManager } from './audio/manager'
 import { surfaceAt } from './audio/model'
 import { bindAudio } from './ui/audio'
+import { Inventory } from './items/inventory'
+import { bindInventory } from './ui/inventory'
+import { bindInventoryDebug } from './ui/inventoryDebug'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -23,6 +26,9 @@ export async function initialize(advance: () => Promise<void>) {
   const time = new WorldTime()
   const wind = new Wind()
   const audio = new AudioManager()
+  const inventory = new Inventory()
+  const pack = bindInventory(inventory, audio)
+  const inventoryDebug = bindInventoryDebug(inventory, pack.refresh)
   const updateAudioPanel = bindAudio(audio)
   const unlock = () => {
     void audio.unlock()
@@ -57,6 +63,8 @@ export async function initialize(advance: () => Promise<void>) {
       input.reset()
       time.reset()
       clock.reset()
+      pack.reset()
+      inventoryDebug.reset()
       previousGesture = ''
       previousProgress = 0
       fade(player.position, 1, false, 0)
@@ -64,10 +72,12 @@ export async function initialize(advance: () => Promise<void>) {
     (playing) => {
       audio.setPlaying(playing)
       input.clearAction()
+      if (playing) inventoryDebug.update()
       clock.frames.interrupt()
       lastActionTime = performance.now()
       time.setPlaying(playing, lastActionTime)
     },
+    pack,
     () => audio.play('menu', 'interface'),
   )
   const clock = bindClock(time, wind, () => screens.flow.playing)

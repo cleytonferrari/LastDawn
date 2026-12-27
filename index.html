@@ -78,6 +78,16 @@
               <td>✕ Cruz</td>
             </tr>
             <tr>
+              <th>Abrir ou fechar a mochila</th>
+              <td>Tab ou botão Mochila</td>
+              <td>△ Triângulo</td>
+            </tr>
+            <tr>
+              <th>Selecionar acesso rápido</th>
+              <td>1–4 ou clique</td>
+              <td>L1 / R1</td>
+            </tr>
+            <tr>
               <th>Aproximar</th>
               <td>Roda para cima, + ou =</td>
               <td>R2</td>
@@ -122,6 +132,62 @@
           comando transpõe a barreira nos dois sentidos.
         </p>
         <div class="actions"><button data-action="back">Voltar</button></div>
+      </div>
+    </section>
+    <section
+      id="inventory"
+      class="layer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="inventory-title"
+      inert
+    >
+      <div class="pack">
+        <div class="pack-heading">
+          <div>
+            <small>EQUIPAMENTO PESSOAL</small>
+            <h2 id="inventory-title">Mochila</h2>
+          </div>
+          <button
+            type="button"
+            class="pack-close"
+            data-action="inventory"
+            aria-label="Fechar mochila"
+          >
+            ×
+          </button>
+        </div>
+        <div class="pack-content">
+          <div>
+            <p id="pack-capacity"></p>
+            <div id="pack-grid" aria-label="Espaços da mochila"></div>
+          </div>
+          <div class="pack-details">
+            <img id="pack-preview" alt="" hidden />
+            <p id="pack-category"></p>
+            <h3 id="pack-name"></h3>
+            <p id="pack-description"></p>
+            <div id="pack-actions" aria-label="Ações do inventário">
+              <button type="button" data-pack-action="move">Mover / trocar</button>
+              <button type="button" data-pack-action="split">Dividir ao meio</button>
+              <button type="button" data-pack-action="bind">Vincular ao acesso rápido</button>
+              <button type="button" data-pack-action="unlink">Remover vínculo</button>
+            </div>
+          </div>
+        </div>
+        <div class="pack-access">
+          <div>
+            <small>ACESSO RÁPIDO</small>
+            <div id="pack-shortcuts"></div>
+          </div>
+          <div class="pack-feedback">
+            <p id="pack-message" role="status"></p>
+            <p>
+              Setas / Direcional / Analógico · Navegar<br />Enter / Cruz · Confirmar<br />Esc /
+              Círculo · Voltar · Tab / Triângulo · Fechar
+            </p>
+          </div>
+        </div>
       </div>
     </section>
     <div id="playing" inert>
@@ -209,6 +275,17 @@
       </form>
       <footer>
         <div class="location"><small>SETOR 01</small>Posto de vigia</div>
+        <div id="pack-hud">
+          <button
+            type="button"
+            data-action="inventory"
+            class="pack-toggle"
+            aria-label="Abrir mochila (Tab)"
+          >
+            Mochila <kbd>Tab</kbd>
+          </button>
+          <div id="quick-hud" aria-label="Acesso rápido"></div>
+        </div>
         <div class="zoom" role="group" aria-label="Zoom da câmera">
           <button id="out" aria-label="Afastar" title="Afastar (−)">−</button>
           <output id="level">100%</output>

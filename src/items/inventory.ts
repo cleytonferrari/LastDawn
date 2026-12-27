@@ -1,0 +1,137 @@
+import { catalog, type ItemId } from './catalog.ts'
+
+export const inventoryColumns = 4
+export const quickSlots = 4
+export type Stack = Readonly<{ id: ItemId; quantity: number }>
+
+function validQuantity(quantity: number) {
+  return Number.isSafeInteger(quantity) && quantity > 0
+}
+
+export class Inventory {
+  #slots: (Stack | undefined)[]
+  #links: (ItemId | undefined)[] = Array(quickSlots).fill(undefined)
+  #selected = 0
+
+  constructor(capacity = 12) {
+    if (!validQuantity(capacity)) throw new RangeError('Capacidade inválida.')
+    this.#slots = Array(capacity).fill(undefined)
+  }
+
+  get capacity() {
+    return this.#slots.length
+  }
+  get occupied() {
+    return this.#slots.reduce((count, stack) => count + Number(!!stack), 0)
+  }
+  get selectedQuickSlot() {
+    return this.#selected
+  }
+  slot(index: number) {
+    return this.validSlot(index) ? this.#slots[index] : undefined
+  }
+  quantity(id: ItemId) {
+    return this.#slots.reduce((total, stack) => total + (stack?.id === id ? stack.quantity : 0), 0)
+  }
+  available(id: ItemId) {
+    if (!Object.hasOwn(catalog, id)) return 0
+    const max = catalog[id].maxStack
+    return this.#slots.reduce(
+      (total, stack) => total + (!stack ? max : stack.id === id ? max - stack.quantity : 0),
+      0,
+    )
+  }
+
+  add(id: ItemId, quantity: number) {
+    if (!Object.hasOwn(catalog, id) || !validQuantity(quantity)) return null
+    const max = catalog[id].maxStack
+    let remaining = quantity
+    for (const fillEmpty of [false, true]) {
+      for (let i = 0; i < this.capacity && remaining > 0; i++) {
+        const stack = this.#slots[i]
+        if (fillEmpty ? !!stack : stack?.id !== id) continue
+        const before = stack?.quantity ?? 0
+        const added = Math.min(remaining, max - before)
+        if (added) this.write(i, id, before + added)
+        remaining -= added
+      }
+    }
+    return { added: quantity - remaining, remaining }
+  }
+
+  remove(id: ItemId, quantity: number) {
+    if (!Object.hasOwn(catalog, id) || !validQuantity(quantity)) return null
+    let remaining = quantity
+    for (let i = this.capacity - 1; i >= 0 && remaining > 0; i--) {
+      const stack = this.#slots[i]
+      if (stack?.id !== id) continue
+      const removed = Math.min(stack.quantity, remaining)
+      this.write(i, id, stack.quantity - removed)
+      remaining -= removed
+    }
+    if (this.quantity(id) === 0) {
+      for (let i = 0; i < quickSlots; i++) if (this.#links[i] === id) this.#links[i] = undefined
+    }
+    return { removed: quantity - remaining, remaining }
+  }
+
+  move(from: number, to: number) {
+    const source = this.slot(from)
+    if (!source || !this.validSlot(to) || from === to) return false
+    const target = this.slot(to)
+    if (target?.id === source.id) {
+      const amount = Math.min(source.quantity, catalog[source.id].maxStack - target.quantity)
+      if (!amount) return false
+      this.write(from, source.id, source.quantity - amount)
+      this.write(to, source.id, target.quantity + amount)
+    } else {
+      this.#slots[from] = target
+      this.#slots[to] = source
+    }
+    return true
+  }
+
+  split(from: number, to: number, quantity: number) {
+    const source = this.slot(from)
+    if (
+      !source ||
+      !this.validSlot(to) ||
+      this.slot(to) ||
+      !validQuantity(quantity) ||
+      quantity >= source.quantity
+    )
+      return false
+    this.write(from, source.id, source.quantity - quantity)
+    this.write(to, source.id, quantity)
+    return true
+  }
+
+  quick(index: number) {
+    if (!this.validSlot(index, quickSlots)) return
+    const id = this.#links[index]
+    return id ? { id, quantity: this.quantity(id) } : undefined
+  }
+  link(index: number, id?: ItemId) {
+    if (!this.validSlot(index, quickSlots) || (id !== undefined && !this.quantity(id))) return false
+    this.#links[index] = id
+    return true
+  }
+  selectQuick(index: number) {
+    if (!this.validSlot(index, quickSlots) || index === this.#selected) return false
+    this.#selected = index
+    return true
+  }
+
+  reset() {
+    this.#slots.fill(undefined)
+    this.#links.fill(undefined)
+    this.#selected = 0
+  }
+
+  private validSlot(index: number, capacity = this.capacity) {
+    return Number.isInteger(index) && index >= 0 && index < capacity
+  }
+  private write(index: number, id: ItemId, quantity: number) {
+    this.#slots[index] = quantity ? Object.freeze({ id, quantity }) : undefined
+  }
+}

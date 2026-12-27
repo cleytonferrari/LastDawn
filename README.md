@@ -88,7 +88,7 @@ A base passou de 13 × 13 para 22,5 × 22,5 unidades. São 506,25 unidades² de 
 - Do outro lado da estrada ficam o contêiner marítimo e a clareira plana de 4,4 × 3,9 unidades. Quatro estacas com pontas laranja demarcam o espaço para construções futuras.
 - Cinco elevações podem ser percorridas com os controles habituais. O personagem acompanha a superfície, e a câmera segue a mudança de altura sem alterar o ângulo isométrico.
 
-Construção, armazenamento de recursos, inventário, natação, direção de veículos e combate estão fora desta fase.
+Construção, coleta de recursos, armazenamento externo, natação, direção de veículos e combate estão fora desta fase.
 
 ### Como o terreno funciona
 
@@ -127,11 +127,50 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 
 - `W`, `A`, `S`, `D` ou setas: caminhar para cima, esquerda, baixo e direita na tela. Combine duas direções para andar na diagonal.
 - `E` ou Cruz (✕): executar a ação indicada na tela.
+- `Tab` ou Triângulo: abrir ou fechar a mochila. `1`–`4` ou L1/R1 selecionam o acesso rápido.
 - Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 60% a 220%.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
 - Tecla `0` ou botão de seta circular: voltar a 100%.
 
 A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. O zoom inicial enquadra a maquete ampliada.
+
+### Mochila e itens — Fases 11.1 e 11.2
+
+A mochila tem 12 espaços (4 × 3) e começa vazia em toda partida. **F2 → Inventário** permite
+adicionar ou remover uma quantidade, preencher uma amostra, simular a mochila cheia e inspecionar
+pilhas e atalhos. Essa é a única origem dos itens: revistar caixas e coletar água continuam sendo
+interações simuladas. Veja as [capturas da mochila](prints/009).
+
+| Item              | Categoria  | Máximo por pilha |
+| ----------------- | ---------- | ---------------: |
+| Madeira           | Material   |               20 |
+| Sucata metálica   | Material   |               20 |
+| Alimento enlatado | Consumível |                5 |
+| Garrafa vazia     | Recipiente |                5 |
+| Garrafa com água  | Consumível |                5 |
+| Tecido            | Material   |               20 |
+
+A mochila suspende o movimento, as animações e o relógio. Use **setas / Direcional / analógico
+esquerdo** para navegar. Na grade, **Enter / Cruz** leva o destaque até as ações da pilha à
+direita. Use cima e baixo para escolher a ação e confirme novamente. Para vincular, use esquerda
+e direita na barra rápida e confirme a posição. Arrastar uma pilha com o mouse também permite
+movê-la, juntá-la a outra do mesmo item ou trocar duas pilhas. **Esc / Círculo** cancela a ação
+em andamento ou fecha a mochila. **Tab / Triângulo** fecha diretamente.
+
+Para vincular, escolha um item, use **Vincular ao acesso rápido** e confirme uma das quatro
+posições. Vincular novamente substitui o vínculo, e **Remover vínculo** libera uma posição.
+A barra mostra o total do item na mochila e perde o vínculo quando a última unidade é removida.
+Selecionar um atalho não consome nem usa o item.
+
+#### Arquitetura
+
+`src/items/catalog.ts` descreve os itens por ID. `src/items/inventory.ts` armazena pilhas
+imutáveis por posição e controla capacidade e atalhos. Adição e remoção informam a quantidade
+processada e o saldo. Movimentação e divisão validam origem e destino antes de alterar as pilhas.
+Sistemas futuros podem consultar quantidades e capacidade e usar as mesmas operações, sem
+depender da interface. Os [modelos 3D](src/items/models.ts) usam as primitivas do cenário, e seus
+ícones são PNGs ortográficos de 160 × 160 com fundo transparente. Os sons usam o canal de interface
+do mixer existente.
 
 ### Interações contextuais
 

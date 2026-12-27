@@ -2,7 +2,21 @@ import { daylight, spatial, type Point, type Surface } from './model.ts'
 
 export type Channel = 'ambient' | 'footsteps' | 'interactions' | 'character' | 'interface'
 export type Effect =
-  Surface | 'climb' | 'hands' | 'landing' | 'door' | 'search' | 'water' | 'bird' | 'insect' | 'menu'
+  | Surface
+  | 'climb'
+  | 'hands'
+  | 'landing'
+  | 'door'
+  | 'search'
+  | 'water'
+  | 'bird'
+  | 'insect'
+  | 'menu'
+  | 'pack-open'
+  | 'pack-close'
+  | 'pack-focus'
+  | 'pack-confirm'
+  | 'pack-invalid'
 type Settings = Record<Channel | 'master', number> & { enabled: boolean }
 const defaults: Settings = {
   enabled: true,
@@ -168,6 +182,11 @@ export class AudioManager {
       bird: [2200, 0.11, 0.025],
       insect: [4000, 0.09, 0.012],
       menu: [600, 0.045, 0.025],
+      'pack-open': [930, 0.15, 0.063],
+      'pack-close': [630, 0.11, 0.062],
+      'pack-focus': [1450, 0.026, 0.04],
+      'pack-confirm': [1040, 0.064, 0.085],
+      'pack-invalid': [345, 0.077, 0.076],
     }
     const [frequency, duration, volume] = presets[effect]
     const now = ctx.currentTime
