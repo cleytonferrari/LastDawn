@@ -22,7 +22,7 @@ export function bindInventory(
   const message = root.querySelector('#pack-message')!
   const actions = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-pack-action]'))
   const closeButton = root.querySelector<HTMLButtonElement>('.pack-close')!
-  const amount = bindQuantity(root.querySelector('.pack-details')!)
+  const amount = bindQuantity(root.querySelector('.pack-operations')!)
   let selected = 0
   let operation: Operation | undefined
   let dragging: number | undefined

@@ -13,6 +13,9 @@
   border-radius: 9px;
   box-shadow: 0 16px 60px #15140d66;
 }
+#inventory .pack {
+  scrollbar-width: none;
+}
 .pack h2,
 .pack h3,
 .pack p {
@@ -130,6 +133,10 @@
   aspect-ratio: 1;
   object-fit: contain;
 }
+#pack-preview[hidden] {
+  display: block;
+  visibility: hidden;
+}
 #pack-category {
   color: #c5b182;
   font: 700 11px monospace;
@@ -141,6 +148,18 @@
   color: #d6cbb2;
   font-size: 13px;
   line-height: 1.45;
+}
+#pack-description {
+  min-block-size: 4lh;
+}
+.pack-operations {
+  display: grid;
+}
+.pack-operations > * {
+  grid-area: 1 / 1;
+}
+.pack-operations:has(.pack-amount:not([hidden])) #pack-actions {
+  visibility: hidden;
 }
 #pack-actions {
   display: grid;
@@ -178,7 +197,12 @@
 .pack-feedback {
   text-align: right;
 }
+.pack-access .pack-feedback {
+  flex: 1;
+  min-width: 0;
+}
 #pack-message {
+  min-block-size: 2lh;
   margin-bottom: 5px;
   color: #e6d5a7;
 }
@@ -333,6 +357,11 @@
 #transfer-message.pack-error {
   color: #edaa91;
 }
+@media (min-width: 760px) {
+  #pack-description {
+    min-block-size: 3lh;
+  }
+}
 @media (max-width: 620px) {
   .pack-content {
     grid-template-columns: 1fr;
@@ -350,7 +379,8 @@
   .transfer-grid .pack-slot {
     min-height: 24px;
   }
-  #pack-preview {
+  #pack-preview,
+  #pack-preview[hidden] {
     display: none;
   }
   .pack-details {
@@ -361,6 +391,9 @@
   }
   .pack-feedback {
     font-size: 11px;
+  }
+  #pack-message {
+    min-block-size: 4lh;
   }
   #pack-hud {
     bottom: 47px;
