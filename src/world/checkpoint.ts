@@ -1,16 +1,22 @@
 import type { createWorldActions } from './actions.ts'
 import { chapterFacts } from './chapterProgress.ts'
 import { fieldNotes } from './fieldNotes.ts'
-import { looseLayout, storageLayout } from './resourceLayout.ts'
+import { bunkerProvisions, looseLayout, storageLayout } from './resourceLayout.ts'
 import { houseBoards } from './roomLayout.ts'
-import { mapBounds } from './layout.ts'
+import { bunkerFloor, house, mapBounds, watchtower } from './layout.ts'
 import { platforms } from './traversal.ts'
 import { catalog, type ItemId } from '../items/catalog.ts'
 import { canEquip } from '../items/equipment.ts'
-import { quickSlots, type InventorySnapshot } from '../items/inventory.ts'
+import {
+  backpackCapacity,
+  Inventory,
+  pocketCapacity,
+  quickSlots,
+  type InventorySnapshot,
+} from '../items/inventory.ts'
 
 const key = 'lastdawn-checkpoint'
-const version = 1
+const version = 4
 
 export type Checkpoint = {
   player: {
@@ -107,7 +113,7 @@ function resourceId(value: unknown) {
 
 function validWorld(value: unknown) {
   if (!record(value)) return false
-  const { chapter, doors, truck, resources, survival } = value
+  const { chapter, doors, truck, resources, service, survival } = value
   if (
     !record(chapter) ||
     !containsOnly(chapter.facts, chapterFacts) ||
@@ -118,6 +124,10 @@ function validWorld(value: unknown) {
     !record(truck) ||
     typeof truck.batteryInstalled !== 'boolean' ||
     typeof truck.fueled !== 'boolean' ||
+    typeof truck.spareHeadlightInstalled !== 'boolean' ||
+    !record(service) ||
+    typeof service.powered !== 'boolean' ||
+    typeof service.gateOpen !== 'boolean' ||
     !record(survival) ||
     !numberBetween(survival.hydration, 0, 100) ||
     !numberBetween(survival.energy, 0, 100) ||
@@ -127,11 +137,11 @@ function validWorld(value: unknown) {
     !integerBetween(value.boardsRemoved, 0, houseBoards.length) ||
     (!value.houseLocked && value.boardsRemoved !== houseBoards.length) ||
     !Array.isArray(doors) ||
-    doors.length !== 3
+    doors.length !== 4
   )
     return false
   if (
-    !['container', 'tower-access', 'house-entry'].every((id) =>
+    !['container', 'tower-access', 'house-entry', 'bunker-door'].every((id) =>
       doors.some(
         (door) =>
           record(door) &&
@@ -192,7 +202,7 @@ function validCheckpoint(value: unknown, capacity: number): value is Checkpoint 
     player.level !== undefined &&
     position(player) &&
     integerBetween(value.totalMinutes, 0, Number.MAX_SAFE_INTEGER) &&
-    inventory(value.inventory, capacity) &&
+    (inventory(value.inventory, capacity) || inventory(value.inventory, pocketCapacity)) &&
     validWorld(value.world)
   )
 }
@@ -202,18 +212,90 @@ export function readCheckpoint(storage: Pick<Storage, 'getItem'>, capacity: numb
     const raw = storage.getItem(key)
     if (raw === null) return {}
     const parsed: unknown = JSON.parse(raw)
-    if (record(parsed) && parsed.version === version && validCheckpoint(parsed.state, capacity))
-      return { state: parsed.state }
+    if (record(parsed)) {
+      if (parsed.version === version && validCheckpoint(parsed.state, capacity))
+        return { state: parsed.state }
+      if (parsed.version === 1 || parsed.version === 2 || parsed.version === 3) {
+        const previous =
+          parsed.version === 3 ? parsed.state : relocateCheckpoint(parsed.state, parsed.version)
+        const state = addBunkerProvisions(previous)
+        if (validCheckpoint(state, capacity)) return { state }
+      }
+    }
   } catch {
     // Um save incompleto ou armazenamento indisponível não bloqueia o menu.
   }
   return { error: 'Não foi possível ler a partida salva.' }
 }
 
+function addBunkerProvisions(value: unknown) {
+  if (!record(value) || !record(value.world) || !record(value.world.resources)) return
+  const { world } = value
+  const { resources } = world
+  if (!record(resources) || !Array.isArray(resources.loose)) return
+  const provisions = bunkerProvisions.map((entry) => ({
+    id: `resource-initial-${looseLayout.indexOf(entry)}`,
+    item: entry.item,
+    quantity: entry.quantity,
+    position: { x: entry.x, z: entry.z, y: bunkerFloor },
+  }))
+  return {
+    ...value,
+    world: { ...world, resources: { ...resources, loose: [...resources.loose, ...provisions] } },
+  }
+}
+
+function relocateCheckpoint(value: unknown, fromVersion: number) {
+  if (!record(value) || !record(value.world)) return
+  const { world } = value
+  const { doors, truck, resources } = world
+  if (
+    !record(truck) ||
+    !Array.isArray(doors) ||
+    !record(resources) ||
+    !Array.isArray(resources.containers) ||
+    !Array.isArray(resources.loose)
+  )
+    return
+
+  function relocate(point: unknown) {
+    if (!record(point) || typeof point.x !== 'number' || typeof point.z !== 'number') return point
+    if (point.level === 'tower')
+      return { ...point, x: point.x + (watchtower.x + 2), z: point.z + (watchtower.z - 1.55) }
+    if (Math.abs(point.x + 8.7) <= house.width / 2 && Math.abs(point.z - 0.45) <= house.depth / 2)
+      return { ...point, x: point.x + (house.x + 8.7), z: point.z + (house.z - 0.45) }
+    return point
+  }
+
+  const bunker = storageLayout.find(({ id }) => id === 'bunker-supplies')!
+  const pack = new Inventory(bunker.capacity)
+  pack.add('spare-headlight', 1)
+  pack.add('scrap', 1)
+  return {
+    ...value,
+    player: relocate(value.player),
+    world: {
+      ...world,
+      service: fromVersion === 1 ? { powered: false, gateOpen: false } : world.service,
+      doors: [...doors, { id: 'bunker-door', open: false }],
+      truck: { ...truck, spareHeadlightInstalled: false },
+      resources: {
+        containers: [
+          ...resources.containers,
+          { id: bunker.id, discovered: false, inventory: pack.snapshot() },
+        ],
+        loose: resources.loose.map((entry: unknown) =>
+          record(entry) ? { ...entry, position: relocate(entry.position) } : entry,
+        ),
+      },
+    },
+  }
+}
+
 export function writeCheckpoint(storage: Pick<Storage, 'setItem'>, state: Checkpoint) {
   // Só substitui o slot após validar e serializar um retrato completo.
   try {
-    if (!validCheckpoint(state, state.inventory.slots.length)) return false
+    if (!validCheckpoint(state, backpackCapacity)) return false
     storage.setItem(key, JSON.stringify({ version, state }))
     return true
   } catch {

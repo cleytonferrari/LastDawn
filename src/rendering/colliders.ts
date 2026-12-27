@@ -2,7 +2,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color.js'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder.js'
 import type { Scene } from '@babylonjs/core/scene.js'
-import { mapCenterX, mapWidth, side } from '../world/layout.ts'
+import { mapCenterX, mapCenterZ, mapDepth, mapWidth } from '../world/layout.ts'
 import { playerRadius, type Obstacle } from '../world/movement.ts'
 import type { Rock } from '../world/surfaces.ts'
 import { groundHeight } from '../world/terrain.ts'
@@ -64,7 +64,7 @@ export function createColliderView(
   const normal = Color3.FromHexString('#71aaff'),
     selected = Color3.FromHexString('#68ff75')
   const solids = obstacles.filter((o) => !moving.has(o)).map((o) => outline(o))
-  solids.push(outline({ x: mapCenterX, z: 0, width: mapWidth, depth: side }))
+  solids.push(outline({ x: mapCenterX, z: mapCenterZ, width: mapWidth, depth: mapDepth }))
   const world = draw('solids', solids, '#ff407a')
   const levels = draw(
     'navigation-levels',

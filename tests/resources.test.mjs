@@ -63,6 +63,7 @@ test('recipiente vazio continua descoberto e só o reset repõe a distribuição
 
 test('descarte inválido conserva a pilha; descarte, agrupamento e coleta parcial conservam o total', () => {
   const resources = world()
+  const initialLoose = resources.loose.size
   const pack = new Inventory(1)
   pack.add('wood', 18)
   pack.link(0, 'wood')
@@ -71,7 +72,7 @@ test('descarte inválido conserva a pilha; descarte, agrupamento e coleta parcia
   assert.equal(resources.discard(pack, 0, 2, { ...position, z: 0.1 }), 2)
   const pile = resources.loose.get('resource-dropped-0')
   assert.equal(pile.quantity, 6)
-  assert.equal(resources.loose.size, 6)
+  assert.equal(resources.loose.size, initialLoose + 1)
   assert.equal(pack.quick(0).quantity, 12)
   pack.add('wood', 5)
   assert.equal(resources.collect(pile.id, pack), 3)

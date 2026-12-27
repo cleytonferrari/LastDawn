@@ -5,6 +5,7 @@ import {
   campsite,
   campFire,
   chapterSites,
+  fuelPump,
   fuelStation,
   fuelTank,
   wreck,
@@ -126,6 +127,11 @@ export function buildWorkshop(shapes: Shapes, obstacles: Obstacle[]) {
     box('#797662', cabinet.x, y, cabinet.z - 0.35, 0.56, 0.26, 0.04)
     box(steel, cabinet.x, y + 0.07, cabinet.z - 0.38, 0.14, 0.029, 0.045)
   }
+  group('workshop-lamp')
+  box(steel, workbench.x, 2.15, workbench.z - 0.44, 1.15, 0.09, 0.2)
+  box('#888375', workbench.x, 2.098, workbench.z - 0.44, 0.95, 0.035, 0.13)
+  group('workshop-lamp-lit', false)
+  box('#f9d99c', workbench.x, 2.074, workbench.z - 0.44, 0.95, 0.025, 0.13)
 }
 
 export function buildCampsite(shapes: Shapes, obstacles: Obstacle[]) {
@@ -260,7 +266,7 @@ export function buildFuelStation(shapes: Shapes, obstacles: Obstacle[]) {
       dx * 0.025
 
   group('fuel-pump')
-  const pump = { x: x - 1.13, z: z + 0.32, width: 0.54, depth: 0.4 }
+  const pump = fuelPump
   obstacles.push(pump)
   box('#87604c', pump.x, 0.61, pump.z, pump.width, 1.21, pump.depth)
   box('#ada18b', pump.x, 0.91, pump.z + 0.212, 0.42, 0.43, 0.037)
@@ -269,6 +275,8 @@ export function buildFuelStation(shapes: Shapes, obstacles: Obstacle[]) {
   box('#39382e', pump.x + 0.31, 0.235, pump.z + 0.22, 0.031, 0.34, 0.037).rotation.x = -0.55
   box('#4f4a3b', pump.x + 0.33, 0.075, pump.z + 0.37, 0.037, 0.038, 0.24).rotation.y = -0.35
   box('#615347', pump.x, 0.16, pump.z, 0.6, 0.062, 0.46)
+  group('fuel-pump-lit', false)
+  box('#c2e2a3', pump.x, 1.015, pump.z + 0.249, 0.24, 0.067, 0.01)
 
   group('fuel-reservoir')
   obstacles.push(fuelTank)

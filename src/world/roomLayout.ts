@@ -1,6 +1,6 @@
-import { house } from './layout.ts'
+import { house, watchtower } from './layout.ts'
 
-export const towerCabin = { x: -2, z: 1.55, width: 2.44, depth: 2.14 }
+export const towerCabin = { ...watchtower, width: 2.44, depth: 2.14 }
 export const houseFloor = 0.18
 export const houseRamp = 0.55
 export const roomDoorWidth = 0.98

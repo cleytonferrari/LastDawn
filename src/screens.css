@@ -232,6 +232,17 @@ h2 {
 #objectives .actions {
   margin-top: 24px;
 }
+#story {
+  align-items: safe center;
+}
+#story .panel {
+  width: min(100%, 560px);
+}
+#story-text {
+  line-height: 1.6;
+  white-space: pre-line;
+  margin: 0 0 24px;
+}
 #help .panel {
   width: min(100%, 740px);
 }

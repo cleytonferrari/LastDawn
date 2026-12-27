@@ -3,6 +3,7 @@ import type { bindInventory, InventoryCommand } from './inventory'
 import type { bindTransfer } from './transfer'
 import type { bindCrafting } from './crafting'
 import type { Storage } from '../world/resources'
+import type { StoryText } from '../world/fieldNotes'
 
 export type Command =
   | InventoryCommand
@@ -14,7 +15,7 @@ export type Command =
   | 'objectives'
 
 export function createScreens(
-  onStart: (continuing: boolean) => void,
+  onStart: (continuing: boolean) => StoryText | undefined,
   onPlaying: (playing: boolean) => void,
   inventory: ReturnType<typeof bindInventory>,
   transfer: ReturnType<typeof bindTransfer>,
@@ -25,13 +26,21 @@ export function createScreens(
   const flow = createFlow()
   let buttons: HTMLButtonElement[] = []
   let selected = 0
+  const storyTitle = document.querySelector('#story-title')!
+  const storyText = document.querySelector('#story-text')!
+  const scrollable = () =>
+    flow.screen === 'help' || flow.screen === 'objectives' || flow.screen === 'story'
 
   function select(index: number) {
     if (!buttons.length) return
     selected = (index + buttons.length) % buttons.length
     buttons[selected].focus({ preventScroll: true })
-    if (flow.screen !== 'help' && flow.screen !== 'objectives')
-      buttons[selected].scrollIntoView({ block: 'nearest' })
+    if (!scrollable()) buttons[selected].scrollIntoView({ block: 'nearest' })
+  }
+
+  function setStory({ title, text }: StoryText) {
+    storyTitle.textContent = title
+    storyText.textContent = text
   }
 
   function send(action: Action, storage?: Storage) {
@@ -39,8 +48,16 @@ export function createScreens(
     if (previous === 'playing' && action === 'transfer' && !storage) return
     flow.send(action)
     if (previous === flow.screen) return
-    if (action === 'start' || action === 'load') onStart(action === 'load')
-    if (previous === 'playing' || previous === 'departure' || flow.playing) onPlaying(flow.playing)
+    const starting = action === 'start' || action === 'load'
+    if (starting) {
+      const opening = onStart(action === 'load')
+      if (opening) {
+        setStory(opening)
+        flow.send('story')
+      }
+    }
+    if (starting || previous === 'playing' || previous === 'departure' || flow.playing)
+      onPlaying(flow.playing)
     if (previous === 'inventory') inventory.close()
     if (previous === 'transfer') transfer.close()
     document.getElementById(previous)!.inert = true
@@ -95,10 +112,7 @@ export function createScreens(
     if (key === 'left' || key === 'right') return
     if (flow.playing && key !== 'options') return
     sound()
-    if (
-      (flow.screen === 'help' || flow.screen === 'objectives') &&
-      (key === 'next' || key === 'previous')
-    ) {
+    if (scrollable() && (key === 'next' || key === 'previous')) {
       document.getElementById(flow.screen)!.scrollBy(0, key === 'next' ? 140 : -140)
       return
     }
@@ -186,5 +200,14 @@ export function createScreens(
     event.preventDefault()
     if (!event.repeat || key !== 'confirm') command(key)
   })
-  return { flow, send, command }
+  return {
+    flow,
+    send,
+    command,
+    showStory(entry: StoryText) {
+      if (!flow.playing) return
+      setStory(entry)
+      send('story')
+    },
+  }
 }

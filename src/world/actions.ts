@@ -1,26 +1,37 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { Batch } from '../graphics/shapes.ts'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { Color3 } from '@babylonjs/core/Maths/math.color.js'
+import { PointLight } from '@babylonjs/core/Lights/pointLight.js'
 import { containerLatch, createDoors, createHingedDoors, entrance } from '../entities/container.ts'
 import type { createTruckView } from '../entities/truck.ts'
 import {
+  bunker,
+  bunkerBackpack,
+  bunkerDoor,
+  bunkerKeypad,
   campFire,
   chapterSites,
   container,
   crates,
+  fuelPump,
   fuelTank,
   house,
   lake,
+  serviceGate,
+  serviceGateStand,
+  slideLadder,
   truckPosition,
   truckTailgate,
   workbench,
   workshop,
+  workshopPanel,
 } from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { Interactions, type Area, type InteractionGesture } from './interactions.ts'
 import { Traversal, ladders, platforms, vaults, type Overhead } from './traversal.ts'
 import type { Rock } from './surfaces.ts'
-import type { Inventory } from '../items/inventory.ts'
+import { backpackCapacity, type Inventory } from '../items/inventory.ts'
 import { catalog, type ItemId } from '../items/catalog.ts'
 import { craftBlocker, recipes, type RecipeId } from '../items/crafting.ts'
 import { WorldResources, type LooseResource, type Storage } from './resources.ts'
@@ -38,7 +49,7 @@ import { ToolLock } from './toolLock.ts'
 import { TruckRecovery, truckAccess, truckParts } from './truck.ts'
 import { ChapterProgress, type ChapterFact } from './chapterProgress.ts'
 import { Survival } from './survival.ts'
-import { fieldNotes } from './fieldNotes.ts'
+import { fieldNotes, type StoryText } from './fieldNotes.ts'
 import { crateWidth } from './contacts.ts'
 import { playerRadius } from './movement.ts'
 
@@ -73,6 +84,7 @@ export function createWorldActions(
   const resourceMeshes = new Map<string, Mesh>()
   let opened: Storage | undefined
   let craftingRequested = false
+  let story: StoryText | undefined
   const truck = new TruckRecovery()
   const chapter = new ChapterProgress()
   const survival = new Survival()
@@ -101,6 +113,51 @@ export function createWorldActions(
     },
   ])
   const driverArea = { x: truckAccess.door.x, z: truckAccess.door.z, radius: 1.24 }
+  const serviceDoor = createHingedDoors(obstacles, [
+    {
+      mesh: meshByName('service-gate'),
+      x: serviceGate.x - serviceGate.width / 2,
+      z: serviceGate.z,
+      dx: 1,
+      dz: 0,
+      sign: 1,
+      length: serviceGate.width,
+    },
+  ])
+  const bunkerLeaf = createHingedDoors(obstacles, [
+    {
+      mesh: meshByName('cave-bunker-door'),
+      x: bunkerDoor.x - bunkerDoor.width / 2,
+      z: bunkerDoor.z,
+      dx: 1,
+      dz: 0,
+      sign: -1,
+      length: bunkerDoor.width,
+    },
+  ])
+  const bunkerStand = { x: bunkerDoor.x, z: bunkerDoor.z - 0.64, radius: 0.78 }
+  const powerIndicators = ['workshop-power-lit', 'workshop-lamp-lit', 'fuel-pump-lit'].map(
+    meshByName,
+  )
+  const workshopLight = new PointLight(
+    'workshop-service-light',
+    new Vector3(workbench.x, 2.03, workbench.z - 0.44),
+    water.getScene(),
+  )
+  workshopLight.diffuse = Color3.FromHexString('#ffdb9d')
+  workshopLight.specular = Color3.Black()
+  workshopLight.range = 3.5
+  workshopLight.intensity = 0.95
+  workshopLight.includedOnlyMeshes = batches
+    .map(({ mesh }) => mesh)
+    .filter(({ name }) => /^workshop-(floor|bench|cabinet|wall-)/.test(name))
+  let powered = false
+  function setServicePower(on: boolean) {
+    powered = on
+    workshopLight.setEnabled(on)
+    for (const mesh of powerIndicators) mesh.setEnabled(on)
+  }
+  setServicePower(false)
   function singleDoor(target: string, area: Area, solids: Obstacle[]) {
     return createHingedDoors(solids, [
       {
@@ -118,6 +175,7 @@ export function createWorldActions(
     name: string
     door: ReturnType<typeof createHingedDoors>
     area: Area
+    face?: { x: number; z: number }
     onLevel: () => boolean
     lock?: {
       state: ToolLock
@@ -167,6 +225,22 @@ export function createWorldActions(
       name: 'porta do motorista',
       door: driverDoor,
       area: driverArea,
+      onLevel: grounded,
+    },
+    {
+      id: 'service-gate',
+      name: 'portão de serviço',
+      door: serviceDoor,
+      area: serviceGateStand,
+      face: serviceGate,
+      onLevel: grounded,
+    },
+    {
+      id: 'bunker-door',
+      name: 'porta do bunker',
+      door: bunkerLeaf,
+      area: bunkerStand,
+      face: bunkerDoor,
       onLevel: grounded,
     },
   ]
@@ -229,6 +303,15 @@ export function createWorldActions(
       })
     }
   }
+  highlights.set('playground-slide', [meshByName('playground-slide')])
+  interactions.register({
+    id: 'playground-slide',
+    areas: [{ ...slideLadder, radius: 0.62 }],
+    available: grounded,
+    align: () => ({ face: { x: slideLadder.x, z: slideLadder.z - 0.5 }, stand: slideLadder }),
+    label: () => 'Subir e escorregar',
+    execute: () => traversal.startSlide(),
+  })
   for (const target of ['crate-road', 'barrier'] as const) {
     const crate = target === 'crate-road'
     vaults[target].ends.forEach((point, end) => {
@@ -278,11 +361,11 @@ export function createWorldActions(
         (interior === 'tower' ? onTower() : grounded()) &&
         (interior !== 'container' || (!containerLock.locked && doors.open && !doors.moving)) &&
         (interior !== 'house' || !houseLock.locked) &&
+        (interior !== 'bunker' || (bunkerLeaf.open && !bunkerLeaf.moving)) &&
         (id !== 'shelter-supplies' || traversal.crouched),
       reachable: interior
         ? (p) => {
-            const room =
-              interior === 'tower' ? towerCabin : interior === 'house' ? house : container
+            const room = { tower: towerCabin, house, container, bunker }[interior]
             return (
               Math.abs(p.x - room.x) < room.width / 2 &&
               Math.abs(p.z - room.z) < room.depth / 2 - 0.1
@@ -472,26 +555,31 @@ export function createWorldActions(
     },
   })
   for (const note of fieldNotes) {
-    const indoor = 'insideHouse' in note
-    highlights.set(note.id, [meshByName(indoor ? 'house-chest' : note.id)])
+    const inHouse = 'insideHouse' in note
+    const inBunker = 'insideBunker' in note
+    const room = inHouse ? house : inBunker ? bunker : undefined
+    highlights.set(note.id, [meshByName(inHouse ? 'house-chest' : note.id)])
     interactions.register({
       id: note.id,
-      areas: [{ ...note.stand, radius: 0.47 }],
+      areas: ['area' in note ? note.area : { ...note.stand, radius: 0.47 }],
       align: () => ({ face: note.point }),
-      available: () => grounded() && (!indoor || !houseLock.locked),
+      available: () =>
+        grounded() &&
+        (!inHouse || !houseLock.locked) &&
+        (!inBunker || (bunkerLeaf.open && !bunkerLeaf.moving)),
       reachable: (p) =>
-        indoor
-          ? Math.abs(p.x - house.x) < house.width / 2 && Math.abs(p.z - house.z) < house.depth / 2
+        room
+          ? Math.abs(p.x - room.x) < room.width / 2 && Math.abs(p.z - room.z) < room.depth / 2
           : note.id !== 'shelter-note' || traversal.crouched,
-      label: () => `Ler: ${note.title}`,
+      label: () => `${inBunker ? 'Examinar' : 'Ler:'} ${note.title}`,
       execute: () => {
         chapter.readNote(note.id)
-        return `${note.title}: ${note.text}`
+        story = note
       },
     })
   }
   for (const { id, name, door, area, onLevel, lock } of doorways) {
-    if (door === driverDoor) continue
+    if (door === driverDoor || door === serviceDoor || door === bunkerLeaf) continue
     const details = lockDetails.filter(({ state }) => state === lock?.state)
     const barricaded = lock?.state === houseLock
     highlights.set(id, [
@@ -617,6 +705,73 @@ export function createWorldActions(
     },
   })
 
+  highlights.set('service-gate', [meshByName('service-gate')])
+  interactions.register({
+    id: 'service-gate',
+    areas: [serviceGateStand],
+    available: () => grounded() && !serviceDoor.open,
+    reachable: ({ z }) => z > serviceGate.z,
+    align: () => ({ face: serviceGate, stand: serviceGateStand }),
+    label: () => 'Destravar portão de serviço',
+    execute: () => {
+      serviceDoor.toggle()
+      return 'Portão aberto. Agora há passagem para a estrada e o posto.'
+    },
+  })
+  const keypad = meshByName('cave-bunker-keypad')
+  highlights.set('bunker-door', [keypad, meshByName('cave-bunker-door')])
+  const knowsBunkerCode = () => chapter.hasReadNote('grave-marta')
+  interactions.register({
+    id: 'bunker-door',
+    areas: [bunkerStand],
+    available: () => grounded() && !bunkerLeaf.open,
+    reachable: ({ z }) => z < bunkerDoor.z,
+    align: () => ({ face: bunkerKeypad, stand: bunkerStand }),
+    label: () => (knowsBunkerCode() ? 'Digitar senha memorizada' : 'Inspecionar teclado do bunker'),
+    execute: () => {
+      if (!knowsBunkerCode())
+        return 'A porta exige uma senha. Uma etiqueta no teclado traz o nome de Marta.'
+      bunkerLeaf.toggle()
+      return 'Senha aceita. A passagem para o bunker está aberta.'
+    },
+  })
+  const backpack = meshByName('cave-bunker-backpack')
+  const canTakeBackpack = () => pack.capacity < backpackCapacity
+  function syncBackpack() {
+    backpack.setEnabled(canTakeBackpack())
+  }
+  syncBackpack()
+  highlights.set('bunker-backpack', [backpack])
+  interactions.register({
+    id: 'bunker-backpack',
+    areas: [{ x: bunkerBackpack.x, z: bunkerBackpack.z - 0.38, radius: 0.55 }],
+    available: () => grounded() && bunkerLeaf.open && !bunkerLeaf.moving && canTakeBackpack(),
+    reachable: ({ z }) => z > bunkerDoor.z,
+    align: () => ({ face: bunkerBackpack }),
+    label: () => 'Vestir mochila',
+    execute: () => {
+      if (!pack.expandTo(backpackCapacity)) return
+      syncBackpack()
+      feedback(true)
+      return `Mochila equipada. Agora você tem ${pack.capacity} espaços.`
+    },
+  })
+  highlights.set('workshop-power', [meshByName('workshop-power')])
+  interactions.register({
+    id: 'workshop-power',
+    areas: [chapterSites['workshop-power']],
+    available: () => grounded(),
+    reachable: ({ z }) => z > workshopPanel.z,
+    align: () => ({ face: workshopPanel, stand: chapterSites['workshop-power'] }),
+    label: () => (powered ? 'Inspecionar quadro elétrico' : 'Religar circuito de serviço'),
+    execute: () => {
+      if (powered) return 'A oficina e a bomba do posto já estão energizadas.'
+      setServicePower(true)
+      feedback(true)
+      return 'Energia restaurada na oficina e na bomba do posto.'
+    },
+  })
+
   function vehicleService(service: {
     id: string
     area: Area
@@ -627,22 +782,39 @@ export function createWorldActions(
     message: string
     gesture: InteractionGesture
     ready?: () => boolean
+    blocked?: () => string | undefined
+    blockedLabel?: string
     apply: () => boolean
   }) {
-    const { id, area, face, mesh, required, prompt, message, gesture, ready, apply } = service
+    const {
+      id,
+      area,
+      face,
+      mesh,
+      required,
+      prompt,
+      message,
+      gesture,
+      ready,
+      blocked,
+      blockedLabel,
+      apply,
+    } = service
     const hasItem = () => pack.quantity(required) > 0
     const missing = `Necessário na mochila: ${catalog[required].name.toLocaleLowerCase('pt-BR')}.`
     highlights.set(id, [meshByName(mesh)])
     interactions.register({
       id,
       areas: [area],
-      align: (p) => (hasItem() ? { face, stand: area } : { face: p }),
+      align: (p) => (hasItem() && !blocked?.() ? { face, stand: area } : { face: p }),
       available: () => grounded() && (ready?.() ?? true),
-      label: () => prompt,
-      duration: () => (hasItem() ? 2.4 : 0),
+      label: () => (blockedLabel && blocked?.() ? blockedLabel : prompt),
+      duration: () => (hasItem() && !blocked?.() ? 2.4 : 0),
       gesture,
-      canContinue: hasItem,
+      canContinue: () => hasItem() && !blocked?.(),
       execute: () => {
+        const reason = blocked?.()
+        if (reason) return reason
         if (!hasItem()) {
           feedback(false)
           return missing
@@ -654,6 +826,22 @@ export function createWorldActions(
     })
   }
 
+  vehicleService({
+    id: 'truck-spare-headlight',
+    area: { ...truckAccess.headlight, radius: 0.57 },
+    face: { x: truckPosition.x + 1.846, z: truckPosition.z - 0.59 },
+    mesh: 'truck-lamps--1',
+    required: 'spare-headlight',
+    prompt: 'Instalar farol reserva',
+    message: 'Farol reserva instalado.',
+    gesture: 'assemble',
+    ready: () => !truck.spareHeadlightInstalled,
+    apply: () => {
+      if (!truck.installHeadlight(pack)) return false
+      truckView.setSpareHeadlightInstalled(true)
+      return true
+    },
+  })
   vehicleService({
     id: 'truck-battery',
     area: { ...truckAccess.battery, radius: 0.47 },
@@ -679,9 +867,23 @@ export function createWorldActions(
     face: { x: fuelTank.x + 0.42, z: fuelTank.z },
     mesh: 'fuel-reservoir',
     required: 'empty-fuel-can',
-    prompt: 'Encher galão com combustível',
+    prompt: 'Encher galão pela torneira',
     message: 'Galão abastecido.',
     gesture: 'fill-fuel-can',
+    apply: () => pack.replaceHeldOne('empty-fuel-can', 'filled-fuel-can'),
+  })
+  vehicleService({
+    id: 'station-pump',
+    area: chapterSites['station-pump'],
+    face: fuelPump,
+    mesh: 'fuel-pump',
+    required: 'empty-fuel-can',
+    prompt: 'Encher galão pela bomba',
+    message: 'Galão abastecido.',
+    gesture: 'fill-fuel-can',
+    blocked: () =>
+      powered ? undefined : 'Bomba sem energia. Siga o cabo até o quadro atrás da oficina.',
+    blockedLabel: 'Inspecionar bomba apagada',
     apply: () => pack.replaceHeldOne('empty-fuel-can', 'filled-fuel-can'),
   })
   vehicleService({
@@ -743,6 +945,7 @@ export function createWorldActions(
     interactions.reset()
     opened = undefined
     craftingRequested = false
+    story = undefined
     // IDs iniciais voltam a ser usados; recrie os vínculos com os novos registros.
     for (const id of resourceMeshes.keys()) {
       resourceMeshes.get(id)!.dispose()
@@ -765,21 +968,28 @@ export function createWorldActions(
     truck.reset()
     chapter.reset()
     survival.reset()
+    setServicePower(false)
     fireMesh.setEnabled(false)
     truckView.reset()
     restoreResources(false, savedResources)
+    syncBackpack()
   }
   function checkpoint() {
     return {
       chapter: chapter.snapshot(),
       resources: resources.snapshot(),
       doors: doorways
-        .filter(({ door }) => door !== driverDoor)
+        .filter(({ door }) => door !== driverDoor && door !== serviceDoor)
         .map(({ id, door }) => ({ id, open: door.open })),
       houseLocked: houseLock.locked,
       containerLocked: containerLock.locked,
       boardsRemoved,
-      truck: { batteryInstalled: truck.batteryInstalled, fueled: truck.fueled },
+      service: { powered, gateOpen: serviceDoor.open },
+      truck: {
+        batteryInstalled: truck.batteryInstalled,
+        fueled: truck.fueled,
+        spareHeadlightInstalled: truck.spareHeadlightInstalled,
+      },
       survival: {
         hydration: survival.hydration,
         energy: survival.energy,
@@ -799,8 +1009,14 @@ export function createWorldActions(
       door.update(1)
     }
     syncLocks()
+    setServicePower(saved.service.powered)
+    if (saved.service.gateOpen) {
+      serviceDoor.toggle()
+      serviceDoor.update(1)
+    }
     truck.restore(saved.truck)
     truckView.setBatteryInstalled(saved.truck.batteryInstalled)
+    truckView.setSpareHeadlightInstalled(saved.truck.spareHeadlightInstalled)
     chapter.restore(saved.chapter)
     Object.assign(survival, saved.survival)
     fireMesh.setEnabled(survival.fireSeconds > 0)
@@ -826,6 +1042,7 @@ export function createWorldActions(
     checkpoint,
     loadCheckpoint,
     syncLocks,
+    syncBackpack,
     get boardGesture() {
       if (
         interactions.selected?.id !== 'house-entry' ||
@@ -845,6 +1062,11 @@ export function createWorldActions(
       const storage = opened
       opened = undefined
       return storage
+    },
+    takeStory() {
+      const current = story
+      story = undefined
+      return current
     },
     discard(index: number, quantity: number, position: { x: number; z: number }, yaw: number) {
       if (truck.cabin !== 'outside') return 0

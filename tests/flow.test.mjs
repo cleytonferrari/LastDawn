@@ -65,6 +65,25 @@ test('Options alterna uma vez por pressão, mesmo mantido por vários quadros', 
   assert.equal(flow.screen, 'playing')
 })
 
+test('a leitura pausa a exploração até o jogador fechar o modal', () => {
+  const flow = createFlow()
+  flow.send('ready')
+  flow.send('story')
+  assert.equal(flow.screen, 'menu')
+  flow.send('start')
+  flow.send('story')
+  for (const action of ['inventory', 'transfer', 'objectives', 'pause', 'depart']) {
+    flow.send(action)
+    assert.equal(flow.screen, 'story')
+    assert.equal(flow.playing, false)
+  }
+  flow.send('back')
+  assert.equal(flow.playing, true)
+  flow.send('story')
+  flow.send('options')
+  assert.equal(flow.playing, true)
+})
+
 test('a saída interrompe a exploração até a tela final e permite voltar ao menu', () => {
   const flow = createFlow()
   flow.send('ready')

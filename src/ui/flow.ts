@@ -8,6 +8,7 @@ export type Screen =
   | 'transfer'
   | 'crafting'
   | 'objectives'
+  | 'story'
   | 'departure'
   | 'chapter-end'
 export type Action =
@@ -25,6 +26,7 @@ export type Action =
   | 'transfer'
   | 'crafting'
   | 'objectives'
+  | 'story'
   | 'depart'
   | 'finish'
 
@@ -48,6 +50,7 @@ export function createFlow() {
         if (action === 'inventory') screen = 'inventory'
         if (action === 'transfer') screen = 'transfer'
         if (action === 'crafting') screen = 'crafting'
+        if (action === 'story') screen = 'story'
         if (action === 'objectives') {
           origin = 'playing'
           screen = 'objectives'
@@ -61,6 +64,7 @@ export function createFlow() {
         if (action === 'transfer' || action === 'back' || action === 'options') screen = 'playing'
         break
       case 'crafting':
+      case 'story':
         if (action === 'back' || action === 'options') screen = 'playing'
         break
       case 'pause':

@@ -18,7 +18,7 @@ import { buildWorld } from './world/world'
 import { AudioManager } from './audio/manager'
 import { surfaceAt } from './audio/model'
 import { bindAudio } from './ui/audio'
-import { Inventory } from './items/inventory'
+import { backpackCapacity, Inventory, pocketCapacity } from './items/inventory'
 import { bindInventory } from './ui/inventory'
 import { bindInventoryDebug } from './ui/inventoryDebug'
 import { bindResourceDebug } from './ui/resourceDebug'
@@ -27,9 +27,13 @@ import { bindTransfer } from './ui/transfer'
 import { bindCrafting } from './ui/crafting'
 import {
   campsite,
+  bunker,
+  cave,
+  caveEntrance,
   container,
   fuelStation,
   house,
+  playgroundSwing,
   roadZ,
   shoreDistance,
   workbench,
@@ -40,9 +44,10 @@ import {
 } from './world/layout'
 import { houseDoor, houseFloor, towerCabin, towerDoor } from './world/roomLayout'
 import { barrier, platforms } from './world/traversal'
-import { chapterHandoff, departureFrame } from './world/chapterDeparture'
+import { chapterHandoff, departureFrame, departureRetry } from './world/chapterDeparture'
 import { readCheckpoint, writeCheckpoint, type Checkpoint } from './world/checkpoint'
-import { shelter } from './world/fieldNotes'
+import { bunkerFamilyPhoto, shelter } from './world/fieldNotes'
+import { facingYaw } from './world/interactions'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -50,9 +55,12 @@ export async function initialize(advance: () => Promise<void>) {
   const regionName = document.querySelector('#region-name')!
   const regions = [
     { ...house, name: 'Casa abandonada', radius: 2.48 },
+    { ...bunker, name: 'Bunker de reserva', radius: 1.26 },
+    { ...cave, name: 'Caverna', radius: 2.8 },
     { ...container, name: 'Contêiner', radius: 2.64 },
     { ...workshop, name: 'Oficina', radius: 2.78 },
     { ...campsite, name: 'Acampamento', radius: 2.5 },
+    { ...playgroundSwing, name: 'Parquinho de Lia', radius: 2.75 },
     { ...shelter, name: 'Abrigo improvisado', radius: 1.24 },
     { ...fuelStation, name: 'Posto de combustível', radius: 2.78 },
     { ...wreck, name: 'Veículo sucateado', radius: 1.7 },
@@ -61,7 +69,7 @@ export async function initialize(advance: () => Promise<void>) {
   const time = new WorldTime()
   const wind = new Wind()
   const audio = new AudioManager()
-  const inventory = new Inventory()
+  const inventory = new Inventory(pocketCapacity)
   const updateAudioPanel = bindAudio(audio)
   const unlock = () => {
     void audio.unlock()
@@ -78,6 +86,7 @@ export async function initialize(advance: () => Promise<void>) {
       inventory,
       (success) => {
         if (success) {
+          player.setBackpack(inventory.capacity === backpackCapacity)
           pack.refresh()
           inventoryDebug.update()
         }
@@ -110,6 +119,12 @@ export async function initialize(advance: () => Promise<void>) {
   }
   const houseView = roomView('house', 'Casa abandonada', house, houseDoor, houseFloor)
   houseView.walls.push({ name: 'house-wall-right-details', x: 1, z: 0 })
+  const caveView = roomView('cave', 'Caverna', cave, caveEntrance, 0)
+  caveView.walls.push(
+    { name: 'cave-bulkhead', x: 0, z: -1 },
+    { name: 'cave-bunker-keypad', x: 0, z: -1 },
+    { name: bunkerFamilyPhoto.id, x: 1, z: 0 },
+  )
   const interiorRooms = [
     {
       id: 'container',
@@ -134,6 +149,7 @@ export async function initialize(advance: () => Promise<void>) {
     },
     roomView('tower', 'Cabine do posto', towerCabin, towerDoor, platforms.tower.y),
     roomView('workshop', 'Galpão de manutenção', workshop, workshopDoor, workshopFloor),
+    caveView,
     houseView,
   ]
   const actionView = bindInteraction(actions)
@@ -203,7 +219,7 @@ export async function initialize(advance: () => Promise<void>) {
     getItem: (name: string) => localStorage.getItem(name),
     setItem: (name: string, value: string) => localStorage.setItem(name, value),
   }
-  const loaded = readCheckpoint(storage, inventory.capacity)
+  const loaded = readCheckpoint(storage, backpackCapacity)
   let saved = loaded.state
   loadButton.hidden = !saved
   menuStatus.hidden = !loaded.error
@@ -222,19 +238,22 @@ export async function initialize(advance: () => Promise<void>) {
       craftStock.setEnabled(false)
       truckDebug?.reset()
       actionView.reset()
-      actionView.notify(checkpoint ? 'Partida restaurada.' : chapterOpening, 5500)
+      if (checkpoint) actionView.notify('Partida restaurada.', 5500)
       camera.reset(player.position)
       interior.reset()
       camera.setInterior(0)
       input.reset()
       time.reset()
       if (checkpoint) time.restore(checkpoint.totalMinutes)
+      illuminate(time.decimalHour)
       clock.reset()
       pack.reset()
       if (checkpoint) {
         inventory.restore(checkpoint.inventory)
         pack.refresh()
       }
+      actions.syncBackpack()
+      player.setBackpack(inventory.capacity === backpackCapacity)
       inventoryDebug.reset()
       resourceDebug?.reset()
       previousGesture = ''
@@ -251,6 +270,8 @@ export async function initialize(advance: () => Promise<void>) {
       chapterResult = undefined
       audio.setEngine(null)
       fade(player.position, 1, false, 0)
+      redraw = true
+      if (!checkpoint) return { title: 'O primeiro amanhecer', text: chapterOpening }
     },
     (playing) => {
       if (playing) saveStatus.textContent = ''
@@ -328,8 +349,11 @@ export async function initialize(advance: () => Promise<void>) {
   screens.send('ready')
 
   function renderDeparture(seconds: number) {
+    const before = departureSeconds
     departureSeconds += seconds
     const frame = departureFrame(departureSeconds)
+    if (before < departureRetry && departureSeconds >= departureRetry)
+      audio.play('engine-crank', 'interactions', player.position)
     actions.driverDoor.update(seconds)
     truckView.drive(frame)
     if (frame.barrierPush > 0) {
@@ -393,7 +417,7 @@ export async function initialize(advance: () => Promise<void>) {
     const cabinActive = truck.cabin !== 'outside'
     let crouchNotice: string | undefined
     if (direction.toggleCrouch && !passage && !cabinActive && !traversal.toggleCrouch(position))
-      crouchNotice = 'Saia debaixo do abrigo antes de se levantar.'
+      crouchNotice = 'Saia da passagem baixa antes de se levantar.'
     if (cabinActive) truck.updateCabin(position, seconds, actions.driverDoor)
     else {
       const pace = traversal.passage ? 1 : survival.pace * (traversal.crouched ? 0.64 : 1)
@@ -507,14 +531,24 @@ export async function initialize(advance: () => Promise<void>) {
       objectiveNotice ?? message ?? resourceNotice ?? doorNotice ?? crouchNotice,
     )
     const traversalPose = traversal.passage ?? passage
+    const cheer = traversalPose?.kind === 'slide' ? traversalPose.cheer : undefined
     const gesture =
       (inCabin ? 'truck-seat' : undefined) ??
+      (cheer !== undefined && !traversal.pose ? 'thumbs-up' : undefined) ??
       (traversal.pose ? traversalPose?.kind : undefined) ??
       interactions.activeAction?.gesture ??
       (activeDoor ? 'door' : undefined)
     const progress = inCabin
       ? truck.seating
-      : (traversalPose?.progress ?? interactions.progress ?? activeDoor?.door.progress ?? 0)
+      : (cheer ??
+        traversalPose?.progress ??
+        interactions.progress ??
+        activeDoor?.door.progress ??
+        0)
+    const facing =
+      cheer !== undefined && !traversal.pose
+        ? Math.atan2(camera.towardCamera.x, camera.towardCamera.z)
+        : traversalPose?.yaw
     const oldPhase = player.stridePhase
     player.animate(
       dx,
@@ -522,9 +556,9 @@ export async function initialize(advance: () => Promise<void>) {
       seconds,
       gesture,
       boardGesture?.progress ?? progress,
-      (inCabin ? Math.PI - (Math.PI / 2) * truck.seating : traversalPose?.yaw) ??
+      (inCabin ? Math.PI - (Math.PI / 2) * truck.seating : facing) ??
         (activeDoor
-          ? Math.atan2(activeDoor.area.x - position.x, activeDoor.area.z - position.z)
+          ? facingYaw(position, activeDoor.face ?? activeDoor.area, player.yaw)
           : interactions.facing),
       traversal.pose,
       inventory.equipped,
@@ -534,6 +568,7 @@ export async function initialize(advance: () => Promise<void>) {
       inCabin ? truck : undefined,
       actions.driverDoor.moving ? Math.sin(Math.PI * actions.driverDoor.progress) : 0,
       interactions.activeAction?.heldItem,
+      traversal.crouched,
     )
     audio.listener = position
     audio.update(time.decimalHour, wind.strength)
@@ -607,7 +642,12 @@ export async function initialize(advance: () => Promise<void>) {
     if (colliders || clock.effects.interactions)
       colliderView ??= createColliderView(scene, obstacles, steps, actions, import.meta.env.DEV)
     colliderView?.(colliders, position, clock.effects.interactions)
-    motion(seconds, wind, waves)
+    motion(
+      seconds,
+      wind,
+      waves,
+      !traversalPose && !inCabin ? { x: position.x, z: position.z, dx, dz } : undefined,
+    )
     const climbing = traversalPose?.kind === 'climb' ? traversalPose.id : undefined
     const support =
       traversalPose?.kind === 'climb'
@@ -636,8 +676,12 @@ export async function initialize(advance: () => Promise<void>) {
       truckDebug?.update()
       lastSample = now
     }
+    const story = actions.takeStory()
     const storage = actions.takeOpened()
-    if (storage) screens.send('transfer', storage)
+    if (story) {
+      actionView.reset()
+      screens.showStory(story)
+    } else if (storage) screens.send('transfer', storage)
     else if (actions.takeCraftingRequest()) screens.send('crafting')
   })
   return {

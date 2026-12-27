@@ -10,7 +10,13 @@ import { createOcclusion } from '../src/rendering/occlusion.ts'
 import { createShapes } from '../src/graphics/shapes.ts'
 import { FrameStats } from '../src/ui/frameStats.ts'
 import { createInteriorView, roomView } from '../src/rendering/interiors.ts'
-import { workshop, workshopDoor, workshopFloor } from '../src/world/layout.ts'
+import {
+  playgroundSwing,
+  swingSeatOffsets,
+  workshop,
+  workshopDoor,
+  workshopFloor,
+} from '../src/world/layout.ts'
 import { roomDoorWidth, roomWalls, towerCabin, towerDoor } from '../src/world/roomLayout.ts'
 import { platforms } from '../src/world/traversal.ts'
 
@@ -68,7 +74,7 @@ test('a caminhonete continua opaca quando cobre apenas parte do personagem', () 
 test('a cabine oculta o jogador sem apagar seu piso, a escada ou os pilares', () => {
   const meshes = batches.filter((b) => b.occluder).map((b) => b.mesh)
   const fade = createOcclusion(meshes, new Vector3(0, 0.1, 1).normalize())
-  const position = new Vector3(-2, 3.255, 0.11)
+  const position = new Vector3(towerDoor.x, platforms.tower.y, towerDoor.z - 0.37)
   fade(position, 1, true, 0.75, 'tower-deck')
   assert.equal(scene.getMeshByName('tower-access-door').visibility, 0.25)
   for (const name of ['tower-deck', 'tower-ladder', 'tower-pillars-1']) {
@@ -150,7 +156,9 @@ test('vento move copas, vegetação e bandeira, mantendo bases e troncos imóvei
   const parts = batches.filter((b) => b.anchors && b.mesh.name !== 'glints')
   const originals = parts.map((b) => positions(b.mesh))
   const counts = [scene.meshes.length, scene.materials.length]
+  const swing = scene.getMeshByName('playground-swing-loose')
   motion(0.1, wind, false)
+  assert.notEqual(swing.rotation.x, 0)
   parts.forEach(({ mesh, anchors }, k) => {
     const before = originals[k],
       after = positions(mesh)
@@ -168,6 +176,7 @@ test('vento move copas, vegetação e bandeira, mantendo bases e troncos imóvei
   })
   wind.enabled = false
   motion(0.1, wind, false)
+  assert.equal(swing.rotation.x, 0)
   parts.forEach(({ mesh }, i) => assert.deepEqual(positions(mesh), originals[i]))
   assert.deepEqual([scene.meshes.length, scene.materials.length], counts)
 })
@@ -190,6 +199,28 @@ test('água responde ao vento, move os reflexos e volta ao plano original', () =
   motion(0.1, wind, false)
   assert.deepEqual(positions(water), flat)
   assert.deepEqual(positions(glints), still)
+})
+
+test('os dois assentos reagem à passagem do jogador mesmo sem vento e voltam ao repouso', () => {
+  const wind = new Wind()
+  wind.enabled = false
+  const seats = ['playground-swing-seat', 'playground-swing-loose'].map((name) =>
+    scene.getMeshByName(name),
+  )
+  for (const [index, seat] of seats.entries()) {
+    const player = {
+      x: playgroundSwing.x + swingSeatOffsets[index],
+      z: playgroundSwing.z - 0.7,
+      dx: 0,
+      dz: 0.05,
+    }
+    motion(0.1, wind, false, player)
+    motion(0.1, wind, false, { ...player, dz: 0 })
+    assert.ok(Math.abs(seat.rotation.x) > 0.03)
+    assert.equal(seats[1 - index].rotation.x, 0)
+    motion(4, wind, false)
+    assert.equal(seat.rotation.x, 0)
+  }
 })
 
 test('FPS separa a janela de 30 quadros da média e exclui pausas e mudanças de período', () => {

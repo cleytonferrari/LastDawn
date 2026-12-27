@@ -2,7 +2,13 @@ import type { AudioManager } from '../audio/manager.ts'
 import { catalog, categories } from '../items/catalog.ts'
 import { recipes } from '../items/crafting.ts'
 import { canEquip } from '../items/equipment.ts'
-import { Inventory, inventoryColumns, quickSlots } from '../items/inventory.ts'
+import {
+  backpackCapacity,
+  Inventory,
+  inventoryColumns,
+  pocketCapacity,
+  quickSlots,
+} from '../items/inventory.ts'
 import { drawSlot, iconUrl } from './itemSlots.ts'
 import { bindQuantity } from './quantity.ts'
 
@@ -18,6 +24,7 @@ export function bindInventory(
   use: (id: keyof typeof catalog) => string | undefined,
 ) {
   const root = document.querySelector<HTMLElement>('#inventory')!
+  const title = root.querySelector('#inventory-title')!
   const capacity = root.querySelector('#pack-capacity')!
   const category = root.querySelector('#pack-category')!
   const name = root.querySelector('#pack-name')!
@@ -47,10 +54,9 @@ export function bindInventory(
       return button
     })
   }
-  const slots = buttons('#pack-grid', inventory.capacity, confirmSlot)
+  const slots = buttons('#pack-grid', backpackCapacity, confirmSlot)
   const shortcuts = buttons('#pack-shortcuts', quickSlots, confirmQuick)
   const hud = buttons('#quick-hud', quickSlots, selectQuick)
-  const lastSlotRow = Math.floor((slots.length - 1) / inventoryColumns) * inventoryColumns
 
   function showDetails() {
     for (let index = 0; index < slots.length; index++) {
@@ -99,8 +105,12 @@ export function bindInventory(
     )
   }
   function refresh() {
+    selected = Math.min(selected, inventory.capacity - 1)
+    title.textContent = inventory.capacity === pocketCapacity ? 'Bolsos' : 'Mochila'
     capacity.textContent = `${inventory.occupied} / ${inventory.capacity} espaços ocupados`
     slots.forEach((button, index) => {
+      button.hidden = index >= inventory.capacity
+      if (button.hidden) return
       const stack = inventory.slot(index)
       drawSlot(button, stack, `Espaço ${index + 1}`, index)
     })
@@ -302,9 +312,13 @@ export function bindInventory(
       const col = index % inventoryColumns
       if (key === 'left') return col ? slots[index - 1] : active
       if (key === 'right')
-        return col < inventoryColumns - 1 && slots[index + 1] ? slots[index + 1] : actions[0]
+        return col < inventoryColumns - 1 && index + 1 < inventory.capacity
+          ? slots[index + 1]
+          : actions[0]
       if (key === 'previous') return slots[index - inventoryColumns] ?? closeButton
-      return slots[index + inventoryColumns] ?? shortcuts[col]
+      return index + inventoryColumns < inventory.capacity
+        ? slots[index + inventoryColumns]
+        : shortcuts[col]
     }
     if (action >= 0) {
       if (key === 'left') return slots[selected]
@@ -315,8 +329,11 @@ export function bindInventory(
     if (quick >= 0) {
       if (key === 'left') return shortcuts[quick - 1] ?? active
       if (key === 'right') return shortcuts[quick + 1] ?? active
-      if (key === 'previous' && operation?.action !== 'bind' && operation?.action !== 'unlink')
-        return slots[Math.min(lastSlotRow + quick, slots.length - 1)]
+      if (key === 'previous' && operation?.action !== 'bind' && operation?.action !== 'unlink') {
+        const lastSlotRow =
+          Math.floor((inventory.capacity - 1) / inventoryColumns) * inventoryColumns
+        return slots[Math.min(lastSlotRow + quick, inventory.capacity - 1)]
+      }
       return active
     }
     return slots[selected]
@@ -374,7 +391,7 @@ export function bindInventory(
       play('pack-close')
     },
     reset() {
-      inventory.reset()
+      inventory.reset(pocketCapacity)
       selected = 0
       operation = undefined
       dragging = undefined

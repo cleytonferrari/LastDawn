@@ -2,16 +2,22 @@
 
 ## Propósito e escopo
 
-Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. A Fase 11.3 integra a mochila ao saque de recipientes, coleta, descarte e preenchimento de garrafas. Preserve a simulação, a direção artística, o áudio, as telas e os controles. Consumo de itens, fabricação, equipamentos, construção, salvamento e novas mecânicas de sobrevivência ficam fora desta etapa. O jogo roda no navegador, sem backend ou banco de dados.
+Desenvolver incrementalmente um jogo educacional de exploração, sobrevivência, coleta de recursos e reconstrução de um mundo pós-apocalíptico. Preserve a simulação, a direção artística, o áudio, as telas e os controles. O jogo roda no navegador, sem backend ou banco de dados.
 
-A [Campanha 01](docs/campanha.md) prepara a caminhonete sucateada e os interiores da
-casa, do contêiner e do posto. Preserve os encaixes visuais para bateria, combustível e
-chave. A Etapa F integra a recuperação da caminhonete; objetivos progressivos e
-a saída cinematográfica ficam para as próximas entregas.
+## Fases da campanha
 
-O [plano do Capítulo 01](docs/campaign/chapter-01.md) divide a campanha em entregas.
-A Etapa F integra a recuperação da caminhonete. A Etapa G depende da validação
-do usuário.
+A fase atual é a [Fase 01 — O primeiro amanhecer](docs/campaign/fase-01.md). Consulte
+esse plano para decisões de design e escopo do Mapa 1. O
+[Capítulo 01](docs/campaign/chapter-01.md) registra as entregas técnicas, o
+comportamento implementado e as validações pendentes. Preserve os encaixes visuais
+para bateria, combustível e chave.
+
+Ao começar a desenvolver uma nova fase, crie seu próprio plano em
+`docs/campaign/fase-02.md`, `docs/campaign/fase-03.md` e assim por diante. Registre
+o objetivo, o mapa, as mecânicas, o estado da caminhonete recebido e entregue e
+os critérios de validação. Atualize aqui a referência à fase ativa e preserve os
+planos anteriores. As fases futuras mencionadas no plano da Fase 01 orientam a
+progressão da campanha; não antecipam a implementação dessas melhorias no Mapa 1.
 
 ## Direção artística
 
@@ -81,7 +87,12 @@ Iniciar jogo redefine o relógio para 07:00 do dia 1 a 1×. O ciclo padrão dura
 
 O eixo Y representa altura. A distribuição da vegetação usa uma semente fixa para facilitar comparações visuais. `bake()` combina peças por objeto ou articulação com cores por vértice. Abra um `group(nome)` para cada obstáculo independente e `group(nome, false)` para detalhes sem oclusão. Use `bend(base)` para marcar peças flexíveis e `bend()` para voltar às rígidas. A troca de grupo limpa essa marca. Os vértices do cenário consolidado ficam em coordenadas mundiais. As sombras são atualizadas a cada quadro para acompanhar a animação.
 
-O mapa mede 33,75 × 22,5 unidades; a faixa leste acrescentada na Etapa A começa em X = 11,25. Use `mapBounds` para limitar a simulação. Preserve a semente e as coordenadas do posto. Mantenha `clearing` plana e livre de obstáculos e vegetação. Os arcos de `lake` definem tanto o leito quanto os bloqueios temporários da água. Os caminhos são pintados na superfície e não alteram o movimento.
+O mapa mede 33,75 × 27,5 unidades. A faixa leste começa em X = 11,25 e a faixa norte
+em Z = 11,25. Use `mapBounds` para limitar a simulação e `layout.ts` para compartilhar
+posições de construções, entradas e trilhas. Preserve as sementes e a posição do posto
+de combustível. Mantenha `clearing` plana e livre de obstáculos e vegetação. Os arcos de
+`lake` definem tanto o leito quanto os bloqueios temporários da água. Os caminhos são
+pintados na superfície e não alteram o movimento.
 
 `groundHeight(x, z)` interpola os vértices do triângulo sob o jogador depois de resolver as colisões horizontais. A grade tem espaçamento nominal de 0,25 unidade, com linhas ajustadas às bordas da pista. Preserve a mesma diagonal na consulta e na malha. Use a consulta também para posicionar novos objetos nas encostas.
 
@@ -93,6 +104,6 @@ O gerenciador de entrada consulta `navigator.getGamepads()` a cada quadro. Prese
 
 Atualize as ações apenas em `playing`, em segundos reais independentes do relógio do mundo. Ações com alinhamento aguardam a orientação e usam `Traversal.approach` quando exigem um ponto de apoio; a duração é contada depois desse preparo. Na primeira busca, ao encher a garrafa ou ao beber, espere dois segundos; cancele ao perder o alcance ou quando houver deslocamento efetivo comandado pelo jogador. O lago usa os arcos de `lake` com alcance adicional. As portas do contêiner, da casa e da cabine usam pivôs móveis, com colisores circulares atualizados em pequenos passos e teste de espaço para o jogador no nível correto. Mantenha suas matrizes descongeladas e transforme os raios de oclusão para o espaço local dessas malhas.
 
-Centralize as transições em `flow.ts`: `loading`, `menu`, `playing`, `inventory`, `transfer`, `crafting`, `pause` e `help`. A ajuda guarda a origem. Atualize a simulação apenas em `playing`; mantenha a leitura do controle nas outras telas e trate cada pressão uma única vez. Confirmar a receita fecha a interface e inicia a ação temporizada no mundo. Iniciar jogo redefine personagem, câmera, zoom, mochila e recursos, reutilizando a cena existente. Os atalhos guardam IDs do catálogo; calcule suas quantidades a partir do inventário e remova os vínculos quando acabar o item.
+Centralize as transições em `flow.ts`: `loading`, `menu`, `playing`, `inventory`, `transfer`, `crafting`, `pause`, `help`, `objectives`, `story`, `departure` e `chapter-end`. A ajuda guarda a origem. A leitura de história suspende a exploração até o jogador fechar o modal. Atualize a simulação de exploração apenas em `playing`; mantenha a leitura do controle nas outras telas e trate cada pressão uma única vez. Confirmar a receita fecha a interface e inicia a ação temporizada no mundo. Iniciar jogo redefine personagem, câmera, zoom, mochila e recursos, reutilizando a cena existente. Os atalhos guardam IDs do catálogo; calcule suas quantidades a partir do inventário e remova os vínculos quando acabar o item.
 
 Antes de concluir mudanças, execute `npm test`, `npm run lint`, `npm run format:check` e `npm run build`. Deixe a execução do jogo e do servidor para o usuário, salvo solicitação explícita. Na validação manual, confira enquadramento, zoom, FPS, animações, sombras, acompanhamento da câmera e conexão e desconexão de um controle físico.

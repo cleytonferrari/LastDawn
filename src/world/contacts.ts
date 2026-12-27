@@ -12,6 +12,7 @@ export type ContactPose = {
 export const rungs = {
   tower: { first: 0.28, spacing: 0.33, count: 10, thickness: 0.075, forward: 0.33 },
   container: { first: 0.26, spacing: 0.31, count: 6, thickness: 0.07, forward: 0.33 },
+  slide: { first: 0.23, spacing: 0.22, count: 5, thickness: 0.046, forward: 0.52 },
 }
 export const crateTop = 0.9
 export const crateWidth = 0.91
@@ -39,7 +40,7 @@ export function ladderPose(
   const cycle = Math.min(t / 0.73, 1) * last
   function rung(n: number, hand: boolean) {
     if (n <= 0) return floor
-    const y = r.first + (n - 1) * r.spacing
+    const y = (id === 'slide' ? base : 0) + r.first + (n - 1) * r.spacing
     if (hand && y >= deck - 0.26) return point(r.forward + 0.11, deck + 0.052)
     return point(r.forward - (hand ? 0.025 : 0.085), y + (hand ? 0.035 : r.thickness / 2))
   }
@@ -87,6 +88,41 @@ export function ladderPose(
     hands[side] = between(hands[side], rest, ramp(t, 0.79 + side * 0.035, 0.89 + side * 0.035))
   }
   return { root, hip, lean, feet, hands }
+}
+
+export function slidePose(
+  t: number,
+  platform: number,
+  deck: number,
+  run: number,
+  drop: number,
+  end: number,
+  ground: number,
+): ContactPose {
+  const slopeEnd = platform + run
+  const down = Math.min(1, Math.max(0, (t - 0.23) / 0.54))
+  const landing = ramp(t, 0.77, 1)
+  const forward =
+    mix(platform - 0.15, platform, ramp(t, 0, 0.23)) +
+    run * down ** 1.45 +
+    (end - slopeEnd) * landing
+  const surface = (distance: number) => {
+    const downhill = Math.min(1, Math.max(0, (distance - platform) / run))
+    const beyond = Math.min(1, Math.max(0, (distance - slopeEnd) / (end - slopeEnd)))
+    return mix(deck - drop * downhill, ground, beyond)
+  }
+  const sitting = ramp(t, 0, 0.23) * (1 - landing)
+  const y = surface(forward)
+  const hip = mix(0.67, 0.16, sitting)
+  const foot = forward + 0.37 * sitting
+  const hand = forward - 0.13 * sitting + 0.07
+  return {
+    root: point(forward, y),
+    hip,
+    lean: -0.26 * sitting,
+    feet: [point(foot, surface(foot)), point(foot, surface(foot))],
+    hands: [point(hand, y + hip - 0.045), point(hand, y + hip - 0.045)],
+  }
 }
 
 export function vaultPose(

@@ -83,6 +83,15 @@ export const catalog = {
     usable: false,
     campaign: true,
   },
+  'spare-headlight': {
+    name: 'Farol reserva',
+    description: 'Um farol compatível com o encaixe vazio na frente da caminhonete.',
+    category: 'component',
+    icon: 'items/spare-headlight.svg',
+    maxStack: 1,
+    usable: false,
+    campaign: true,
+  },
   hammer: {
     name: 'Martelo',
     description: 'Um martelo de oficina com cabo de madeira e cabeça de aço.',

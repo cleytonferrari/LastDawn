@@ -218,6 +218,10 @@ export function truck(shapes: Shapes, x: number, z: number) {
   }
   group('truck-headlight-lit', false)
   box('#ffe2a1', x + 1.846, 0.917, z + 0.59, 0.009, 0.091, 0.136).rotation.x = 0.29
+  group('truck-spare-headlight')
+  box('#a99f82', x + 1.829, 0.917, z - 0.59, 0.027, 0.096, 0.142).rotation.x = -0.29
+  group('truck-spare-headlight-lit', false)
+  box('#ffe2a1', x + 1.846, 0.917, z - 0.59, 0.009, 0.091, 0.136).rotation.x = -0.29
   group('truck-engine')
   box('#57534a', x + 1.17, 0.94, z + 0.11, 0.52, 0.32, 0.56)
   box('#343631', x + 1.18, 1.128, z + 0.11, 0.47, 0.11, 0.28)
@@ -275,6 +279,8 @@ export function createTruckView(meshes: readonly Mesh[], x: number, z: number) {
   const fuelFlap = hinged('truck-fuel-flap', fuelHinge)
   const battery = byName.get('truck-battery')!
   const lamp = byName.get('truck-headlight-lit')!
+  const spareLamp = byName.get('truck-spare-headlight-lit')!
+  const spareLens = byName.get('truck-spare-headlight')!
   const scene = lamp.getScene()
   const root = new TransformNode('truck-departure', scene)
   root.setPivotPoint(new Vector3(x, 0, z))
@@ -282,18 +288,22 @@ export function createTruckView(meshes: readonly Mesh[], x: number, z: number) {
   glow.disableLighting = true
   glow.emissiveColor.set(1, 0.82, 0.51)
   lamp.material = glow
-  const beam = new SpotLight(
-    'truck-headlight-beam',
-    new Vector3(x + 1.87, 0.91, z + 0.59),
-    new Vector3(1, -0.15, -0.075),
-    0.63,
-    7,
-    scene,
-  )
-  beam.parent = root
-  beam.diffuse = new Color3(1, 0.81, 0.57)
-  beam.intensity = 1.75
-  beam.range = 8
+  spareLamp.material = glow
+  const [beam, spareBeam] = [1, -1].map((side) => {
+    const light = new SpotLight(
+      side > 0 ? 'truck-headlight-beam' : 'truck-spare-headlight-beam',
+      new Vector3(x + 1.87, 0.91, z + side * 0.59),
+      new Vector3(1, -0.15, -side * 0.075),
+      0.63,
+      7,
+      scene,
+    )
+    light.parent = root
+    light.diffuse = new Color3(1, 0.81, 0.57)
+    light.intensity = 1.75
+    light.range = 8
+    return light
+  })
   const wheels = [-1, 1].flatMap((side) =>
     [-1.37, 1.13].map((axle) => {
       const wheel = byName.get(`truck-wheel-${axle < 0 ? 'rear' : 'front'}-${side}`)!
@@ -313,9 +323,11 @@ export function createTruckView(meshes: readonly Mesh[], x: number, z: number) {
   }
 
   function setHeadlight(enabled: boolean) {
-    if (lamp.isEnabled() === enabled && beam.isEnabled() === enabled) return
-    lamp.setEnabled(enabled)
-    beam.setEnabled(enabled)
+    const spare = enabled && spareLens.isEnabled()
+    if (lamp.isEnabled() !== enabled) lamp.setEnabled(enabled)
+    if (beam.isEnabled() !== enabled) beam.setEnabled(enabled)
+    if (spareLamp.isEnabled() !== spare) spareLamp.setEnabled(spare)
+    if (spareBeam.isEnabled() !== spare) spareBeam.setEnabled(spare)
   }
 
   function drive(frame: ReturnType<typeof departureFrame>) {
@@ -338,6 +350,7 @@ export function createTruckView(meshes: readonly Mesh[], x: number, z: number) {
       mesh.freezeWorldMatrix()
     }
     frozen = []
+    spareLens.setEnabled(false)
     setHeadlight(false)
     setHood('bent')
     fuelFlap.rotation.y = 0
@@ -349,6 +362,7 @@ export function createTruckView(meshes: readonly Mesh[], x: number, z: number) {
     drive,
     setHood,
     setBatteryInstalled: (installed: boolean) => battery.setEnabled(installed),
+    setSpareHeadlightInstalled: (installed: boolean) => spareLens.setEnabled(installed),
     setFuelPortOpen: (open: boolean) => (fuelFlap.rotation.y = open ? 1.17 : 0),
     reset,
   }

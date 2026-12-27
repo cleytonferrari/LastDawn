@@ -13,8 +13,10 @@ import { createHeldItems } from '../rendering/heldItems.ts'
 import type { createItemModels } from '../rendering/resources.ts'
 import type { InteractionGesture } from '../world/interactions.ts'
 import { boardPryTiming } from '../world/roomLayout.ts'
+import { buildBackpack } from './backpack.ts'
 
-export type Gesture = InteractionGesture | 'door' | 'climb' | 'vault' | 'truck-seat'
+export type Gesture =
+  InteractionGesture | 'door' | 'climb' | 'vault' | 'slide' | 'thumbs-up' | 'truck-seat'
 
 // Cada inteiro após zero coincide com um impacto no tampo da bancada.
 export function hammerCycle(progress: number) {
@@ -43,7 +45,7 @@ export function createPlayer(
   shadows: ShadowGenerator,
   models: ReturnType<typeof createItemModels>,
 ) {
-  const { box, cylinder, bake } = createShapes(scene)
+  const { box, cylinder, bake, group } = createShapes(scene)
   const skin = '#e6a06e'
   const shirt = '#59634b'
   const leather = '#605041'
@@ -65,10 +67,6 @@ export function createPlayer(
   cylinder(shirt, 0, 0.31, 0, 0.46, 0.56, 0.55).scaling.z = 0.75
   cylinder(leather, 0, 0.09, 0, 0.5, 0.09).scaling.z = 0.79
   box('#e9cb89', 0, 0.09, 0.2, 0.12, 0.08, 0.025)
-  box(leather, 0, 0.35, -0.25, 0.45, 0.54, 0.24)
-  box(boots, 0, 0.45, -0.26, 0.47, 0.06, 0.26)
-  box('#79664e', 0, 0.29, -0.38, 0.34, 0.22, 0.07)
-  box('#9a8a6c', -0.1, 0.31, -0.419, 0.11, 0.025, 0.009).rotation.z = -0.18
   box('#7b8068', 0.1, 0.2, 0.206, 0.12, 0.018, 0.009).rotation.z = 0.2
   cylinder(skin, 0, 0.6, 0, 0.22, 0.19)
   cylinder(skin, 0, 0.8, 0.02, 0.36, 0.34, 0.415)
@@ -79,7 +77,6 @@ export function createPlayer(
   cylinder(hair, 0, 0.55, 0.219, 0.025, 0.32, 0.31, 6).rotation.x = -0.27
   box(skin, 0, 0.8, 0.235, 0.071, 0.074, 0.076)
   for (const side of [-1, 1]) {
-    box(leather, side * 0.17, 0.4, 0.154, 0.054, 0.42, 0.055).rotation.z = -side * 0.12
     box(leather, side * 0.19, 0.587, 0, 0.06, 0.05, 0.35)
     box(skin, side * 0.2, 0.8, 0, 0.057, 0.102, 0.08)
     box(beard, side * 0.165, 0.76, 0.108, 0.058, 0.21, 0.1)
@@ -88,6 +85,10 @@ export function createPlayer(
     box(hair, side * 0.065, 0.739, 0.28, 0.15, 0.05, 0.05).rotation.z = -side * 0.28
   }
   bake(shadows, torso)
+  buildBackpack({ box }, { x: 0, y: 0, z: 0 })
+  const backpack = bake(shadows, torso)[0].mesh
+  backpack.name = 'survivor-backpack'
+  backpack.setEnabled(false)
 
   const limbs = [-1, 1].map((side) => {
     const leg = joint('hip', side * 0.119, 0.67)
@@ -115,6 +116,13 @@ export function createPlayer(
     hand.position.z = 0.046
     return { leg, knee, ankle, arm, elbow, side, hand }
   })
+  group('thumbs-up', false)
+  box(skin, -0.025, 0.006, -0.02, 0.144, 0.119, 0.114)
+  box('#ce8960', -0.026, -0.011, 0.041, 0.104, 0.037, 0.016)
+  cylinder(skin, -0.073, 0.102, 0.005, 0.058, 0.155, 0.051, 6).rotation.z = 0.18
+  const thumbsUpHand = bake(shadows, limbs[1].hand)[0].mesh
+  thumbsUpHand.name = 'player-thumbs-up'
+  thumbsUpHand.setEnabled(false)
   const hold = createHeldItems({ left: limbs[0].hand, right: limbs[1].hand }, models, shadows)
 
   const torsoMatrix = Matrix.Identity(),
@@ -173,6 +181,7 @@ export function createPlayer(
     cabin?: TruckRecovery,
     doorReach = 0,
     actionItem?: HandItem,
+    manualCrouch = false,
   ) {
     const filling = gesture === 'fill-bottle'
     const drinking = gesture === 'drink-water'
@@ -222,7 +231,12 @@ export function createPlayer(
     stride += (pace - stride) * (1 - Math.exp(-18 * seconds))
     const breath = Math.sin(time * 2.6) * (1 - stride)
     const swing = Math.sin(phase) * stride * (1 - duck * 0.48)
-    const reach = gesture ? Math.min(1, progress * 6, (1 - progress) * 6) : 0
+    const thumbsUp = gesture === 'thumbs-up'
+    const raise = thumbsUp ? Math.max(0, Math.min(1, (progress - 0.16) * 5, (1 - progress) * 6)) : 0
+    const approval = raise * raise * (3 - 2 * raise)
+    const showThumb = approval > 0.53
+    if (thumbsUpHand.isEnabled() !== showThumb) thumbsUpHand.setEnabled(showThumb)
+    const reach = gesture && !thumbsUp ? Math.min(1, progress * 6, (1 - progress) * 6) : 0
     const pull = prying
       ? reach *
         (removingBoard
@@ -246,7 +260,7 @@ export function createPlayer(
       1.38 * crouch,
       reach * (reachingWater ? (filling ? 1.1 : 1.25) : bottleDrink ? 0.1 : 0.32),
     )
-    const height = 0.67 * Math.cos(bend) - 0.25 * seating
+    const height = 0.67 * Math.cos(bend) + (manualCrouch ? 0.16 * crouch : 0) - 0.25 * seating
     const lean = prying
       ? reach * 0.48 - pull * 0.22
       : reach *
@@ -313,6 +327,26 @@ export function createPlayer(
       leg.position.y +=
         (height + 0.064 * Math.max(0, -side * Math.cos(phase)) * stride - leg.position.y) * blend
       leg.position.z = torso.position.z
+      if (crouch && !pose && !cabin) {
+        const forward = crouch * 0.04 - swing * side * 0.23
+        const terrain = groundHeight(root.position.x, root.position.z)
+        const sin = Math.sin(root.rotation.y)
+        const cos = Math.cos(root.rotation.y)
+        const footX = root.position.x + leg.position.x * cos + forward * sin
+        const footZ = root.position.z - leg.position.x * sin + forward * cos
+        const rise =
+          Math.abs(terrain - root.position.y) < 0.035 ? groundHeight(footX, footZ) - terrain : 0
+        const liftFoot = 0.045 * stride * Math.max(0, -side * Math.cos(phase))
+        aim(
+          leg,
+          knee,
+          forward - leg.position.z,
+          0.09 + rise + liftFoot - leg.position.y,
+          0.31,
+          0.27,
+          1,
+        )
+      }
       let extension = reach * (1.4 + side * beat * 0.22)
       if (gesture === 'door') extension = reach * (1.85 - progress * 0.65 + side * 0.28)
       if (bottleDrink || eating || gesture === 'craft' || prying) extension = 0
@@ -340,6 +374,7 @@ export function createPlayer(
       const flex = carries ? (side < 0 ? -0.13 : -0.69) : -0.67 * seating
       elbow.rotation.x += (flex - elbow.rotation.x) * blend
       ankle.rotation.x *= 1 - blend
+      if (crouch && !pose && !cabin) ankle.rotation.x = -leg.rotation.x - knee.rotation.x
       const hand = pose?.hands[index]
       if (pose && hand) {
         const foot = pose.feet[index]
@@ -401,6 +436,10 @@ export function createPlayer(
         leg.position.y = torso.position.y
         aim(leg, knee, 0, 0.09 - leg.position.y, 0.31, 0.27, 1)
         ankle.rotation.x = -leg.rotation.x - knee.rotation.x
+      } else if (thumbsUp && side > 0) {
+        arm.rotation.y = arm.rotation.z = 0
+        aim(arm, elbow, 0.05 + approval * 0.29, -0.49 + approval * 0.55, 0.265, 0.255, -1)
+        thumbsUpHand.rotation.x = -arm.rotation.x - elbow.rotation.x
       } else if ((bottleDrink || eating) && side > 0) {
         const lateral = -0.19 * reach
         const forward = 0.07 + reach * 0.27
@@ -465,5 +504,6 @@ export function createPlayer(
     },
     animate,
     reset,
+    setBackpack: (equipped: boolean) => backpack.setEnabled(equipped),
   }
 }

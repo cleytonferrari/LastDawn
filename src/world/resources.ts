@@ -3,6 +3,7 @@ import { Inventory } from '../items/inventory.ts'
 import { looseLayout, storageLayout, type StorageDefinition } from './resourceLayout.ts'
 import {
   campsite,
+  cave,
   container,
   fuelStation,
   house,
@@ -30,6 +31,7 @@ function groundLocation({ x, z, level }: ResourcePosition) {
     { ...container, name: 'do contêiner' },
     { ...truckPosition, name: 'da caminhonete' },
     { ...lake[0], name: 'do lago' },
+    { ...cave, name: 'da caverna' },
     { ...workshop, name: 'do galpão' },
     { ...campsite, name: 'do acampamento' },
     { ...wreck, name: 'do veículo sucateado' },

@@ -1,5 +1,12 @@
 type Point = { x: number; z: number; y?: number }
 export type Area = Point & { radius: number; y?: number }
+
+export function facingYaw(from: Point, toward: Point, currentYaw: number) {
+  const dx = toward.x - from.x
+  const dz = toward.z - from.z
+  return dx || dz ? Math.atan2(dx, dz) : currentYaw
+}
+
 export type InteractionGesture =
   | 'fill-bottle'
   | 'drink-water'
@@ -178,10 +185,7 @@ export class Interactions {
       }
       if (result === 'walking') return
     }
-    this.facing =
-      face.x === position.x && face.z === position.z
-        ? yaw
-        : Math.atan2(face.x - position.x, face.z - position.z)
+    this.facing = facingYaw(position, face, yaw)
     if (active.aligning) {
       if (Math.cos(this.facing - yaw) < 0.999) return
       active.aligning = false

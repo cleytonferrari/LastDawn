@@ -110,6 +110,13 @@ export function buildItem(shapes: Shapes, id: ItemId) {
     case 'car-battery':
       buildBattery(shapes, 0, 0, 0, 1)
       break
+    case 'spare-headlight':
+      box('#5b564b', 0, 0, 0, 1.05, 0.67, 0.38)
+      box('#b5ad91', 0, 0, 0.205, 0.93, 0.55, 0.072)
+      for (const x of [-0.31, -0.155, 0, 0.155, 0.31])
+        box('#dfd4af', x, 0, 0.246, 0.035, 0.49, 0.017)
+      box('#494b42', -0.18, -0.04, -0.23, 0.35, 0.23, 0.18)
+      break
     case 'hammer':
       box('#977655', 0, -0.1, 0, 0.15, 1.28, 0.14).rotation.z = -0.06
       box('#6c5541', -0.039, -0.58, 0, 0.18, 0.34, 0.16).rotation.z = -0.06

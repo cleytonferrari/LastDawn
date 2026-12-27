@@ -2,7 +2,7 @@ import { Camera } from '@babylonjs/core/Cameras/camera'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Scene } from '@babylonjs/core/scene'
-import { edge, mapCenterX, mapWidth } from '../world/layout'
+import { edge, mapCenterX, mapCenterZ, mapDepth, mapWidth } from '../world/layout'
 import { CameraRotation } from './rotation'
 
 export function createCamera(scene: Scene) {
@@ -25,7 +25,7 @@ export function createCamera(scene: Scene) {
     framing.set(
       mapCenterX + (target.x - mapCenterX) * weight,
       1 + (target.y - 1) * weight,
-      target.z * weight,
+      mapCenterZ + (target.z - mapCenterZ) * weight,
     )
     framing.addToRef(offset, camera.position)
     camera.setTarget(framing)
@@ -52,7 +52,7 @@ export function createCamera(scene: Scene) {
     // A diagonal enquadra a base em qualquer rotação; de perto, conserva a escala original.
     const distance = Math.max(0, (2.5 - viewZoom()) / 1.5)
     const diagonal =
-      edge * Math.SQRT2 + (Math.hypot(mapWidth / 2, edge) - edge * Math.SQRT2) * distance
+      edge * Math.SQRT2 + (Math.hypot(mapWidth / 2, mapDepth / 2) - edge * Math.SQRT2) * distance
     const halfHeight =
       Math.max(diagonal / Math.sqrt(3) + 3.65, (diagonal + 1.25) / aspect) / viewZoom()
     camera.orthoTop = halfHeight

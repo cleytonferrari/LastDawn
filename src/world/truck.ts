@@ -18,6 +18,7 @@ export const truckAccess = {
   door: mountedAt(0.05, 0.8, 1.045),
   battery: mountedAt(1.48, -1.37, 0),
   fuel: mountedAt(-1.37, -1.41, 0),
+  headlight: mountedAt(2.43, -0.59, 0),
 }
 
 type Point = { x: number; y: number; z: number }
@@ -27,6 +28,7 @@ export class TruckRecovery {
   private battery = false
   private fuel = false
   private running = false
+  private headlight = false
   private cabinState: CabinState = 'outside'
   private elapsed = 0
   private outside = truckAccess.step
@@ -42,6 +44,10 @@ export class TruckRecovery {
 
   get engineRunning() {
     return this.running
+  }
+
+  get spareHeadlightInstalled() {
+    return this.headlight
   }
 
   get cabin() {
@@ -100,6 +106,12 @@ export class TruckRecovery {
     return true
   }
 
+  installHeadlight(pack: Inventory) {
+    if (this.headlight || pack.remove('spare-headlight', 1)?.removed !== 1) return false
+    this.headlight = true
+    return true
+  }
+
   enter(from: Point) {
     if (this.cabinState !== 'outside') return
     this.outside = { ...from }
@@ -136,15 +148,24 @@ export class TruckRecovery {
   }
 
   reset() {
-    this.battery = this.fuel = this.running = false
+    this.battery = this.fuel = this.running = this.headlight = false
     this.cabinState = 'outside'
     this.elapsed = this.seatProgress = 0
   }
 
-  restore({ batteryInstalled, fueled }: { batteryInstalled: boolean; fueled: boolean }) {
+  restore({
+    batteryInstalled,
+    fueled,
+    spareHeadlightInstalled,
+  }: {
+    batteryInstalled: boolean
+    fueled: boolean
+    spareHeadlightInstalled: boolean
+  }) {
     this.reset()
     this.battery = batteryInstalled
     this.fuel = fueled
+    this.headlight = spareHeadlightInstalled
   }
 }
 

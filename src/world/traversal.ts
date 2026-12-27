@@ -1,8 +1,27 @@
-import { container, crates, mapBounds, workshop, workshopFloor } from './layout.ts'
+import {
+  bunker,
+  bunkerFloor,
+  container,
+  crates,
+  mapBounds,
+  playgroundSlide,
+  slideExit,
+  slideLadder,
+  watchtower,
+  workshop,
+  workshopFloor,
+} from './layout.ts'
 import { move, playerRadius, walkSpeed, type Obstacle } from './movement.ts'
 import { walkHeight, type Rock } from './surfaces.ts'
 import { groundHeight } from './terrain.ts'
-import { crateTop, crateWidth, ladderPose, vaultPose, type ContactPose } from './contacts.ts'
+import {
+  crateTop,
+  crateWidth,
+  ladderPose,
+  slidePose,
+  vaultPose,
+  type ContactPose,
+} from './contacts.ts'
 import {
   houseSupport,
   roomWalls,
@@ -22,7 +41,7 @@ export type Overhead = Point & {
 }
 const standingHeight = 1.8
 const crouchedHeight = 1.22
-const tower = { x: -2, z: 1.55, width: 4.4, depth: 4.2 }
+const tower = { ...watchtower, width: 4.4, depth: 4.2 }
 const cabinWalls = roomWalls(towerCabin)
 export const platforms = {
   tower: {
@@ -44,8 +63,8 @@ type Platform = keyof typeof platforms
 export type ResourcePosition = Feet & { level?: Platform }
 export const ladders = {
   tower: {
-    bottom: { x: 0.64, z: 1.07 },
-    top: { x: -0.2, z: 1.07 },
+    bottom: { x: tower.x + 2.64, z: tower.z - 0.48 },
+    top: { x: tower.x + 1.8, z: tower.z - 0.48 },
     yaw: -Math.PI / 2,
   },
   container: {
@@ -89,6 +108,7 @@ function free(point: Point, obstacles: Obstacle[], radius = playerRadius) {
 type Passage =
   | { kind: 'climb'; id: Platform; progress: number; yaw: number }
   | { kind: 'vault'; id: Vault; end: number; progress: number; yaw: number }
+  | { kind: 'slide'; progress: number; yaw: number; cheer?: number }
 
 export class Traversal {
   platform?: Platform
@@ -138,7 +158,7 @@ export class Traversal {
     if (this.crouched) return 1
     let duck = 0
     for (const ceiling of this.overhead) {
-      if (p.y >= ceiling.bottom) continue
+      if (ceiling.manualCrouch || p.y >= ceiling.bottom) continue
       const insideWidth = ceiling.width / 2 - Math.abs(p.x - ceiling.x)
       if (insideWidth <= 0) continue
       // A cabeça e a mochila ultrapassam o círculo dos pés durante a passada.
@@ -203,6 +223,11 @@ export class Traversal {
   }
 
   private indoorSupport(p: Point) {
+    if (
+      Math.abs(p.x - bunker.x) <= bunker.width / 2 &&
+      Math.abs(p.z - bunker.z) <= bunker.depth / 2
+    )
+      return bunkerFloor
     if (
       Math.abs(p.x - workshop.x) <= workshop.width / 2 &&
       Math.abs(p.z - workshop.z) <= workshop.depth / 2
@@ -289,6 +314,13 @@ export class Traversal {
     this.aligning = true
   }
 
+  startSlide() {
+    if (this.passage || this.platform || !free(slideExit, this.obstacles))
+      return 'A saída do escorregador está bloqueada.'
+    this.crouched = false
+    this.passage = { kind: 'slide', progress: 0, yaw: Math.PI }
+  }
+
   private walk(p: Feet, direction: Point, dt: number) {
     if (!this.platform) {
       return this.walkGround(p, direction, dt)
@@ -318,6 +350,42 @@ export class Traversal {
     const action = this.passage
     this.pose = undefined
     if (!action) return this.walk(p, direction, dt)
+    if (action.kind === 'slide') {
+      if (action.cheer !== undefined) {
+        action.cheer = Math.min(1, action.cheer + dt / 1.5)
+        if (action.cheer === 1) this.passage = undefined
+        return
+      }
+      const climbSeconds = 2.15
+      const slideSeconds = 1.45
+      action.progress = Math.min(climbSeconds + slideSeconds, action.progress + dt)
+      const { deckZ, x, height, run, drop } = playgroundSlide
+      const deck = groundHeight(x, deckZ) + height + 0.04
+      const top = slideLadder.z - deckZ
+      this.pose =
+        action.progress <= climbSeconds
+          ? ladderPose(
+              'slide',
+              action.progress / climbSeconds,
+              this.groundY(slideLadder),
+              deck,
+              top - 0.15,
+            )
+          : slidePose(
+              (action.progress - climbSeconds) / slideSeconds,
+              top,
+              deck,
+              run,
+              drop,
+              slideLadder.z - slideExit.z,
+              this.groundY(slideExit),
+            )
+      p.x = x
+      p.z = slideLadder.z - this.pose.root.forward
+      p.y = this.pose.root.y
+      if (action.progress === climbSeconds + slideSeconds) action.cheer = 0
+      return
+    }
     const climbing = action.kind === 'climb'
     const { bottom, top } = climbing
       ? ladders[action.id]

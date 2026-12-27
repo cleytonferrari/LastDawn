@@ -1,5 +1,14 @@
 import type { ItemId } from '../items/catalog.ts'
-import { chapterSites, container, crates, truckTailgate, wreck } from './layout.ts'
+import {
+  bunker,
+  bunkerCrate,
+  chapterSites,
+  container,
+  crates,
+  mapBounds,
+  truckTailgate,
+  wreck,
+} from './layout.ts'
 import type { Area } from './interactions.ts'
 import {
   houseBench,
@@ -28,7 +37,7 @@ export type StorageDefinition = {
   stand?: { x: number; z: number }
   loot: Loot[]
   campaignItem?: ItemId
-  interior?: 'container' | 'tower' | 'house'
+  interior?: 'container' | 'tower' | 'house' | 'bunker'
 }
 
 export const storageLayout: StorageDefinition[] = [
@@ -162,12 +171,31 @@ export const storageLayout: StorageDefinition[] = [
       ['cloth', 1, 2],
     ],
   },
+  {
+    id: 'bunker-supplies',
+    object: 'cave-bunker-crate',
+    name: 'Caixa de peças do bunker',
+    interior: 'bunker',
+    capacity: 4,
+    areas: [{ x: bunkerCrate.x, z: bunkerCrate.z - 0.6, radius: 0.56 }],
+    face: bunkerCrate,
+    loot: [['scrap', 1, 2]],
+    campaignItem: 'spare-headlight',
+  },
 ]
 
-export const looseLayout: { item: ItemId; quantity: number; x: number; z: number }[] = [
+type LooseDefinition = { item: ItemId; quantity: number; x: number; z: number }
+
+export const bunkerProvisions: LooseDefinition[] = [
+  { item: 'water-bottle', quantity: 1, x: bunker.x - 0.95, z: mapBounds.maxZ - 0.43 },
+  { item: 'canned-food', quantity: 1, x: bunker.x - 0.58, z: mapBounds.maxZ - 0.43 },
+]
+
+export const looseLayout: LooseDefinition[] = [
   { item: 'wood', quantity: 3, x: 2.82, z: 3.28 },
   { item: 'scrap', quantity: 2, x: -2.7, z: -2.32 },
   { item: 'cloth', quantity: 2, x: -6.52, z: 1.77 },
   { item: 'canned-food', quantity: 1, x: 4.7, z: 2.88 },
   { item: 'empty-bottle', quantity: 1, x: 5.85, z: 0.8 },
+  ...bunkerProvisions,
 ]

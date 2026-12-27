@@ -11,9 +11,12 @@ import {
   edge,
   mapBounds,
   mapCenterX,
+  mapCenterZ,
+  mapDepth,
   mapWidth,
   side,
   truckPosition,
+  watchtower,
   workbench,
 } from './layout.ts'
 import { buildChapterExpansion } from './chapterExpansion.ts'
@@ -27,6 +30,8 @@ import { asphaltDetails, dressWorld } from './setDressing.ts'
 import { chip } from '../graphics/weathering.ts'
 import { Inventory } from '../items/inventory.ts'
 import { createItemModels, createResourceMeshes } from '../rendering/resources.ts'
+import { buildCave } from '../entities/cave.ts'
+import { buildPlayground } from '../entities/playground.ts'
 
 export function buildWorld(
   scene: Scene,
@@ -42,8 +47,8 @@ export function buildWorld(
   const { box, cylinder } = shapes
   const wood = '#725946'
   const water = createTerrainMesh(scene, shadows)
-  box('#614838', mapCenterX, -1.05, 0, mapWidth - 0.1, 0.42, side - 0.1)
-  box('#926444', mapCenterX, -0.58, 0, mapWidth - 0.04, 0.75, side - 0.04)
+  box('#614838', mapCenterX, -1.05, mapCenterZ, mapWidth - 0.1, 0.42, mapDepth - 0.1)
+  box('#926444', mapCenterX, -0.58, mapCenterZ, mapWidth - 0.04, 0.75, mapDepth - 0.04)
   // Semente fixa para manter a mesma distribuição em cada carregamento.
   let seed = 41
   function random() {
@@ -56,7 +61,16 @@ export function buildWorld(
     const color = i % 2 ? '#79523b' : '#ab7951'
     const stratum = 0.15 + random() * 0.59
     box(color, p, y, -edge + 0.02, stratum, 0.13, 0.02)
-    box(color, mapBounds.maxX - 0.02, y, p, 0.02, 0.16, 0.18 + random() * 0.54)
+    box(
+      color,
+      mapBounds.maxX - 0.02,
+      y,
+      mapCenterZ + (p * mapDepth) / side,
+      0.02,
+      0.16,
+      0.18 + random() * 0.54,
+    )
+    box(color, mapCenterX + (p * mapWidth) / side, y, mapBounds.maxZ - 0.02, stratum, 0.13, 0.02)
     if (i % 2 === 0) box(color, mapCenterX + side / 2 + p / 2, y, -edge + 0.02, stratum, 0.13, 0.02)
   }
   for (let i = 0; i < 30; i++) {
@@ -66,14 +80,14 @@ export function buildWorld(
     chip(shapes, i % 3 ? '#686054' : '#554e46', x, 0.079, z, width, 0.11, 'xz', random() - 0.5)
   }
   asphaltDetails(shapes)
-  tower(shapes, -2, 1.55)
+  tower(shapes, watchtower.x, watchtower.z)
   obstacles.push({
     x: ladders.tower.bottom.x - 0.36,
     z: ladders.tower.bottom.z,
     width: 0.09,
     depth: 0.86,
   })
-  obstacles.push({ x: -1.96, z: 1.55, width: 2.56, depth: 2.48 })
+  obstacles.push({ x: watchtower.x + 0.04, z: watchtower.z, width: 2.56, depth: 2.48 })
   truck(shapes, truckPosition.x, truckPosition.z)
   // Carroceria e eixos: os pneus só alargam a passagem junto às rodas.
   obstacles.push({ x: -1.305, z: -3.56, width: 4.21, depth: 1.66 })
@@ -82,8 +96,8 @@ export function buildWorld(
     [-5.46, -0.29, 3.4],
     [-5.15, 2.33, 4.7],
     [-4.34, 4.85, 3.6],
-    [-1.73, 5.34, 4],
-    [0.75, 4.78, 3.1],
+    [-2.73, 7.31, 4],
+    [0.02, 6.62, 3.1],
     [2.85, 5, 4.85],
     [5.21, 4.72, 3.37],
     [5.46, 2.83, 2.14],
@@ -97,7 +111,11 @@ export function buildWorld(
   for (let i = 0; i < 135; i++) {
     const x = random() * 12.4 - 6.2,
       z = random() * 12.4 - 6.2
-    if (z > -5.15 && z < -1.42) continue
+    if (
+      (z > -5.15 && z < -1.42) ||
+      (Math.abs(x - watchtower.x) < 2.95 && Math.abs(z - watchtower.z) < 2.3)
+    )
+      continue
     const y = groundHeight(x, z)
     shapes.bend()
     const tuftWidth = 0.2 + random() * 0.65
@@ -184,6 +202,8 @@ export function buildWorld(
   buildExpansion(shapes, obstacles, rocks)
   dressWorld(shapes, obstacles)
   buildChapterExpansion(shapes, obstacles, overhead)
+  buildCave(shapes, obstacles, overhead)
+  buildPlayground(shapes, obstacles)
   const steps: Rock[] = []
   for (const rock of rocks) {
     const kind = rockKind(rock)

@@ -5,6 +5,7 @@ import { truckAccess, type TruckRecovery } from './truck.ts'
 import type { WorldTime } from './time.ts'
 
 export const departureDuration = 11.5
+export const departureRetry = 0.72
 const rollOut = 2
 const barrierContact = 4.2
 const barrierClear = 5.25
@@ -78,6 +79,7 @@ export function chapterHandoff(
       batteryInstalled: truck.batteryInstalled,
       fueled: truck.fueled,
       engineRunning: truck.engineRunning,
+      spareHeadlightInstalled: truck.spareHeadlightInstalled,
     },
   }
 }

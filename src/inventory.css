@@ -83,6 +83,9 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
+.pack-slot[hidden] {
+  display: none;
+}
 .pack-slot:hover,
 .pack-slot[aria-pressed='true'] {
   background: #454733;

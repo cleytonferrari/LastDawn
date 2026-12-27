@@ -3,6 +3,8 @@ import { canEquip, type EquippedItem } from './equipment.ts'
 
 export const inventoryColumns = 4
 export const quickSlots = 4
+export const pocketCapacity = 4
+export const backpackCapacity = 12
 export type Stack = Readonly<{ id: ItemId; quantity: number }>
 export type InventorySnapshot = {
   slots: (Stack | null)[]
@@ -21,7 +23,7 @@ export class Inventory {
   #selected = 0
   #equipped?: EquippedItem
 
-  constructor(capacity = 12) {
+  constructor(capacity = backpackCapacity) {
     if (!validQuantity(capacity)) throw new RangeError('Capacidade inválida.')
     this.#slots = Array(capacity).fill(undefined)
   }
@@ -228,8 +230,17 @@ export class Inventory {
     this.#equipped = snapshot.equipped ?? undefined
   }
 
-  reset() {
-    this.#slots.fill(undefined)
+  expandTo(capacity: number) {
+    if (!validQuantity(capacity) || capacity <= this.capacity) return false
+    const previous = this.capacity
+    this.#slots.length = capacity
+    this.#slots.fill(undefined, previous)
+    return true
+  }
+
+  reset(capacity = this.capacity) {
+    if (!validQuantity(capacity)) throw new RangeError('Capacidade inválida.')
+    this.#slots = Array(capacity).fill(undefined)
     this.#links.fill(undefined)
     this.#selected = 0
     this.#equipped = undefined

@@ -59,6 +59,10 @@ export class ChapterProgress {
     this.readNotes.add(id)
   }
 
+  hasReadNote(id: FieldNoteId) {
+    return this.readNotes.has(id)
+  }
+
   snapshot() {
     return { facts: [...this.facts], notes: [...this.readNotes] }
   }
@@ -158,7 +162,7 @@ export class ChapterProgress {
         hint: status.fullCanAvailable
           ? 'Leve o galão cheio até a tampa do tanque da caminhonete.'
           : status.emptyCanAvailable
-            ? 'Encha o galão no reservatório do posto de combustível, na estrada a leste.'
+            ? 'Leve o galão ao posto de combustível, na estrada a leste.'
             : fullCan || emptyCan
               ? `Recupere ${fullCan ? `o galão cheio ${fullCan}` : `o galão vazio ${emptyCan}`}.`
               : `Procure um galão na prateleira do contêiner.${this.has('container-opened') ? '' : ` ${toolHint()}`}`,

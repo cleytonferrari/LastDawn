@@ -3,16 +3,16 @@ import {
   edge,
   hills,
   mapBounds,
+  mapDepth,
   mapWidth,
   roadZ,
   shoreDistance,
   shoulderHalfWidth,
-  side,
   waterY,
 } from './layout.ts'
 
 const step = 0.25
-export const cells = side / step
+export const cells = mapDepth / step
 export const cellsX = mapWidth / step
 export const columns = cellsX + 1
 export const gridX = (i: number) => i * step + mapBounds.minX
@@ -47,7 +47,7 @@ export const heights = Float32Array.from({ length: columns * (cells + 1) }, (_, 
 export function groundHeight(x: number, z: number) {
   const u = Math.min(cellsX, Math.max(0, (x - mapBounds.minX) / step))
   const col = Math.min(cellsX - 1, Math.floor(u))
-  const clampedZ = Math.min(edge, Math.max(-edge, z))
+  const clampedZ = Math.min(mapBounds.maxZ, Math.max(mapBounds.minZ, z))
   let row = Math.min(cells - 1, Math.floor((clampedZ + edge) / step))
   if (clampedZ < gridZ(row)) row--
   const a = row * columns + col

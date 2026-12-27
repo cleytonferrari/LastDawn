@@ -8,16 +8,26 @@ import { pine } from '../entities/vegetation.ts'
 import type { Shapes } from '../graphics/shapes.ts'
 import { paintStencil } from '../graphics/stencil.ts'
 import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
-import { edge, mapBounds, roadZ } from './layout.ts'
+import {
+  destinationSign,
+  edge,
+  fuelPump,
+  fuelStation,
+  mapBounds,
+  roadZ,
+  serviceGate,
+  shoulderHalfWidth,
+  workshop,
+  workshopPanel,
+} from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { groundHeight } from './terrain.ts'
 import type { Overhead } from './traversal.ts'
-import { fieldNotes, shelter } from './fieldNotes.ts'
+import { fieldNotes, playgroundNote, shelter } from './fieldNotes.ts'
 
-function destinationSign(shapes: Shapes, obstacles: Obstacle[], overhead: Overhead[]) {
+function buildDestinationSign(shapes: Shapes, obstacles: Obstacle[], overhead: Overhead[]) {
   const { box, group } = shapes
-  const x = 20.15,
-    z = -1.06
+  const { x, z } = destinationSign
   group('road-destination-sign')
   for (const dx of [-0.72, 0.72]) {
     obstacles.push({ x: x + dx, z, width: 0.12, depth: 0.13 })
@@ -41,7 +51,8 @@ export function buildChapterExpansion(shapes: Shapes, obstacles: Obstacle[], ove
   buildFuelStation(shapes, obstacles)
   buildCampsite(shapes, obstacles)
   buildWreck(shapes, obstacles)
-  destinationSign(shapes, obstacles, overhead)
+  buildServiceAccess(shapes, obstacles)
+  buildDestinationSign(shapes, obstacles, overhead)
 
   const { box, group, cylinder, bend } = shapes
   const { x: sx, z: sz, width: sw, depth: sd } = shelter
@@ -65,11 +76,18 @@ export function buildChapterExpansion(shapes: Shapes, obstacles: Obstacle[], ove
   box('#947c57', sx - 0.32, 0.36, sz + 0.61, 0.62, 0.047, 0.27)
   box('#a6997e', sx - 0.32, 0.271, sz + 0.475, 0.17, 0.077, 0.014)
   box('#635542', sx + 0.2, 0.18, sz + 0.61, 0.33, 0.34, 0.24)
-  for (const {
-    id,
-    point: { x, y, z },
-  } of fieldNotes) {
-    if (id === 'house-photo') continue
+  for (const note of fieldNotes) {
+    const {
+      id,
+      point: { x, y, z },
+    } = note
+    if (
+      id === 'house-photo' ||
+      id === playgroundNote.id ||
+      'headstone' in note ||
+      'insideBunker' in note
+    )
+      continue
     group(id, false)
     if (id === 'workshop-log') {
       box('#cdc0a2', x, y, z - 0.018, 0.22, 0.27, 0.032).rotation.z = -0.11
@@ -123,7 +141,7 @@ export function buildChapterExpansion(shapes: Shapes, obstacles: Obstacle[], ove
     [12.25, -1.16, 0.44],
     [16.92, -1.02, 0.44],
     [18.13, -1.32, 0.54],
-    [21.3, -0.67, 0.66],
+    [19.67, -0.67, 0.66],
     [17.48, 2.61, 0.79],
     [11.6, 3.33, 0.47],
     [12.83, 6.15, 0.62],
@@ -166,5 +184,119 @@ export function buildChapterExpansion(shapes: Shapes, obstacles: Obstacle[], ove
         ).rotation.y = a
       }
     }
+  }
+}
+
+function buildServiceAccess(shapes: Shapes, obstacles: Obstacle[]) {
+  const { group, box } = shapes
+  const { x, z, width } = serviceGate
+  const gateLeft = x - width / 2
+  const gateRight = x + width / 2
+  const wallPost = workshop.x + workshop.width / 2 + 0.045
+  const fenceBay = (gateLeft - wallPost) / 3
+  const edgePost = mapBounds.maxX - 0.08
+  const metal = '#696859'
+  const wood = '#5e5244'
+  const railHeights = [0.3, 0.69, 1.08, 1.47]
+  group('service-fence', false)
+  for (const posts of [
+    [wallPost, wallPost + fenceBay, gateLeft - fenceBay, gateLeft],
+    [gateRight, edgePost],
+  ]) {
+    const start = posts[0]
+    const end = posts[posts.length - 1]
+    const center = (start + end) / 2
+    obstacles.push({ x: center, z, width: end - start, depth: 0.15 })
+    for (const y of railHeights) box(metal, center, y, z, end - start, 0.08, 0.088)
+    for (const post of posts) {
+      const supportsRoof = post === gateLeft || post === gateRight
+      const height = supportsRoof ? 2.26 : post === wallPost ? 2.12 : 1.59
+      box(wood, post, height / 2, z, supportsRoof ? 0.15 : 0.13, height, 0.15)
+    }
+  }
+  group('service-gate', false)
+  for (const y of railHeights) box('#83745c', x, y, z, width - 0.09, 0.075, 0.085)
+  for (const offset of [-0.64, -0.29, 0.06, 0.41, 0.69])
+    box(metal, x + offset, 0.88, z, 0.07, 1.26, 0.065)
+  box('#a0895d', gateRight - 0.13, 0.84, z + 0.06, 0.26, 0.085, 0.11)
+
+  group('service-gate-canopy', false)
+  const roofWidth = width + 0.52
+  const canopyBeamY = 2.22
+  box(wood, x, canopyBeamY, z, width + 0.17, 0.13, 0.16)
+  for (const side of [-1, 1]) {
+    box('#72624b', x + side * (width / 2 - 0.13), 2.07, z, 0.094, 0.41, 0.087).rotation.z =
+      -side * 0.68
+    const roofZ = z + side * 0.32
+    for (const rafter of [gateLeft - 0.085, x, gateRight + 0.085])
+      box(wood, rafter, 2.34, roofZ, 0.075, 0.095, 0.7).rotation.x = side * 0.33
+    box('#938571', x, 2.41, roofZ, roofWidth, 0.065, 0.7).rotation.x = side * 0.33
+    for (let rib = -5; rib <= 5; rib++)
+      box('#a5987e', x + rib * 0.185, 2.449, roofZ, 0.025, 0.024, 0.69).rotation.x = side * 0.33
+  }
+  box('#746957', x, 2.527, z, roofWidth + 0.025, 0.046, 0.105)
+
+  group('workshop-power')
+  box('#62584a', workshopPanel.x, 1.29, workshopPanel.z, 0.45, 0.54, 0.2)
+  box('#b69f73', workshopPanel.x, 1.33, workshopPanel.z + 0.104, 0.32, 0.34, 0.025)
+  box('#724939', workshopPanel.x, 1.36, workshopPanel.z + 0.13, 0.09, 0.16, 0.05)
+  group('workshop-power-lit', false)
+  box('#b8d291', workshopPanel.x + 0.12, 1.36, workshopPanel.z + 0.13, 0.055, 0.075, 0.04)
+
+  // O eletroduto contorna a folha móvel pelos pilares e pela viga sob o telhado.
+  group('service-conduit', false)
+  const wallZ = workshopPanel.z + 0.02
+  const wallX = wallPost
+  const conduit = '#ad8e59'
+  const fenceY = railHeights[1]
+  const fenceSide = z - 0.066
+  const canopyY = canopyBeamY - 0.08
+  box(conduit, (workshopPanel.x + wallX) / 2, fenceY, wallZ, wallX - workshopPanel.x, 0.045, 0.042)
+  box(conduit, workshopPanel.x, (fenceY + 1.09) / 2, wallZ, 0.044, 1.09 - fenceY, 0.055)
+  box(conduit, wallX, fenceY, (wallZ + fenceSide) / 2, 0.049, 0.046, wallZ - fenceSide)
+  box(conduit, (wallX + gateLeft) / 2, fenceY, fenceSide, gateLeft - wallX, 0.045, 0.046)
+  for (const post of [gateLeft, gateRight])
+    box(conduit, post, (fenceY + canopyY) / 2, fenceSide, 0.045, canopyY - fenceY, 0.046)
+  box(conduit, x, canopyY, fenceSide, width, 0.045, 0.046)
+  box(conduit, (gateRight + edgePost) / 2, fenceY, fenceSide, edgePost - gateRight, 0.045, 0.046)
+  box(conduit, edgePost, (fenceY + 0.033) / 2, fenceSide, 0.045, fenceY - 0.033, 0.046)
+
+  // A travessia sob o asfalto segue pela borda do mapa.
+  const curbX = edgePost - 0.12
+  const northEntry = roadZ + shoulderHalfWidth + 0.12
+  const southEntry = roadZ - shoulderHalfWidth - 0.12
+  const forecourtZ = fuelStation.z + fuelStation.depth / 2 + 0.025
+  const exposedRuns = [
+    [
+      [edgePost, fenceSide],
+      [curbX, fenceSide],
+      [curbX, northEntry],
+    ],
+    [
+      [curbX, southEntry],
+      [curbX, forecourtZ],
+      [fuelPump.x, forecourtZ],
+      [fuelPump.x, fuelPump.z + fuelPump.depth / 2],
+    ],
+  ]
+  for (const run of exposedRuns) {
+    for (let i = 1; i < run.length; i++) {
+      const [ax, az] = run[i - 1]
+      const [bx, bz] = run[i]
+      const cx = (ax + bx) / 2
+      const cz = (az + bz) / 2
+      box(
+        conduit,
+        cx,
+        groundHeight(cx, cz) + 0.033,
+        cz,
+        Math.abs(bx - ax) + 0.045,
+        0.033,
+        Math.abs(bz - az) + 0.045,
+      )
+    }
+  }
+  for (const entry of [northEntry, southEntry]) {
+    box('#655c4c', curbX, groundHeight(curbX, entry) + 0.044, entry, 0.18, 0.088, 0.15)
   }
 }

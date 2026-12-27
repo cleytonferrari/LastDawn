@@ -8,23 +8,38 @@ import { createPlayer } from '../src/entities/player.ts'
 import { buildWorld } from '../src/world/world.ts'
 import { cells, cellsX, groundHeight } from '../src/world/terrain.ts'
 import {
+  asphaltHalfWidth,
+  bunkerBackpack,
+  bunkerCrate,
+  bunkerDoor,
+  bunkerFloor,
   campFire,
+  caveEntrance,
   chapterExit,
   chapterSites,
   clearing,
   container,
+  destinationSign,
   edge,
   hills,
   house,
   lake,
   mapBounds,
+  mapDepth,
   mapWidth,
+  northTrails,
   roadZ,
+  serviceGate,
+  serviceGateStand,
+  serviceTrail,
   shoreDistance,
   side,
+  slideExit,
+  slideLadder,
   truckPosition,
   truckTailgate,
   waterY,
+  watchtower,
   workshop,
   workshopFloor,
 } from '../src/world/layout.ts'
@@ -39,11 +54,12 @@ import {
   vaultCrate,
 } from '../src/world/traversal.ts'
 import { houseDoor, houseFloor, towerDoor } from '../src/world/roomLayout.ts'
-import { Inventory } from '../src/items/inventory.ts'
+import { backpackCapacity, Inventory, pocketCapacity } from '../src/items/inventory.ts'
 import { truckAccess } from '../src/world/truck.ts'
 import { chapterHandoff, departureDuration, departureFrame } from '../src/world/chapterDeparture.ts'
-import { fieldNotes, shelter } from '../src/world/fieldNotes.ts'
+import { bunkerFamilyPhoto, fieldNotes, playgroundNote, shelter } from '../src/world/fieldNotes.ts'
 import { readCheckpoint, writeCheckpoint } from '../src/world/checkpoint.ts'
+import { facingYaw } from '../src/world/interactions.ts'
 import { WorldTime } from '../src/world/time.ts'
 
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
@@ -52,7 +68,7 @@ const scene = new Scene(engine)
 const backpack = new Inventory()
 const boardSounds = []
 const shadows = { addShadowCaster() {} }
-const { obstacles, steps, actions, truckView, itemModels, craftStock } = buildWorld(
+const { obstacles, steps, batches, actions, truckView, itemModels, craftStock } = buildWorld(
   scene,
   shadows,
   backpack,
@@ -174,6 +190,7 @@ test('a barreira continua sólida a pé e permite transposição nos dois sentid
 
 test('busca interrompida não descobre a caixa; reabrir preserva o saque e reiniciar restaura', () => {
   const { interactions } = actions
+  const initialLoose = actions.resources.loose.size
   const west = { x: 2.05, z: 2.5 }
   const press = () => updateInteraction(west, 0, true)
   press()
@@ -196,7 +213,7 @@ test('busca interrompida não descobre a caixa; reabrir preserva o saque e reini
   backpack.reset()
   assert.equal(storage.inventory.quantity('wood'), initialWood)
   assert.equal(storage.discovered, false)
-  assert.equal(actions.resources.loose.size, 5)
+  assert.equal(actions.resources.loose.size, initialLoose)
 })
 
 test('saque da caminhonete só inicia atrás, aproxima sem salto e aguarda a orientação', () => {
@@ -370,7 +387,9 @@ test('o abrigo só permite a entrada agachado; o bilhete é opcional e fica no d
   traversal.update(p, north, (note.stand.z - p.z) / walkSpeed)
   assert.ok(Math.abs(p.z - note.stand.z) < 1e-5)
   assert.equal(traversal.toggleCrouch(p), false)
-  assert.match(updateInteraction(p, 0, true), /Bilhete do abrigo/)
+  assert.equal(updateInteraction(p, 0, true), undefined)
+  assert.equal(actions.takeStory(), note)
+  assert.equal(actions.takeStory(), undefined)
   assert.ok(chapter.discoveries.some((line) => line.includes('Vila Nova')))
   assert.equal(chapter.has('truck-inspected'), false)
   traversal.update(p, { x: 0, z: -1 }, 1)
@@ -455,10 +474,440 @@ test('save local reconstrói as portas, os recursos e o veículo e rejeita dados
   edited.state.inventory.slots[0].quantity = 1000
   raw = JSON.stringify(edited)
   assert.equal(readCheckpoint(storage, backpack.capacity).state, undefined)
-  raw = good.replace('"version":1', '"version":0')
+  raw = JSON.stringify({ ...JSON.parse(good), version: 0 })
   assert.equal(readCheckpoint(storage, backpack.capacity).state, undefined)
   raw = '{'
   assert.equal(readCheckpoint(storage, backpack.capacity).state, undefined)
+})
+
+test('a trilha pelos fundos libera um atalho físico sem ligar a energia', (t) => {
+  actions.reset()
+  t.after(() => actions.reset())
+  for (const name of ['service-fence', 'service-gate', 'service-gate-canopy'])
+    assert.equal(batches.find(({ mesh }) => mesh.name === name).occluder, false)
+  const { traversal } = actions
+  const gate = actions.doorways.find(({ id }) => id === 'service-gate').door
+  const outside = { x: serviceGate.x, z: serviceGate.z - 0.6 }
+  assert.equal(traversal.canWalkGround(outside, serviceGateStand), false)
+  updateInteraction(outside, 0, true)
+  assert.equal(gate.open, false)
+
+  const gateIndex = serviceTrail.findIndex(([x, z]) => x === serviceGate.x && z === serviceGate.z)
+  const trail = serviceTrail.slice(0, gateIndex).map(([x, z]) => ({ x, z }))
+  for (let i = 1; i < trail.length; i++)
+    assert.ok(traversal.canWalkGround(trail[i - 1], trail[i]), `Trecho da trilha: ${i}`)
+
+  const inside = { ...serviceGateStand }
+  assert.match(updateInteraction(inside, Math.PI, true), /Portão aberto/)
+  assert.ok(gate.update(1, inside))
+  assert.ok(traversal.canWalkGround(inside, outside))
+  const road = { x: serviceGate.x, z: roadZ }
+  const toStation = [
+    outside,
+    ...serviceTrail.slice(gateIndex + 1).map(([x, z]) => ({ x, z })),
+    road,
+    { x: 19.8, z: -5.5 },
+    { x: 19.25, z: -6.35 },
+    chapterSites['station-pump'],
+  ]
+  for (let i = 1; i < toStation.length; i++) {
+    assert.ok(traversal.canWalkGround(toStation[i - 1], toStation[i]), `Acesso ao posto: ${i}`)
+    assert.equal(traversal.ducking({ ...toStation[i], y: 0 }), 0)
+  }
+  assert.deepEqual(actions.checkpoint().service, { powered: false, gateOpen: true })
+})
+
+test('o sobrevivente começa de costas, se vira e empurra o portão de frente', (t) => {
+  actions.reset()
+  const player = createPlayer(scene, shadows, itemModels)
+  t.after(() => {
+    actions.reset()
+    scene.getTransformNodeByName('survivor').dispose()
+  })
+  const { interactions, traversal } = actions
+  const gate = actions.doorways.find(({ id }) => id === 'service-gate')
+  player.reset({ ...serviceGateStand, y: traversal.groundY(serviceGateStand), yaw: 0 })
+  const { position } = player
+  const seconds = 1 / 60
+  const update = (pressed) =>
+    interactions.update(position, player.yaw, false, pressed, seconds, false, (stand) =>
+      traversal.approach(position, stand, seconds),
+    )
+  update(true)
+  assert.ok(!gate.door.open)
+  for (let frame = 0; frame < 60 && !gate.door.open; frame++) {
+    player.animate(0, 0, seconds, undefined, 0, interactions.facing)
+    update(false)
+  }
+  assert.ok(gate.door.open && gate.door.moving)
+  for (let frame = 0; frame < 18; frame++) {
+    assert.ok(gate.door.update(seconds, position))
+    const yaw = facingYaw(position, gate.face ?? gate.area, player.yaw)
+    player.animate(0, 0, seconds, 'door', gate.door.progress, yaw)
+    assert.ok(Math.cos(player.yaw - Math.PI) > 0.99)
+  }
+  for (const name of ['hand-left', 'hand-right']) {
+    const hand = scene.getTransformNodeByName(name)
+    hand.computeWorldMatrix(true)
+    assert.ok(hand.getAbsolutePosition().z < position.z - 0.25)
+  }
+})
+
+test('o circuito liga luz e bomba, e a partida salva preserva o quadro e o portão', (t) => {
+  actions.reset()
+  backpack.reset()
+  t.after(() => {
+    actions.reset()
+    backpack.reset()
+  })
+  backpack.add('empty-fuel-can', 1)
+  const pump = { ...chapterSites['station-pump'] }
+  assert.match(updateInteraction(pump, Math.PI, true), /Bomba sem energia/)
+  assert.equal(backpack.quantity('empty-fuel-can'), 1)
+  assert.match(
+    updateInteraction({ ...chapterSites['workshop-power'] }, Math.PI, true),
+    /Energia restaurada/,
+  )
+  const lamp = scene.getLightByName('workshop-service-light')
+  assert.ok(lamp.isEnabled())
+  assert.ok(scene.getMeshByName('fuel-pump-lit').isEnabled())
+  updateInteraction(pump, Math.PI, true)
+  assert.equal(actions.interactions.activeAction.gesture, 'fill-fuel-can')
+  assert.equal(actions.interactions.update(pump, Math.PI, false, false, 2.4), 'Galão abastecido.')
+  assert.equal(backpack.quantity('filled-fuel-can'), 1)
+  const inside = { ...serviceGateStand }
+  updateInteraction(inside, Math.PI, true)
+  actions.doorways.find(({ id }) => id === 'service-gate').door.update(1, inside)
+
+  let raw
+  const storage = { getItem: () => raw, setItem: (_, value) => (raw = value) }
+  const snapshot = {
+    player: {
+      ...pump,
+      y: groundHeight(pump.x, pump.z),
+      yaw: Math.PI,
+      level: null,
+      crouched: false,
+    },
+    totalMinutes: 510,
+    inventory: backpack.snapshot(),
+    world: actions.checkpoint(),
+  }
+  assert.ok(writeCheckpoint(storage, snapshot))
+  const saved = readCheckpoint(storage, backpack.capacity).state
+  assert.deepEqual(saved.world.service, { powered: true, gateOpen: true })
+  actions.reset()
+  assert.ok(!lamp.isEnabled())
+  actions.loadCheckpoint(saved.world)
+  assert.ok(lamp.isEnabled())
+  assert.ok(actions.traversal.canWalkGround(inside, { ...inside, z: serviceGate.z - 0.6 }))
+
+  const legacy = JSON.parse(raw)
+  const provisions = legacy.state.world.resources.loose.filter(
+    ({ position }) => position.z === mapBounds.maxZ - 0.43,
+  )
+  assert.equal(provisions.length, 2)
+  legacy.state.world.resources.loose = legacy.state.world.resources.loose.filter(
+    (resource) => !provisions.includes(resource),
+  )
+  legacy.version = 3
+  raw = JSON.stringify(legacy)
+  const migrated = readCheckpoint(storage, backpack.capacity).state
+  for (const { id, item } of provisions)
+    assert.equal(migrated.world.resources.loose.find((resource) => resource.id === id).item, item)
+  legacy.version = 1
+  delete legacy.state.world.service
+  delete legacy.state.world.truck.spareHeadlightInstalled
+  legacy.state.world.doors = legacy.state.world.doors.filter(({ id }) => id !== 'bunker-door')
+  legacy.state.world.resources.containers = legacy.state.world.resources.containers.filter(
+    ({ id }) => id !== 'bunker-supplies',
+  )
+  legacy.state.player = {
+    ...legacy.state.player,
+    x: -2,
+    z: 1.55,
+    y: platforms.tower.y,
+    level: 'tower',
+  }
+  raw = JSON.stringify(legacy)
+  const restored = readCheckpoint(storage, backpack.capacity).state
+  assert.deepEqual(restored.world.service, { powered: false, gateOpen: false })
+  assert.equal(restored.player.x, watchtower.x)
+  assert.equal(restored.player.z, watchtower.z)
+  actions.loadCheckpoint(restored.world)
+  assert.equal(
+    actions.resources.containers.get('bunker-supplies').inventory.quantity('spare-headlight'),
+    1,
+  )
+})
+
+test('a entrada baixa protege o bunker e o farol reserva pode ser levado à caminhonete', (t) => {
+  actions.reset()
+  backpack.reset()
+  t.after(() => {
+    actions.reset()
+    backpack.reset()
+  })
+  const { interactions, traversal, truck } = actions
+  for (const route of northTrails) {
+    const points = route.map(([x, z]) => ({ x, z }))
+    for (let i = 1; i < points.length; i++)
+      assert.ok(
+        traversal.canWalkGround(points[i - 1], points[i]),
+        `Trilha norte: ${points[i].x}, ${points[i].z}`,
+      )
+  }
+  const mouth = { x: caveEntrance.x, z: caveEntrance.z - 1 }
+  const tunnel = { x: caveEntrance.x, z: caveEntrance.z + 1.3 }
+  assert.equal(traversal.canWalkGround(mouth, tunnel), false)
+  const blocked = { ...mouth, y: traversal.groundY(mouth) }
+  traversal.update(blocked, { x: 0, z: 1 }, 0.6)
+  assert.ok(blocked.z < caveEntrance.z)
+  assert.equal(traversal.ducking(blocked), 0)
+  assert.ok(traversal.toggleCrouch({ ...mouth, y: traversal.groundY(mouth) }))
+  assert.ok(traversal.canWalkGround(mouth, tunnel))
+  assert.ok(traversal.toggleCrouch({ ...tunnel, y: traversal.groundY(tunnel) }))
+
+  const approach = { x: bunkerDoor.x, z: bunkerDoor.z - 0.64 }
+  const through = { x: bunkerDoor.x + 0.15, z: bunkerDoor.z + 0.7 }
+  const crate = { x: bunkerCrate.x, z: bunkerCrate.z - 0.6 }
+  const storage = interactions.objects.get('bunker-supplies')
+  assert.equal(batches.find(({ mesh }) => mesh.name === 'bunker-wall-base').occluder, false)
+  assert.equal(traversal.groundY(crate), bunkerFloor)
+  assert.ok(traversal.canWalkGround(tunnel, approach))
+  assert.equal(traversal.canWalkGround(approach, through), false)
+  assert.equal(storage.available(), false)
+  assert.equal(interactions.objects.get(bunkerFamilyPhoto.id).available(), false)
+  assert.match(updateInteraction(approach, 0, true), /exige uma senha/)
+  const marta = fieldNotes.find(({ id }) => id === 'grave-marta')
+  updateInteraction({ ...marta.stand }, 0, true)
+  assert.equal(actions.takeStory(), marta)
+  assert.ok(actions.chapter.hasReadNote(marta.id))
+  assert.match(updateInteraction(approach, 0, true), /passagem para o bunker/)
+  const door = actions.doorways.find(({ id }) => id === 'bunker-door').door
+  assert.ok(door.update(1, approach))
+  assert.ok(traversal.canWalkGround(approach, through))
+  assert.ok(traversal.canWalkGround(through, crate))
+  const storeroom = { x: through.x, z: through.z + 0.81 }
+  assert.ok(traversal.canWalkGround(through, storeroom))
+  for (const item of ['water-bottle', 'canned-food']) {
+    const resource = [...actions.resources.loose.values()].find(
+      (entry) => entry.item === item && entry.position.z === mapBounds.maxZ - 0.43,
+    )
+    const from = { x: resource.position.x, z: resource.position.z - 0.59, y: bunkerFloor }
+    assert.ok(traversal.canWalkGround(storeroom, from))
+    updateInteraction(from, 0, true)
+    interactions.update(from, 0, false, false, 0.55)
+    assert.equal(backpack.quantity(item), 1)
+    assert.equal(actions.resources.loose.has(resource.id), false)
+  }
+  const photo = bunkerFamilyPhoto
+  const nearPhoto = [
+    { x: photo.point.x - 0.42, z: photo.point.z },
+    { x: photo.point.x - 0.36, z: photo.point.z - 0.29 },
+    { x: photo.point.x - 0.99, z: photo.point.z - 0.13 },
+  ]
+  for (const [index, point] of nearPhoto.entries()) {
+    const yaw = (index * Math.PI) / 2
+    assert.ok(traversal.canWalkGround(through, point))
+    interactions.update(point, yaw, false, false, 0)
+    assert.equal(interactions.selected?.id, photo.id)
+    assert.equal(updateInteraction(point, yaw, true), undefined)
+    assert.equal(actions.takeStory(), photo)
+  }
+  assert.ok(actions.chapter.discoveries.some((line) => line.includes(bunkerFamilyPhoto.text)))
+  updateInteraction(crate, 0, true)
+  interactions.update(crate, 0, false, false, 2)
+  const loot = actions.takeOpened()
+  assert.equal(loot.id, 'bunker-supplies')
+  const index = loot.inventory
+    .snapshot()
+    .slots.findIndex((stack) => stack?.id === 'spare-headlight')
+  assert.equal(loot.inventory.transfer(index, backpack, 1), 1)
+
+  const front = { ...truckAccess.headlight }
+  updateInteraction(front, 0, true)
+  interactions.update(front, 0, true, false, 2.4)
+  assert.equal(backpack.quantity('spare-headlight'), 1)
+  assert.equal(truck.spareHeadlightInstalled, false)
+  updateInteraction(front, 0, true)
+  assert.match(interactions.update(front, 0, false, false, 2.4), /Farol reserva instalado/)
+  assert.equal(backpack.quantity('spare-headlight'), 0)
+  assert.ok(truck.spareHeadlightInstalled)
+  assert.ok(scene.getMeshByName('truck-spare-headlight').isEnabled())
+  const saved = actions.checkpoint()
+  actions.loadCheckpoint(saved)
+  assert.ok(door.open && truck.spareHeadlightInstalled)
+  assert.equal(actions.resources.containers.get(loot.id).inventory.quantity('spare-headlight'), 0)
+  truckView.beginDeparture()
+  truckView.drive(departureFrame(1.2))
+  assert.ok(scene.getMeshByName('truck-headlight-lit').isEnabled())
+  assert.ok(scene.getMeshByName('truck-spare-headlight-lit').isEnabled())
+})
+
+test('a mochila do bunker aumenta os bolsos cheios sem ocupar um espaço e o save preserva a capacidade', (t) => {
+  backpack.reset(pocketCapacity)
+  actions.reset()
+  t.after(() => {
+    backpack.reset(backpackCapacity)
+    actions.reset()
+  })
+  const mesh = scene.getMeshByName('cave-bunker-backpack')
+  assert.ok(mesh.isEnabled())
+  for (const item of ['wood', 'cloth', 'hammer', 'truck-key'])
+    assert.equal(backpack.add(item, 1).added, 1)
+  assert.equal(backpack.add('scrap', 1).added, 0)
+  const pocketSlots = backpack.snapshot().slots
+  let raw
+  const storage = { getItem: () => raw, setItem: (_, value) => (raw = value) }
+  const stand = { x: bunkerBackpack.x, z: bunkerBackpack.z - 0.47 }
+  const snapshot = () => ({
+    player: { ...stand, y: bunkerFloor, yaw: 0, level: null, crouched: false },
+    totalMinutes: 510,
+    inventory: backpack.snapshot(),
+    world: actions.checkpoint(),
+  })
+  assert.ok(writeCheckpoint(storage, snapshot()))
+  assert.equal(
+    readCheckpoint(storage, backpackCapacity).state.inventory.slots.length,
+    pocketCapacity,
+  )
+
+  actions.chapter.readNote('grave-marta')
+  const entry = { x: bunkerDoor.x, z: bunkerDoor.z - 0.64 }
+  updateInteraction(entry, 0, true)
+  actions.doorways.find(({ id }) => id === 'bunker-door').door.update(1, entry)
+  assert.ok(
+    actions.traversal.canWalkGround({ x: bunkerDoor.x + 0.15, z: bunkerDoor.z + 1.4 }, stand),
+  )
+  assert.match(updateInteraction(stand, 0, true), /Mochila equipada/)
+  assert.equal(backpack.capacity, backpackCapacity)
+  assert.deepEqual(backpack.snapshot().slots.slice(0, pocketCapacity), pocketSlots)
+  assert.equal(backpack.occupied, pocketCapacity)
+  assert.equal(mesh.isEnabled(), false)
+  assert.ok(writeCheckpoint(storage, snapshot()))
+  const saved = readCheckpoint(storage, backpackCapacity).state
+  assert.equal(saved.inventory.slots.length, backpackCapacity)
+  actions.loadCheckpoint(saved.world)
+  assert.ok(actions.chapter.hasReadNote('grave-marta'))
+  assert.ok(actions.doorways.find(({ id }) => id === 'bunker-door').door.open)
+})
+
+test('as botas agachadas ficam sobre o asfalto, em repouso e durante a caminhada', (t) => {
+  const player = createPlayer(scene, shadows, itemModels)
+  t.after(() => scene.getTransformNodeByName('survivor').dispose())
+  const floor = groundHeight(0, roadZ)
+  player.reset({ x: 0, z: roadZ, y: floor, yaw: Math.PI / 2 })
+  const boots = player.meshes.filter((mesh) => mesh.name === 'ankle')
+  assert.equal(boots.length, 2)
+  for (let frame = 0; frame < 72; frame++) {
+    const dx = frame < 24 ? 0 : 0.024
+    player.position.x += dx
+    player.animate(
+      dx,
+      0,
+      1 / 60,
+      undefined,
+      0,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      false,
+      1,
+      undefined,
+      0,
+      undefined,
+      true,
+    )
+    if (frame < 12) continue
+    for (const boot of boots) {
+      boot.computeWorldMatrix(true)
+      const sole = boot.getBoundingInfo().boundingBox.minimumWorld.y
+      assert.ok(sole >= floor - 0.01 && sole <= floor + 0.06, `sola em ${sole}; piso em ${floor}`)
+    }
+  }
+})
+
+test('as duas lápides podem ser lidas e guardam histórias distintas no diário', (t) => {
+  actions.reset()
+  t.after(() => actions.reset())
+  const inscriptions = fieldNotes.filter((note) => 'headstone' in note)
+  assert.equal(inscriptions.length, 2)
+  for (const note of inscriptions) {
+    const approach = { x: note.stand.x, z: note.stand.z - 1 }
+    assert.ok(actions.traversal.canWalkGround(approach, note.stand))
+    assert.equal(updateInteraction({ ...note.stand }, 0, true), undefined)
+    assert.equal(actions.takeStory(), note)
+    assert.ok(actions.chapter.discoveries.some((line) => line.includes(note.text)))
+  }
+})
+
+test('a inscrição do balanço abre a lembrança do aniversário e fica no diário', (t) => {
+  actions.reset()
+  t.after(() => actions.reset())
+  const player = { ...playgroundNote.area }
+  assert.equal(updateInteraction(player, 0, true), undefined)
+  assert.equal(actions.takeStory(), playgroundNote)
+  assert.ok(actions.chapter.discoveries.some((line) => line.includes(playgroundNote.text)))
+})
+
+test('o escorregador desembarca no chão e o sobrevivente dá joia para a câmera antes de voltar a andar', (t) => {
+  actions.reset()
+  const player = createPlayer(scene, shadows, itemModels)
+  t.after(() => {
+    actions.reset()
+    scene.getTransformNodeByName('survivor').dispose()
+  })
+  const { traversal, interactions } = actions
+  player.reset({ ...slideLadder, y: traversal.groundY(slideLadder), yaw: Math.PI })
+  const { position } = player
+  const thumb = scene.getMeshByName('player-thumbs-up')
+  assert.ok(traversal.canWalkGround(position, position))
+  assert.equal(traversal.canWalkGround(position, slideExit), false)
+  updateInteraction(position, Math.PI, false)
+  assert.equal(interactions.selected.id, 'playground-slide')
+  updateInteraction(position, Math.PI, true)
+  assert.equal(traversal.passage.kind, 'slide')
+  const slide = traversal.passage
+  const cameraYaw = Math.PI / 4
+  let cheered = false
+  let height = position.y
+  let previousZ = position.z
+  for (let i = 0; i < 360 && traversal.passage; i++) {
+    traversal.update(position, { x: 1, z: 1 }, 1 / 60)
+    assert.ok(position.z <= previousZ + 1e-9)
+    assert.equal(position.x, slideLadder.x)
+    previousZ = position.z
+    height = Math.max(height, position.y)
+    const celebrating = slide.cheer !== undefined && !traversal.pose
+    player.animate(
+      0,
+      0,
+      1 / 60,
+      celebrating ? 'thumbs-up' : 'slide',
+      slide.cheer ?? slide.progress,
+      celebrating ? cameraYaw : slide.yaw,
+      traversal.pose,
+    )
+    if (thumb.isEnabled()) {
+      cheered = true
+      assert.ok(Math.cos(player.yaw - cameraYaw) > 0.99)
+      assert.equal(position.y, traversal.groundY(slideExit))
+      assert.ok(Math.abs(position.z - slideExit.z) < 1e-9)
+      const up = Vector3.TransformNormal(Vector3.Up(), thumb.computeWorldMatrix(true))
+      assert.ok(up.y > 0.99)
+      assert.ok(thumb.getBoundingInfo().boundingBox.maximumWorld.y > position.y + 1.05)
+      if (slide.cheer > 0.4 && slide.cheer < 0.75)
+        assert.ok(thumb.getAbsolutePosition().y > position.y + 1.15)
+    }
+  }
+  assert.ok(height > 1.1)
+  assert.ok(cheered && !thumb.isEnabled())
+  assert.equal(traversal.passage, undefined)
+  assert.ok(Math.abs(position.z - slideExit.z) < 1e-9)
+  assert.equal(position.y, traversal.groundY(slideExit))
+  assert.ok(traversal.canWalkGround(position, { x: position.x, z: position.z - 0.6 }))
 })
 
 test('o rig reutiliza os modelos nas palmas e guarda o equipamento nas ações contextuais', () => {
@@ -741,7 +1190,7 @@ for (const { id, entrance, floor, containerId, level, mission, item, approach } 
     level: 'tower',
     mission: 'tower-key-tray',
     item: 'truck-key',
-    approach: { x: -1.92, z: 1.64 },
+    approach: { x: towerDoor.x + 0.08, z: towerDoor.z + 1.16 },
   },
   {
     id: 'house-entry',
@@ -750,7 +1199,7 @@ for (const { id, entrance, floor, containerId, level, mission, item, approach } 
     containerId: 'house-cupboard',
     mission: 'house-battery-bench',
     item: 'car-battery',
-    approach: { x: -8.39, z: -0.17 },
+    approach: { x: house.x + 0.31, z: house.z - 0.62 },
   },
 ]) {
   test(`${id}: a soleira bloqueia fechada, libera passagem aberta e preserva o nível`, () => {
@@ -851,13 +1300,14 @@ test('F2 distingue a área selecionada e mantém disponível a caixa já revista
   actions.reset()
 })
 
-test('o mapa cresce 50% a leste e o posto e a pista conservam a altura original', () => {
+test('as expansões preservam a largura, a origem da pista e a altura da torre', () => {
   assert.equal(mapWidth, side * 1.5)
-  assert.ok(Math.abs(groundHeight(-2, 1.55) - 0.005) < 1e-6)
+  assert.equal(mapDepth, side + 5)
+  assert.ok(Math.abs(groundHeight(watchtower.x, watchtower.z) - 0.005) < 1e-6)
   assert.ok(Math.abs(groundHeight(-1.13, -3.56) - 0.0765) < 1e-6)
   for (const x of [-edge, 0, edge, mapBounds.maxX]) {
     assert.ok(Math.abs(groundHeight(x, roadZ) - 0.0765) < 1e-6)
-    assert.ok(Number.isFinite(groundHeight(x, edge)))
+    assert.ok(Number.isFinite(groundHeight(x, mapBounds.maxZ)))
   }
 })
 
@@ -970,7 +1420,13 @@ test('a estrada passa pelo limite antigo e o descarte usa o novo apoio do galpã
 test('a placa permite abaixar entre os postes, com espaço real para a malha do sobrevivente', () => {
   const { traversal } = actions
   const player = createPlayer(scene, shadows, itemModels)
-  const panel = { x: 20.15, z: -1.147, width: 1.93, depth: 0.065, bottom: 1.3 }
+  const panel = {
+    ...destinationSign,
+    z: destinationSign.z - 0.087,
+    width: 1.93,
+    depth: 0.065,
+    bottom: 1.3,
+  }
   const p = player.position
   const vertex = Vector3.Zero()
   for (const side of [-1, 1]) {
@@ -1027,6 +1483,19 @@ test('a placa permite abaixar entre os postes, com espaço real para a malha do 
   const pLow = { x: panel.x, y: 0, z: panel.z - 1 }
   tooLow.update(pLow, { x: 0, z: 1 }, 1)
   assert.ok(pLow.z < panel.z - playerRadius)
+})
+
+test('os trechos expostos do eletroduto não cruzam o asfalto', () => {
+  const cable = scene.getMeshByName('service-conduit')
+  const vertices = cable.getVerticesData('position')
+  const indices = cable.getIndices()
+  for (let i = 0; i < indices.length; i += 3) {
+    const z = [indices[i], indices[i + 1], indices[i + 2]].map((index) => vertices[index * 3 + 2])
+    assert.ok(
+      z.every((value) => value > roadZ + asphaltHalfWidth) ||
+        z.every((value) => value < roadZ - asphaltHalfWidth),
+    )
+  }
 })
 
 test('a bancada fabrica somente ao concluir e preserva o martelo, mesmo com a mochila cheia', () => {
@@ -1377,7 +1846,7 @@ for (const earlyFuel of [false, true]) {
       traversal.platform = 'tower'
       const y = platforms.tower.y
       open('tower-access', { x: towerDoor.x + 0.08, y, z: towerDoor.z - 0.55 })
-      collect({ x: -1.92, y, z: 1.64 }, 'truck-key', Math.PI / 2)
+      collect({ x: towerDoor.x + 0.08, y, z: towerDoor.z + 1.16 }, 'truck-key', Math.PI / 2)
       traversal.platform = undefined
     }
     function fuel() {
@@ -1408,7 +1877,7 @@ for (const earlyFuel of [false, true]) {
     backpack.equip('crowbar')
     if (earlyFuel) fuel()
     open('house-entry', { x: houseDoor.x + 0.1, z: houseDoor.z - 0.52 })
-    collect({ x: -8.39, y: houseFloor, z: -0.17 }, 'car-battery', Math.PI / 2)
+    collect({ x: house.x + 0.31, y: houseFloor, z: house.z - 0.62 }, 'car-battery', Math.PI / 2)
     act({ ...truckAccess.battery })
     assert.ok(truck.batteryInstalled)
     assert.equal(backpack.quantity('car-battery'), 0)

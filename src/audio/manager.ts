@@ -1,5 +1,5 @@
 import { daylight, spatial, type Point, type Surface } from './model.ts'
-import { campsite, fuelStation, house, lake, workshop } from '../world/layout.ts'
+import { campsite, fuelStation, house, lake, playgroundSwing, workshop } from '../world/layout.ts'
 import { towerCabin } from '../world/roomLayout.ts'
 
 export type Channel = 'ambient' | 'footsteps' | 'interactions' | 'character' | 'interface'
@@ -36,6 +36,7 @@ const localAmbience = [
   { position: { ...workshop, y: 1.4 }, effect: 'ambient-metal', wind: 0.2 },
   { position: { ...fuelStation, y: 1.9 }, effect: 'ambient-metal', wind: 0.22 },
   { position: { ...campsite, y: 0.65 }, effect: 'ambient-fabric', wind: 0.13 },
+  { position: { ...playgroundSwing, y: 1.67 }, effect: 'ambient-creak', wind: 0.17 },
   { position: { ...lake[0], y: 0 }, effect: 'ambient-shore', wind: 0 },
 ] as const
 const defaults: Settings = {
