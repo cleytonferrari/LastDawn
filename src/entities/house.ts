@@ -3,6 +3,7 @@ import { chip, pick, seededRandom } from '../graphics/weathering.ts'
 import { house } from '../world/layout.ts'
 import {
   houseBench,
+  houseBoards,
   houseChest,
   houseCupboard,
   houseDoor,
@@ -57,6 +58,15 @@ export function abandonedHouse(shapes: Shapes) {
       [rx, 0, front - houseRamp, rx, houseFloor, front, rx, 0, front],
       sign < 0 ? [0, 1, 2] : [0, 2, 1],
     )
+  }
+  for (const [index, board] of houseBoards.entries()) {
+    group(board.name, false)
+    box(index ? '#84674d' : '#9a7957', board.x, board.y, board.z, 1.28, 0.16, 0.075)
+    box('#69503c', board.x - 0.12, board.y - 0.031, board.z - 0.039, 0.75, 0.013, 0.008)
+    for (const dx of [-0.57, 0.57]) {
+      box('#584c3c', board.x + dx, board.y + 0.032, board.z - 0.042, 0.028, 0.028, 0.012)
+      box('#584c3c', board.x + dx, board.y - 0.036, board.z - 0.042, 0.028, 0.028, 0.012)
+    }
   }
   const walls = roomWalls(house)
   const end = x + width / 2

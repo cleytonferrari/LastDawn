@@ -15,6 +15,7 @@ type Action = {
   execute: (position: Point) => string | void
   gesture?: InteractionGesture
   canContinue?: () => boolean
+  onProgress?: (progress: number) => void
 }
 export type Interaction = Action & {
   id: string
@@ -22,6 +23,7 @@ export type Interaction = Action & {
   available: () => boolean
   reachable?: (position: Point) => boolean
   face?: Point
+  align?: (position: Point, area: Area) => { face: Point; stand?: Point }
   secondary?: Action & { available?: () => boolean }
 }
 
@@ -29,8 +31,14 @@ export class Interactions {
   readonly objects = new Map<string, Interaction>()
   selected?: Interaction
   facing?: number
-  private targetYaw = 0
-  private active?: { target: Interaction; action: Action; duration: number }
+  private active?: {
+    target: Interaction
+    action: Action
+    area: Area
+    duration: number
+    alignment?: ReturnType<NonNullable<Interaction['align']>>
+    aligning: boolean
+  }
   private elapsed = 0
 
   register(object: Interaction) {
@@ -45,33 +53,45 @@ export class Interactions {
   }
 
   get progress() {
-    return this.active ? this.elapsed / this.active.duration : null
+    if (!this.active?.duration || this.active.aligning) return null
+    return this.elapsed / this.active.duration
   }
 
   get activeAction() {
-    return this.active?.action
+    return this.active?.aligning ? undefined : this.active?.action
+  }
+
+  get aligning() {
+    return !!this.active?.aligning
   }
 
   // Confirma uma ação temporizada escolhida em uma interface do alvo.
   start(id: string, action: Action, position: Point, yaw: number) {
     if (this.active) return false
-    const target = this.select(position, yaw)
-    if (target?.id !== id) return false
+    const choice = this.select(position, yaw)
+    if (choice?.target.id !== id) return false
     const duration = typeof action.duration === 'function' ? action.duration() : action.duration
     if (!duration || !Number.isFinite(duration) || duration < 0) return false
-    this.begin(target, action, duration)
+    this.begin(choice, action, duration, position)
     return true
   }
 
-  private begin(target: Interaction, action: Action, duration: number) {
+  private begin(
+    { target, area }: { target: Interaction; area: Area },
+    action: Action,
+    duration: number,
+    position: Point,
+  ) {
     this.selected = target
-    this.active = { target, action, duration }
+    const alignment = target.align?.(position, area)
+    this.active = { target, action, duration, area, alignment, aligning: !!alignment }
     this.elapsed = 0
+    return this.active
   }
 
   private select(position: Point, yaw: number) {
     let best = Infinity
-    let target: Interaction | undefined
+    let choice: { target: Interaction; area: Area } | undefined
     const forwardX = Math.sin(yaw),
       forwardZ = Math.cos(yaw)
     for (const object of this.objects.values()) {
@@ -86,13 +106,11 @@ export class Interactions {
         const score = distance - 0.45 * alignment
         if (score < best) {
           best = score
-          target = object
-          const face = object.face ?? area
-          this.targetYaw = Math.atan2(face.x - position.x, face.z - position.z)
+          choice = { target: object, area }
         }
       }
     }
-    return target
+    return choice
   }
 
   update(
@@ -102,32 +120,63 @@ export class Interactions {
     pressed: boolean,
     seconds: number,
     alternate = false,
+    approach?: (stand: Point) => 'arrived' | 'walking' | 'blocked',
   ) {
     this.facing = undefined
-    const target = (this.selected = this.select(position, yaw))
-    if (moving || this.active?.target !== target || this.active?.action.canContinue?.() === false)
+    const choice = this.select(position, yaw)
+    if (
+      this.active &&
+      (moving ||
+        !this.active.target.available() ||
+        this.active.target.reachable?.(position) === false ||
+        !this.active.target.areas.some(
+          (area) => Math.hypot(area.x - position.x, area.z - position.z) <= area.radius,
+        ) ||
+        (this.active.duration > 0 && this.active.action.canContinue?.() === false))
+    )
       this.active = undefined
-    if (!target) return
-    const secondary = target.secondary?.available?.() === false ? undefined : target.secondary
-    const action = this.active?.action ?? (alternate ? secondary : target)
-    if (!action) return
-    if (this.active) {
-      this.facing = this.targetYaw
-      this.elapsed += seconds
-      if (this.elapsed < this.active.duration - 1e-9) return
-    } else {
-      if (!pressed && !alternate) return
-      this.facing = this.targetYaw
-      const duration = typeof action.duration === 'function' ? action.duration() : action.duration
-      if (duration) {
-        if (moving) return
-        this.begin(target, action, duration)
+    let active = this.active
+    this.selected = active?.target ?? choice?.target
+    if (!active) {
+      if (!choice || (!pressed && !alternate)) return
+      const { target } = choice
+      const action = alternate ? target.secondary : target
+      if (!action || (alternate && target.secondary?.available?.() === false)) return
+      const duration =
+        (typeof action.duration === 'function' ? action.duration() : action.duration) ?? 0
+      if (moving && (duration || target.align)) return
+      active = this.begin(choice, action, duration, position)
+      if (duration && !active.aligning) {
+        const face = target.face ?? choice.area
+        this.facing = Math.atan2(face.x - position.x, face.z - position.z)
         return
       }
     }
+    const { action, alignment, area, duration, target } = active
+    const face = alignment?.face ?? target.face ?? area
+    if (active.aligning && alignment?.stand) {
+      const result = approach?.(alignment.stand) ?? 'blocked'
+      if (result === 'blocked') {
+        this.active = undefined
+        return 'Não há espaço para interagir.'
+      }
+      if (result === 'walking') return
+    }
+    this.facing =
+      face.x === position.x && face.z === position.z
+        ? yaw
+        : Math.atan2(face.x - position.x, face.z - position.z)
+    if (active.aligning) {
+      if (Math.cos(this.facing - yaw) < 0.999) return
+      active.aligning = false
+      if (duration) return
+    }
+    this.elapsed += seconds
+    if (duration) action.onProgress?.(Math.min(1, this.elapsed / duration))
+    if (this.elapsed < duration - 1e-9) return
     this.active = undefined
     const message = action.execute(position)
-    this.selected = this.select(position, yaw)
+    this.selected = this.select(position, yaw)?.target
     return message
   }
 }

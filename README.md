@@ -63,7 +63,7 @@ O vento move as copas, as gramíneas, a vegetação aquática e a bandeira. O la
 
 ## Tempo do mundo
 
-Cada partida começa às **07:00 do dia 1**. Um dia completo dura **20 minutos reais** a 1×. A meia-noite incrementa o dia. O relógio no topo da tela para durante a pausa e nos menus. Para mudar a duração padrão, passe o número de segundos reais ao criar `WorldTime` em `src/game.ts`. Por exemplo, `new WorldTime(600)` dá um ciclo de dez minutos.
+Cada partida começa às **07:00 do dia 1**. Um dia completo dura **10 minutos reais** a 1×. A meia-noite incrementa o dia. O relógio no topo da tela para durante a pausa e nos menus. Os multiplicadores de F2 usam esse ciclo como base.
 
 O ícone marca o amanhecer às 05:00, o dia às 08:00, o entardecer às 17:00 e a noite às 20:00. A luz muda gradualmente entre esses períodos. As sombras se alongam perto do nascer e do pôr do sol. À noite, a iluminação ambiente azulada mantém o terreno visível.
 
@@ -81,7 +81,7 @@ Em **Ambientação**, os três efeitos começam ligados:
 
 O indicador no canto superior direito usa até 30 intervalos recentes. O painel acumula os quadros e o tempo de todas as visitas a cada período até **Zerar médias** ou iniciar outra partida. Assim, uma queda breve pode continuar influenciando a média da noite depois que o indicador já se recuperou. Ambos excluem menus, pausas, abas ocultas e intervalos que atravessam uma troca de período.
 
-Para comparar efeitos, fique atrás da caminhonete, selecione **Noite** e **Suspenso** e mantenha o mesmo zoom. Alterne um efeito por vez, espere a transição terminar e zere as médias antes de cada leitura. Para comparar períodos, use 30× (40 segundos por ciclo).
+Para comparar efeitos, fique atrás da caminhonete, selecione **Noite** e **Suspenso** e mantenha o mesmo zoom. Alterne um efeito por vez, espere a transição terminar e zere as médias antes de cada leitura. Para comparar períodos, use 30× (20 segundos por ciclo).
 
 Na validação da Fase 06, o Chrome em modo headless com Intel UHD 770 manteve aproximadamente 60 FPS nas oito combinações. Medição a 1280 × 720, zoom de 160%, 00:00, painel fechado, duas passagens de três segundos por combinação em ordem inversa. A tabela mostra o tempo de tarefas da thread principal por quadro (`TaskDuration` do Chrome DevTools Protocol). Os valores incluem o restante do jogo e variam com a máquina; o tempo de GPU não foi medido.
 
@@ -205,11 +205,11 @@ próximo ao sobrevivente, sobre o chão ou o piso em uso, e pode ser recolhido n
 houver espaço válido, a pilha fica na mochila.
 
 Na transferência, o recipiente fica à esquerda e a mochila à direita. Use **setas / Direcional /
-analógico** para navegar, **L1/R1** para trocar de lado e **Enter / Cruz** para abrir e confirmar
-uma ação. Arraste uma pilha para a grade oposta ou escolha **Transferir quantidade…** para mover
-parte dela. **G / Triângulo** recolhe tudo o que couber; o saldo fica no recipiente.
-**Esc / Círculo** volta ou cancela a operação atual; **Tab** fecha a transferência. A simulação
-permanece suspensa enquanto a tela está aberta.
+analógico** para navegar e **L1/R1** para trocar de lado. Com a pilha em foco, **Enter / ✕** transfere
+a pilha; **F / □** abre o seletor de quantidade e **G / △** recolhe tudo o que couber. O saldo fica
+no recipiente. Arrastar uma pilha para a grade oposta continua funcionando. No seletor,
+**Enter / ✕** confirma e **Esc / ○** cancela. **Tab** fecha a transferência; a simulação fica
+suspensa enquanto a tela está aberta.
 
 #### Arquitetura
 
@@ -224,20 +224,26 @@ estado, as regras de transferência e os pontos de integração.
 
 ### Interações contextuais
 
-Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, considerando a distância e a direção do sobrevivente. Pressione uma vez e solte. Durante uma ação com barra de progresso, caminhar cancela a ação e pausar preserva o progresso. A velocidade do relógio em F2 não altera a duração.
+Aproxime-se do objeto desejado. O jogo destaca um alvo por vez, considerando distância e direção.
+Pressione uma vez e solte. O sobrevivente se vira e, quando a ação tem um ponto de aproximação,
+caminha até ele usando os colisores. Acima do acesso rápido ficam o comando disponível e a barra
+das ações temporizadas; resultados e avisos aparecem por alguns segundos no canto superior direito,
+abaixo do FPS. Caminhar cancela a ação; pausar preserva o progresso. A velocidade em F2 não altera
+a duração das ações.
 
 - **Bancada do galpão:** use **E / Cruz** em frente ao tampo. A receita do pé de cabra mostra
   a barra de metal e o martelo na mochila. Confirme **Fabricar** com **Enter / Cruz** ou
   clique e permaneça junto à bancada por 3,6 segundos. Caminhar cancela. Somente ao concluir
   a barra é trocada pelo pé de cabra; o martelo permanece na mochila.
-- **Casa e contêiner:** equipe o pé de cabra e use **E / Cruz** junto à porta da casa ou ao
-  cadeado do contêiner. A liberação leva dois segundos; caminhar ou guardar a ferramenta
-  cancela a ação. O pé de cabra permanece na mochila, e fechar as portas não as tranca de novo.
-  No contêiner, as folhas giram para dentro e param se o personagem estiver no caminho.
-  Depois de abrir, entre para revistar o conteúdo separadamente.
+- **Casa e contêiner:** equipe o pé de cabra e use **E / Cruz**. Na casa, cada tábua leva
+  1,65 segundo para ser retirada. A porta só abre após a segunda; se a ação for interrompida,
+  as tábuas já removidas não voltam. O cadeado do contêiner leva dois segundos. Caminhar ou
+  guardar a ferramenta cancela a ação. Depois de abrir, entre para revistar o conteúdo.
 - **Posto de vigia:** abra a porta pela varanda da torre. A cabine continua com acesso
   normal e recipientes revistáveis.
-- **Caixas e caminhonete:** a primeira busca leva dois segundos. Depois da descoberta, a transferência abre imediatamente, inclusive se o recipiente estiver vazio.
+- **Caixas e caminhonete:** a primeira busca leva dois segundos após o alinhamento. Na
+  caminhonete verde, o saque só está disponível pelo bagageiro traseiro. O recipiente já
+  revistado abre sem repetir a busca, inclusive se estiver vazio.
 - **Recuperação da caminhonete:** pelo lado do motorista, use **E / Cruz** para abrir a
   porta e novamente para entrar. Na cabine, **E / Cruz** diagnostica a partida e
   **F / Quadrado** permite sair; do lado de fora, o comando secundário fecha a porta
@@ -252,6 +258,10 @@ Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, co
 ### Movimento e colisões
 
 Ao caminhar na diagonal contra uma parede, você continua se deslocando ao longo dela. Um impacto de frente interrompe a caminhada. Em quinas e troncos, a direção do deslizamento acompanha a superfície. A orientação, o ritmo e a amplitude da passada respondem ao deslocamento realizado, inclusive com inclinação parcial do analógico.
+
+Na placa de Vila Nova, o sobrevivente se abaixa automaticamente quando há altura livre suficiente.
+Os postes continuam sólidos. No galpão de manutenção e na cabine da torre, rodapés seguem os
+colisores das paredes e a soleira marca o vão mesmo quando a câmera revela o interior.
 
 Use **F2 → Colisores, escadas e superfícies** durante a partida. O círculo ciano representa o personagem (raio de 0,31 unidade). O painel pode ser fechado sem apagar as linhas.
 

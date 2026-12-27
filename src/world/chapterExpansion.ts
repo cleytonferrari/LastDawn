@@ -10,6 +10,7 @@ import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
 import { edge, mapBounds, roadZ } from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { groundHeight } from './terrain.ts'
+import type { Overhead } from './traversal.ts'
 
 // Letra de estêncil na própria malha da placa, junto com a tinta desbotada.
 const glyphs: Record<string, string> = {
@@ -26,7 +27,7 @@ const glyphs: Record<string, string> = {
   ' ': '000000000000000',
 }
 
-function destinationSign(shapes: Shapes, obstacles: Obstacle[]) {
+function destinationSign(shapes: Shapes, obstacles: Obstacle[], overhead: Overhead[]) {
   const { box, group } = shapes
   const x = 20.15,
     z = -1.06
@@ -35,7 +36,9 @@ function destinationSign(shapes: Shapes, obstacles: Obstacle[]) {
     obstacles.push({ x: x + dx, z, width: 0.12, depth: 0.13 })
     box('#695b48', x + dx, 1, z, 0.12, 2, 0.13)
   }
-  box('#77735d', x, 1.68, z - 0.087, 1.93, 0.76, 0.065)
+  const panel = { x, z: z - 0.087, width: 1.93, depth: 0.065, bottom: 1.3 }
+  overhead.push(panel)
+  box('#77735d', panel.x, panel.bottom + 0.38, panel.z, panel.width, 0.76, panel.depth)
   box('#56664d', x, 1.68, z - 0.125, 1.85, 0.69, 0.026)
   for (const { text, y, size, center } of [
     { text: 'VILA NOVA', y: 1.94, size: 0.05, center: x },
@@ -64,12 +67,12 @@ function destinationSign(shapes: Shapes, obstacles: Obstacle[]) {
   chip(shapes, '#81765b', x - 0.83, 1.49, z - 0.14, 0.21, 0.2, 'xy', -0.35)
 }
 
-export function buildChapterExpansion(shapes: Shapes, obstacles: Obstacle[]) {
+export function buildChapterExpansion(shapes: Shapes, obstacles: Obstacle[], overhead: Overhead[]) {
   buildWorkshop(shapes, obstacles)
   buildFuelStation(shapes, obstacles)
   buildCampsite(shapes, obstacles)
   buildWreck(shapes, obstacles)
-  destinationSign(shapes, obstacles)
+  destinationSign(shapes, obstacles, overhead)
 
   const { box, group, cylinder, bend } = shapes
   const random = seededRandom(229)

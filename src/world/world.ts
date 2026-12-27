@@ -19,7 +19,7 @@ import {
 import { buildChapterExpansion } from './chapterExpansion.ts'
 import { createWorldActions } from './actions.ts'
 import { groundHeight } from './terrain.ts'
-import { barrier, ladders } from './traversal.ts'
+import { barrier, ladders, type Overhead } from './traversal.ts'
 import { crateTop, crateWidth } from './contacts.ts'
 import type { Obstacle } from './movement'
 import { rockKind, type Rock } from './surfaces.ts'
@@ -33,9 +33,11 @@ export function buildWorld(
   shadows: ShadowGenerator,
   pack = new Inventory(),
   resourceFeedback: (success: boolean) => void = () => {},
+  barricadeSound: Parameters<typeof createWorldActions>[8] = () => {},
 ) {
   const shapes = createShapes(scene)
   const obstacles: Obstacle[] = []
+  const overhead: Overhead[] = []
   const rocks: Rock[] = []
   const { box, cylinder } = shapes
   const wood = '#725946'
@@ -181,7 +183,7 @@ export function buildWorld(
       -0.45
   buildExpansion(shapes, obstacles, rocks)
   dressWorld(shapes, obstacles)
-  buildChapterExpansion(shapes, obstacles)
+  buildChapterExpansion(shapes, obstacles, overhead)
   const steps: Rock[] = []
   for (const rock of rocks) {
     const kind = rockKind(rock)
@@ -215,6 +217,8 @@ export function buildWorld(
     resourceMesh,
     resourceFeedback,
     truckView,
+    barricadeSound,
+    overhead,
   )
   return { obstacles, steps, batches, water, actions, truckView, itemModels, craftStock }
 }

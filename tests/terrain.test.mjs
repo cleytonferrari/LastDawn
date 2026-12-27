@@ -22,13 +22,21 @@ import {
   shoreDistance,
   side,
   truckPosition,
+  truckTailgate,
   waterY,
   workshop,
   workshopFloor,
 } from '../src/world/layout.ts'
 import { move, walkSpeed, playerRadius } from '../src/world/movement.ts'
 import { walkHeight } from '../src/world/surfaces.ts'
-import { barrier, platforms, ladders, vaults, vaultCrate } from '../src/world/traversal.ts'
+import {
+  barrier,
+  platforms,
+  ladders,
+  Traversal,
+  vaults,
+  vaultCrate,
+} from '../src/world/traversal.ts'
 import { houseDoor, houseFloor, towerDoor } from '../src/world/roomLayout.ts'
 import { Inventory } from '../src/items/inventory.ts'
 import { truckAccess } from '../src/world/truck.ts'
@@ -38,13 +46,31 @@ import { chapterHandoff, departureDuration, departureFrame } from '../src/world/
 const engine = new NullEngine()
 const scene = new Scene(engine)
 const backpack = new Inventory()
+const boardSounds = []
 const shadows = { addShadowCaster() {} }
 const { obstacles, steps, actions, truckView, itemModels, craftStock } = buildWorld(
   scene,
   shadows,
   backpack,
+  undefined,
+  (sound, point) => boardSounds.push([sound, point.name]),
 )
 after(() => engine.dispose())
+
+function updateInteraction(p, yaw, pressed, alternate = false) {
+  const { interactions, traversal } = actions
+  const update = (press, secondary) =>
+    interactions.update(p, yaw, false, press, 1 / 60, secondary, (stand) =>
+      traversal.approach(p, stand, 1 / 60),
+    )
+  let message = update(pressed, alternate)
+  for (let frame = 0; interactions.aligning && frame < 120; frame++) {
+    yaw = interactions.facing ?? yaw
+    message = update(false, false)
+  }
+  assert.equal(interactions.aligning, false)
+  return message
+}
 
 for (const [id, { bottom, top }] of Object.entries(ladders)) {
   test(`${id}: alinhar, parar, inverter, caminhar no alto e desembarcar no solo`, () => {
@@ -145,7 +171,7 @@ test('a barreira continua sólida a pé e permite transposição nos dois sentid
 test('busca interrompida não descobre a caixa; reabrir preserva o saque e reiniciar restaura', () => {
   const { interactions } = actions
   const west = { x: 2.05, z: 2.5 }
-  const press = () => interactions.update(west, 0, false, true, 0)
+  const press = () => updateInteraction(west, 0, true)
   press()
   interactions.update(west, 0, true, false, 2)
   assert.equal(actions.takeOpened(), undefined)
@@ -169,10 +195,46 @@ test('busca interrompida não descobre a caixa; reabrir preserva o saque e reini
   assert.equal(actions.resources.loose.size, 5)
 })
 
+test('saque da caminhonete só inicia atrás, aproxima sem salto e aguarda a orientação', () => {
+  actions.reset()
+  const { interactions, traversal } = actions
+  const target = interactions.objects.get('truck-storage')
+  assert.equal(target.reachable({ x: truckPosition.x, z: truckPosition.z + 1.2 }), false)
+  assert.equal(target.reachable({ x: truckPosition.x + 2.3, z: truckPosition.z }), false)
+  const p = new Vector3(truckTailgate.x - 0.72, 0, truckTailgate.z + 0.24)
+  const before = p.clone()
+  const update = (yaw, pressed, seconds = 1 / 60) =>
+    interactions.update(p, yaw, false, pressed, seconds, false, (stand) =>
+      traversal.approach(p, stand, seconds),
+    )
+  update(-Math.PI / 2, true)
+  assert.equal(interactions.selected.id, target.id)
+  assert.ok(Vector3.Distance(p, before) < 0.1 && p.x > before.x)
+  assert.equal(interactions.progress, null)
+  for (let frame = 0; frame < 60; frame++) update(-Math.PI / 2, false)
+  assert.equal(interactions.progress, null)
+  assert.ok(Math.abs(p.z - truckTailgate.z) < 1e-5)
+  update(interactions.facing, false)
+  assert.equal(interactions.progress, 0)
+  update(Math.PI / 2, false, 2)
+  assert.equal(actions.takeOpened()?.id, target.id)
+  p.x = truckTailgate.x - 1
+  const blockedAt = p.x
+  obstacles.push({ x: truckTailgate.x - 0.46, z: p.z, radius: 0.1 })
+  try {
+    assert.match(update(Math.PI / 2, true), /Não há espaço/)
+    assert.equal(p.x, blockedAt)
+    assert.equal(actions.takeOpened(), undefined)
+  } finally {
+    obstacles.pop()
+  }
+  actions.reset()
+})
+
 test('garrafa só é preenchida ao concluir; beber é independente da mochila', () => {
   const { interactions } = actions
   const shore = { x: 8, z: 0 }
-  const press = () => interactions.update(shore, 0, false, true, 0)
+  const press = () => updateInteraction(shore, 0, true)
   const finish = () => interactions.update(shore, 0, false, false, 2)
   assert.match(press(), /garrafa vazia/)
   backpack.add('empty-bottle', 1)
@@ -182,7 +244,7 @@ test('garrafa só é preenchida ao concluir; beber é independente da mochila', 
   assert.equal(backpack.quantity('empty-bottle'), 1)
   press()
   assert.equal(finish(), 'Garrafa preenchida')
-  interactions.update(shore, 0, false, false, 0, true)
+  updateInteraction(shore, 0, false, true)
   assert.equal(finish(), 'Você bebeu do lago.')
   assert.equal(backpack.quantity('water-bottle'), 1)
   assert.equal(backpack.quantity('empty-bottle'), 0)
@@ -196,12 +258,12 @@ test('encher uma garrafa equipada mantém a cheia na mão e beber não muda a mo
   backpack.add('empty-bottle', 1)
   backpack.link(0, 'empty-bottle')
   backpack.equipQuick(0)
-  interactions.update(shore, 0, false, true, 0)
+  updateInteraction(shore, 0, true)
   assert.equal(backpack.equipped, 'empty-bottle')
   assert.equal(interactions.update(shore, 0, false, false, 2), 'Garrafa preenchida')
   assert.equal(backpack.equipped, 'water-bottle')
   assert.equal(backpack.quick(0).id, 'water-bottle')
-  interactions.update(shore, 0, false, false, 0, true)
+  updateInteraction(shore, 0, false, true)
   assert.equal(interactions.activeAction.gesture, 'drink-water')
   assert.equal(interactions.update(shore, 0, false, false, 2), 'Você bebeu da garrafa.')
   assert.equal(backpack.quantity('water-bottle'), 1)
@@ -257,7 +319,7 @@ test('a coleta física cancela ao mover e registra novamente um descarte recuper
   const { interactions, traversal, resources } = actions
   const resource = resources.loose.get('resource-initial-4')
   const p = { x: resource.position.x, z: resource.position.z - 0.36 }
-  const press = () => interactions.update(p, 0, false, true, 0)
+  const press = () => updateInteraction(p, 0, true)
   press()
   assert.equal(interactions.selected.id, resource.id)
   interactions.update(p, 0, true, false, 1)
@@ -302,11 +364,44 @@ test('descartes na varanda e no teto respeitam o nível e a borda', () => {
 function openWithCrowbar(p) {
   backpack.add('crowbar', 1)
   backpack.equip('crowbar')
-  actions.interactions.update(p, 0, false, true, 0)
+  updateInteraction(p, 0, true)
   assert.equal(actions.interactions.activeAction?.gesture, 'pry')
-  actions.interactions.update(p, 0, false, false, 2)
+  actions.interactions.update(p, 0, false, false, 3.3)
   backpack.remove('crowbar', 1)
 }
+
+test('a primeira tábua cai e continua removida ao cancelar; a segunda libera a porta', () => {
+  actions.reset()
+  boardSounds.length = 0
+  backpack.add('crowbar', 1)
+  backpack.equip('crowbar')
+  const { interactions } = actions
+  const { door, lock } = actions.doorways.find(({ id }) => id === 'house-entry')
+  const p = new Vector3(houseDoor.x + 0.16, 0, houseDoor.z - 0.62)
+  const [upper, lower] = [0, 1].map((index) => scene.getMeshByName(`house-barricade-${index}`))
+  updateInteraction(p, Math.PI, true)
+  assert.ok(Math.abs(p.x - houseDoor.x) < 1e-5)
+  interactions.update(p, 0, false, false, 1.3)
+  actions.syncLocks()
+  assert.ok(upper.isEnabled() && upper.position.z < 0)
+  interactions.update(p, 0, false, false, 0.4)
+  interactions.update(p, 0, true, false, 0.1)
+  actions.restoreResources()
+  actions.syncLocks()
+  assert.ok(!upper.isEnabled() && lower.isEnabled() && lock.state.locked && !door.open)
+  updateInteraction(p, 0, true)
+  assert.equal(interactions.update(p, 0, false, false, 1.65), lock.released)
+  assert.ok(!lower.isEnabled() && !lock.state.locked && door.open)
+  assert.deepEqual(boardSounds, [
+    ['board-strain', upper.name],
+    ['board-release', upper.name],
+    ['board-strain', lower.name],
+    ['board-release', lower.name],
+  ])
+  actions.reset()
+  assert.ok(upper.isEnabled() && lower.isEnabled() && !door.open)
+  backpack.reset()
+})
 
 for (const { id, point, intactName, damagedName } of [
   {
@@ -337,8 +432,8 @@ for (const { id, point, intactName, damagedName } of [
         damaged.computeWorldMatrix(true),
       )
     const beforeSwing = detailPosition()
-    const press = () => interactions.update(point, 0, false, true, 0)
-    const finish = () => interactions.update(point, 0, false, false, 2)
+    const press = () => updateInteraction(point, 0, true)
+    const finish = () => interactions.update(point, 0, false, false, 3.3)
     assert.match(press(), /É preciso um pé de cabra/)
     backpack.add('crowbar', 1)
     assert.match(press(), /Equipe o pé de cabra/)
@@ -380,9 +475,9 @@ for (const { id, point, intactName, damagedName } of [
 }
 
 test('portas articuladas acompanham os colisores e interrompem o giro diante do jogador', () => {
-  const { doors, interactions } = actions
+  const { doors } = actions
   const p = { x: -1, z: container.z }
-  const press = () => interactions.update(p, 0, false, true, 0)
+  const press = () => updateInteraction(p, 0, true)
   const enter = () => move(p, { x: -1, z: 0 }, 1, obstacles)
   enter()
   assert.ok(p.x > -1.5)
@@ -419,7 +514,7 @@ test('busca da prateleira exige portas abertas e acesso pelo interior', () => {
   const { doors, interactions } = actions
   const inside = { x: container.x - 1, z: container.z }
   const outside = { x: container.x, z: container.z + container.depth / 2 + 0.35 }
-  const press = (p) => interactions.update(p, 0, false, true, 0)
+  const press = (p) => updateInteraction(p, 0, true)
   press(inside)
   assert.notEqual(interactions.selected?.id, 'container-storage')
   openWithCrowbar({ x: -1, z: container.z })
@@ -480,7 +575,7 @@ for (const { id, entrance, floor, containerId, level, mission, item, approach } 
     interactions.update(p, 0, false, false, 0)
     assert.equal(interactions.selected?.id, id)
     if (lock) openWithCrowbar(p)
-    else interactions.update(p, 0, false, true, 0)
+    else updateInteraction(p, 0, true)
     assert.ok(door.update(1, p))
     assert.equal(door.open, true)
     walk(1, 0.63)
@@ -513,7 +608,7 @@ for (const { id, entrance, floor, containerId, level, mission, item, approach } 
     traversal.update(p, { x: 0, z: 1 }, (approach.z - p.z) / walkSpeed)
     if (approach.x > p.x) traversal.update(p, { x: 1, z: 0 }, (approach.x - p.x) / walkSpeed)
     assert.ok(Math.hypot(p.x - approach.x, p.z - approach.z) < 1e-6)
-    interactions.update(p, Math.PI / 2, false, true, 0)
+    updateInteraction(p, Math.PI / 2, true)
     interactions.update(p, Math.PI / 2, false, false, 2)
     const opened = actions.takeOpened()
     assert.equal(opened?.id, mission)
@@ -682,6 +777,61 @@ test('a estrada passa pelo limite antigo e o descarte usa o novo apoio do galpã
   assert.equal(traversal.dropPosition(inside, Math.PI)?.y, workshopFloor)
 })
 
+test('a placa permite abaixar entre os postes, com espaço real para a malha do sobrevivente', () => {
+  const { traversal } = actions
+  const player = createPlayer(scene, shadows, itemModels)
+  const panel = { x: 20.15, z: -1.147, width: 1.93, depth: 0.065, bottom: 1.3 }
+  const p = player.position
+  const vertex = Vector3.Zero()
+  let peak = 0
+  for (const approach of [-1, 1]) {
+    player.reset()
+    p.set(panel.x, 0, panel.z + approach * 1.7)
+    player.animate(0, 0, 0, undefined, 0, approach < 0 ? 0 : Math.PI)
+    for (let frame = 0; frame < 100; frame++) {
+      const lastZ = p.z
+      traversal.update(p, { x: 0, z: -approach }, 1 / 60)
+      const duck = traversal.ducking(p)
+      peak = Math.max(peak, duck)
+      player.animate(
+        0,
+        p.z - lastZ,
+        1 / 60,
+        undefined,
+        0,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        false,
+        duck,
+      )
+      if (Math.abs(p.z - panel.z) > 1.2) continue
+      for (const mesh of player.meshes.filter((mesh) => mesh.isEnabled())) {
+        const positions = mesh.getVerticesData('position')
+        const matrix = mesh.computeWorldMatrix(true)
+        for (let i = 0; i < positions.length; i += 3) {
+          vertex.set(positions[i], positions[i + 1], positions[i + 2])
+          Vector3.TransformCoordinatesToRef(vertex, matrix, vertex)
+          if (Math.abs(vertex.z - panel.z) <= panel.depth / 2)
+            assert.ok(vertex.y <= panel.bottom, `altura ${vertex.y}; z=${p.z}; flexão=${duck}`)
+        }
+      }
+    }
+    assert.ok((p.z - panel.z) * approach < -1)
+    assert.equal(traversal.ducking(p), 0)
+  }
+  assert.ok(peak > 0.7)
+  scene.getTransformNodeByName('survivor').dispose()
+  const blocked = { x: panel.x + 0.72, y: 0, z: panel.z - 1 }
+  traversal.update(blocked, { x: 0, z: 1 }, 1)
+  assert.ok(Math.abs(blocked.z - (-1.06 - 0.13 / 2 - playerRadius)) < 1e-6)
+  const tooLow = new Traversal([], [], [{ ...panel, bottom: 0.9 }])
+  const pLow = { x: panel.x, y: 0, z: panel.z - 1 }
+  tooLow.update(pLow, { x: 0, z: 1 }, 1)
+  assert.ok(pLow.z < panel.z - playerRadius)
+})
+
 test('a bancada fabrica somente ao concluir e preserva o martelo, mesmo com a mochila cheia', () => {
   const { interactions } = actions
   actions.reset()
@@ -689,8 +839,12 @@ test('a bancada fabrica somente ao concluir e preserva o martelo, mesmo com a mo
   const near = chapterSites['workshop-bench']
   const away = { x: near.x, z: -1.55 }
   const recipe = 'improvised-crowbar'
-  const press = (point) => interactions.update(point, 0, false, true, 0)
-  const make = () => actions.startCraft(recipe, near, 0)
+  const press = (point) => updateInteraction(point, 0, true)
+  const make = () => {
+    const blocker = actions.startCraft(recipe, near, 0)
+    if (!blocker) updateInteraction(near, 0, false)
+    return blocker
+  }
   press(away)
   assert.equal(actions.takeCraftingRequest(), false)
   press(near)
@@ -763,9 +917,10 @@ test('a cabine tem porta articulada, entrada, diagnóstico e saída validada', (
     traversal.groundY(truckAccess.step),
     truckAccess.step.z - 0.025,
   )
-  const press = (alternate = false) => interactions.update(p, 0, false, !alternate, 0, alternate)
-  press()
+  const press = (alternate = false) => updateInteraction(p, 0, !alternate, alternate)
+  interactions.update(p, 0, false, false, 0)
   assert.equal(interactions.selected.id, 'truck-driver-door')
+  press()
   assert.equal(driverDoor.open, true)
   const latch = driverDoor.leaves[0].points.at(-1)
   const closedZ = latch.z
@@ -814,7 +969,7 @@ test('instalação e abastecimento são canceláveis, atômicos e independentes 
   backpack.link(0, 'empty-fuel-can')
   backpack.equipQuick(0)
   backpack.add('wood', backpack.available('wood'))
-  const press = (p, yaw = 0) => interactions.update(p, yaw, false, true, 0)
+  const press = (p, yaw = 0) => updateInteraction(p, yaw, true)
   const finish = (p, yaw = 0) => interactions.update(p, yaw, false, false, 2.4)
   const source = chapterSites['station-fuel']
   press(source)
@@ -958,7 +1113,7 @@ test('o martelo e a barra usam busca e transferência nas aproximações da faix
     ['camp-supplies', 'hammer', chapterSites['camp-hammer']],
     ['wreck-parts', 'metal-bar', chapterSites['wreck-metal']],
   ]) {
-    actions.interactions.update(site, 0, false, true, 0)
+    updateInteraction(site, 0, true)
     actions.interactions.update(site, 0, false, false, 2)
     const opened = actions.takeOpened()
     assert.equal(opened?.id, id)

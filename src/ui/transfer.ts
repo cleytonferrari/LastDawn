@@ -10,7 +10,12 @@ type Side = 0 | 1
 type Selection = { side: Side; index: number }
 const other = (side: Side): Side => (side === 0 ? 1 : 0)
 
-export function bindTransfer(pack: Inventory, audio: AudioManager, packChanged: () => void) {
+export function bindTransfer(
+  pack: Inventory,
+  audio: AudioManager,
+  packChanged: () => void,
+  notify: (message: string) => void,
+) {
   const root = document.querySelector<HTMLElement>('#transfer')!
   const closeButton = root.querySelector<HTMLButtonElement>('.pack-close')!
   const grids = [
@@ -22,7 +27,6 @@ export function bindTransfer(pack: Inventory, audio: AudioManager, packChanged: 
     root.querySelector('#transfer-capacity')!,
   ]
   const title = root.querySelector('#storage-name')!
-  const message = root.querySelector('#transfer-message')!
   const name = root.querySelector('#transfer-item')!
   const description = root.querySelector('#transfer-description')!
   const preview = root.querySelector<HTMLImageElement>('#transfer-preview')!
@@ -33,7 +37,6 @@ export function bindTransfer(pack: Inventory, audio: AudioManager, packChanged: 
   let storage: Storage | undefined
   let selected: Selection = { side: 0, index: 0 }
   let dragging: Selection | undefined
-  let noticeTimer: number | undefined
   const inventory = (side: Side) => (side === 0 ? storage!.inventory : pack)
   const currentSlot = () => slots[selected.side][selected.index]
   const play = (
@@ -41,10 +44,7 @@ export function bindTransfer(pack: Inventory, audio: AudioManager, packChanged: 
   ) => audio.play(effect, 'interface')
 
   function report(text: string, success: boolean) {
-    message.textContent = text
-    message.classList.toggle('pack-error', !success)
-    window.clearTimeout(noticeTimer)
-    noticeTimer = window.setTimeout(() => (message.textContent = ''), 2600)
+    notify(text)
     play(success ? 'pack-confirm' : 'pack-invalid')
   }
 
@@ -196,7 +196,7 @@ export function bindTransfer(pack: Inventory, audio: AudioManager, packChanged: 
     }
     if (key === 'confirm') {
       if (active === closeButton || action >= 0) active.click()
-      else actions[0].focus()
+      else actions[0].click()
       return true
     }
     let target = active
@@ -225,7 +225,9 @@ export function bindTransfer(pack: Inventory, audio: AudioManager, packChanged: 
   return {
     command,
     switchSide,
-    collectAll,
+    shortcut(action: 'all' | 'quantity') {
+      if (!amount.active) actions[action === 'all' ? 2 : 1].click()
+    },
     open(container: Storage) {
       storage = container
       title.textContent = container.name
@@ -236,15 +238,12 @@ export function bindTransfer(pack: Inventory, audio: AudioManager, packChanged: 
       refresh()
       const first = slots[0].findIndex((_, index) => !!container.inventory.slot(index))
       slots[0][Math.max(0, first)].focus()
-      if (container.inventory.occupied) {
-        message.textContent = ''
-        play('pack-open')
-      } else report('Recipiente vazio', false)
+      if (container.inventory.occupied) play('pack-open')
+      else report('Recipiente vazio', false)
     },
     close() {
       amount.close()
       dragging = undefined
-      window.clearTimeout(noticeTimer)
       storage = undefined
       play('pack-close')
     },

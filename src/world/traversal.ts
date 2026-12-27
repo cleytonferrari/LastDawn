@@ -14,6 +14,9 @@ import {
 
 type Point = { x: number; z: number }
 type Feet = Point & { y: number }
+export type Overhead = Point & { width: number; depth: number; bottom: number }
+const standingHeight = 1.8
+const crouchedHeight = 1.22
 const tower = { x: -2, z: 1.55, width: 4.4, depth: 4.2 }
 const cabinWalls = roomWalls(towerCabin)
 export const platforms = {
@@ -58,6 +61,11 @@ export const vaults = {
 type Vault = keyof typeof vaults
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
+function rectangleGap(point: Point, box: Extract<Obstacle, { width: number }>) {
+  const dx = Math.max(0, Math.abs(point.x - box.x) - box.width / 2)
+  const dz = Math.max(0, Math.abs(point.z - box.z) - box.depth / 2)
+  return Math.hypot(dx, dz)
+}
 
 function free(point: Point, obstacles: Obstacle[], radius = playerRadius) {
   if (
@@ -69,9 +77,7 @@ function free(point: Point, obstacles: Obstacle[], radius = playerRadius) {
     return false
   return obstacles.every((o) => {
     if ('radius' in o) return distance(point, o) >= radius + o.radius
-    const dx = Math.max(0, Math.abs(point.x - o.x) - o.width / 2)
-    const dz = Math.max(0, Math.abs(point.z - o.z) - o.depth / 2)
-    return Math.hypot(dx, dz) >= radius
+    return rectangleGap(point, o) >= radius
   })
 }
 
@@ -87,10 +93,12 @@ export class Traversal {
   private aligning = false
   private obstacles: Obstacle[]
   private steps: Rock[]
+  private overhead: Overhead[]
 
-  constructor(obstacles: Obstacle[], steps: Rock[]) {
+  constructor(obstacles: Obstacle[], steps: Rock[], overhead: Overhead[] = []) {
     this.obstacles = obstacles
     this.steps = steps
+    this.overhead = overhead
   }
 
   reset() {
@@ -114,14 +122,51 @@ export class Traversal {
     if (this.platform || this.passage || !free(to, this.obstacles)) return false
     const gap = distance(from, to)
     if (gap < 1e-6) return true
-    const sample = { x: from.x, z: from.z }
-    move(
-      sample,
-      { x: (to.x - from.x) / gap, z: (to.z - from.z) / gap },
-      gap / walkSpeed,
-      this.obstacles,
-    )
+    const sample = { x: from.x, y: this.groundY(from), z: from.z }
+    this.walkGround(sample, { x: (to.x - from.x) / gap, z: (to.z - from.z) / gap }, gap / walkSpeed)
     return distance(sample, to) < 1e-5
+  }
+
+  ducking(p: Feet) {
+    let duck = 0
+    for (const ceiling of this.overhead) {
+      if (p.y >= ceiling.bottom) continue
+      // O tronco inclinado e a cabeça passam antes dos pés.
+      const t = clamp((1.62 - rectangleGap(p, ceiling)) / 0.54, 0, 1)
+      const clearance = ceiling.bottom - p.y
+      const needed = clamp((standingHeight - clearance) / (standingHeight - crouchedHeight), 0, 1)
+      duck = Math.max(duck, needed * t * t * (3 - 2 * t))
+    }
+    return duck
+  }
+
+  private walkGround(p: Feet, direction: Point, dt: number) {
+    const nearby = this.overhead.filter(
+      (ceiling) => rectangleGap(p, ceiling) <= playerRadius + walkSpeed * dt,
+    )
+    if (!nearby.length) {
+      move(p, direction, dt, this.obstacles)
+      p.y = this.groundY(p)
+      return
+    }
+    // Amostra o piso no trecho percorrido, inclusive sob obstáculos em desníveis.
+    const count = Math.max(1, Math.ceil((walkSpeed * dt) / 0.025))
+    const sample = { x: p.x, y: p.y, z: p.z }
+    for (let step = 0; step < count; step++) {
+      move(sample, direction, dt / count, this.obstacles)
+      sample.y = this.groundY(sample)
+      if (
+        nearby.some(
+          (ceiling) =>
+            rectangleGap(sample, ceiling) < playerRadius &&
+            ceiling.bottom - sample.y < crouchedHeight,
+        )
+      )
+        break
+      p.x = sample.x
+      p.y = sample.y
+      p.z = sample.z
+    }
   }
 
   private indoorSupport(p: Point) {
@@ -213,9 +258,7 @@ export class Traversal {
 
   private walk(p: Feet, direction: Point, dt: number) {
     if (!this.platform) {
-      move(p, direction, dt, this.obstacles)
-      p.y = this.groundY(p)
-      return
+      return this.walkGround(p, direction, dt)
     }
     const deck = platforms[this.platform]
     move(p, direction, dt, this.platform === 'tower' ? this.towerSolids : deck.solids)
@@ -224,6 +267,18 @@ export class Traversal {
     p.x = clamp(p.x, deck.x - w, deck.x + w)
     p.z = clamp(p.z, deck.z - d, deck.z + d)
     p.y = deck.y
+  }
+
+  approach(p: Feet, target: Point, seconds: number) {
+    const gap = distance(p, target)
+    if (gap < 1e-5) return 'arrived'
+    if (this.passage) return 'blocked'
+    const direction = { x: (target.x - p.x) / gap, z: (target.z - p.z) / gap }
+    const probe = { x: p.x, y: p.y, z: p.z }
+    this.walk(probe, direction, gap / walkSpeed)
+    if (distance(probe, target) > 1e-5) return 'blocked'
+    this.walk(p, direction, Math.min(seconds * 0.67, gap / walkSpeed))
+    return distance(p, target) < 1e-5 ? 'arrived' : 'walking'
   }
 
   update(p: Feet, direction: Point, dt: number, yaw = this.passage?.yaw) {

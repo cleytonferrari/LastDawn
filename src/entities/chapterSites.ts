@@ -8,10 +8,12 @@ import {
   wreck,
   workbench,
   workshop,
+  workshopDoor,
   workshopFloor,
 } from '../world/layout.ts'
 import type { Obstacle } from '../world/movement.ts'
 import { roomWalls } from '../world/roomLayout.ts'
+import { buildRoomBase, roomBaseHeight } from './roomBase.ts'
 
 const steel = '#575a50'
 const timber = '#665244'
@@ -24,6 +26,16 @@ export function buildWorkshop(shapes: Shapes, obstacles: Obstacle[]) {
   const walls = roomWalls(workshop, opening)
   group('workshop-floor', false)
   box('#8d8170', x, workshopFloor - 0.03, z, width, 0.06, depth)
+  buildRoomBase(
+    shapes,
+    'workshop',
+    walls,
+    { ...workshopDoor, width: opening },
+    workshopFloor,
+    '#6e6558',
+    '#a8967b',
+  )
+  const base = workshopFloor + roomBaseHeight
   for (const [name, parts] of [
     ['left', [walls.left]],
     ['right', [walls.right]],
@@ -33,7 +45,15 @@ export function buildWorkshop(shapes: Shapes, obstacles: Obstacle[]) {
     group(`workshop-wall-${name}`)
     for (const part of parts) {
       obstacles.push(part)
-      box('#827665', part.x, wallHeight / 2, part.z, part.width, wallHeight, part.depth)
+      box(
+        '#827665',
+        part.x,
+        (wallHeight + base) / 2,
+        part.z,
+        part.width,
+        wallHeight - base,
+        part.depth,
+      )
       for (const y of [0.2, 0.61, 1.02, 1.43, 1.84])
         box('#726653', part.x, y, part.z, part.width + 0.022, 0.023, part.depth + 0.022)
     }

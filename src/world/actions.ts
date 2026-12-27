@@ -1,26 +1,31 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import type { Batch } from '../graphics/shapes.ts'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { containerLatch, createDoors, createHingedDoors, entrance } from '../entities/container.ts'
 import type { createTruckView } from '../entities/truck.ts'
 import {
   chapterSites,
   container,
+  crates,
   fuelTank,
   house,
   lake,
   truckPosition,
+  truckTailgate,
   workbench,
   workshop,
 } from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { Interactions, type Area, type InteractionGesture } from './interactions.ts'
-import { Traversal, ladders, platforms, vaults } from './traversal.ts'
+import { Traversal, ladders, platforms, vaults, type Overhead } from './traversal.ts'
 import type { Rock } from './surfaces.ts'
 import type { Inventory } from '../items/inventory.ts'
 import { catalog, type ItemId } from '../items/catalog.ts'
 import { craftBlocker, recipes, type RecipeId } from '../items/crafting.ts'
 import { WorldResources, type LooseResource, type Storage } from './resources.ts'
 import {
+  boardPryTiming,
+  houseBoards,
   houseDoor,
   houseFloor,
   houseLatch,
@@ -31,6 +36,10 @@ import {
 import { ToolLock } from './toolLock.ts'
 import { TruckRecovery, truckAccess, truckParts } from './truck.ts'
 import { ChapterProgress, type ChapterFact } from './chapterProgress.ts'
+import { crateWidth } from './contacts.ts'
+import { playerRadius } from './movement.ts'
+
+type BarricadeSound = 'board-strain' | 'board-release'
 
 const campaignDiscoveries: Partial<Record<ItemId, readonly [ChapterFact, string]>> = {
   'truck-key': ['key-found', 'Encontrou a chave da caminhonete.'],
@@ -47,12 +56,14 @@ export function createWorldActions(
   createResourceMesh: (resource: LooseResource) => Mesh,
   feedback: (success: boolean) => void,
   truckView: ReturnType<typeof createTruckView>,
+  barricadeSound: (effect: BarricadeSound, point: (typeof houseBoards)[number]) => void,
+  overhead: Overhead[],
 ) {
   const meshByName = (name: string) => batches.find((b) => b.mesh.name === name)!.mesh
   const doors = createDoors(obstacles, meshByName)
   const interactions = new Interactions()
   const highlights = new Map<string, Mesh[]>()
-  const traversal = new Traversal(obstacles, steps)
+  const traversal = new Traversal(obstacles, steps, overhead)
   const resources = new WorldResources((point) => traversal.resourcePosition(point))
   const resourceMeshes = new Map<string, Mesh>()
   let opened: Storage | undefined
@@ -63,6 +74,15 @@ export function createWorldActions(
   const onTower = () => traversal.platform === 'tower' && !traversal.passage
   const containerLock = new ToolLock('crowbar')
   const houseLock = new ToolLock('crowbar')
+  const boards = houseBoards.map((point) => {
+    const mesh = meshByName(point.name)
+    mesh.unfreezeWorldMatrix()
+    mesh.setPivotPoint(new Vector3(point.x, point.y, point.z))
+    return { mesh, point }
+  })
+  let boardsRemoved = 0
+  let firstBoard = 0
+  let boardWork = 0
   const driverDoor = createHingedDoors(obstacles, [
     {
       mesh: meshByName('truck-door-driver'),
@@ -131,9 +151,9 @@ export function createWorldActions(
       lock: {
         state: houseLock,
         point: houseLatch,
-        blocked: 'Porta da casa trancada',
-        prompt: 'Forçar porta da casa',
-        released: 'Porta da casa destrancada.',
+        blocked: 'Porta da casa barricada',
+        prompt: 'Remover tábuas da porta',
+        released: 'Tábuas removidas. Porta da casa liberada.',
       },
     },
     {
@@ -176,6 +196,17 @@ export function createWorldActions(
       mesh.visibility = leaf.visibility
       mesh.material = leaf.material
     }
+    for (const [index, { mesh }] of boards.entries()) {
+      mesh.setEnabled(index >= boardsRemoved)
+      const fall =
+        index === boardsRemoved &&
+        interactions.activeAction?.gesture === 'pry' &&
+        interactions.selected?.id === 'house-entry'
+          ? Math.max(0, (boardWork - index - boardPryTiming.release) / (1 - boardPryTiming.release))
+          : 0
+      mesh.position.set(0.22 * fall, -0.65 * fall ** 2, -0.3 * fall)
+      mesh.rotation.set(-0.7 * fall, -0.36 * fall, -0.58 * fall)
+    }
   }
   syncLocks()
   for (const id of ['tower', 'container'] as const) {
@@ -208,15 +239,30 @@ export function createWorldActions(
   }
   for (const storage of resources.containers.values()) {
     const { id, object, name, areas, interior } = storage
+    const crate = crates.find((point) => point.id === id)
     highlights.set(
       id,
       object === 'truck'
-        ? batches.filter(({ mesh }) => mesh.name.startsWith('truck-')).map(({ mesh }) => mesh)
+        ? [meshByName('truck-bed'), meshByName('truck-bumper-rear')]
         : [meshByName(object)],
     )
     interactions.register({
       id,
       areas,
+      align: (p, area) => {
+        if (!crate) return { face: storage.face ?? area, stand: storage.stand }
+        const dx = p.x - crate.x
+        const dz = p.z - crate.z
+        const alongX = Math.abs(dx) >= Math.abs(dz)
+        const distance = crateWidth / 2 + playerRadius + 0.04
+        return {
+          face: crate,
+          stand: {
+            x: alongX ? crate.x + Math.sign(dx) * distance : crate.x,
+            z: alongX ? crate.z : crate.z + Math.sign(dz) * distance,
+          },
+        }
+      },
       label: () =>
         `${storage.discovered ? 'Abrir' : 'Revistar'} ${name.toLocaleLowerCase('pt-BR')}`,
       available: () =>
@@ -233,7 +279,7 @@ export function createWorldActions(
             )
           }
         : object === 'truck'
-          ? ({ x, z }) => z >= truckAccess.door.z || Math.abs(x - truckAccess.step.x) > 0.42
+          ? ({ x, z }) => x < truckTailgate.x && Math.abs(z - truckTailgate.z) <= 0.66
           : undefined,
       duration: () => (storage.discovered ? 0 : 2),
       gesture: 'search',
@@ -253,6 +299,7 @@ export function createWorldActions(
   interactions.register({
     id: benchId,
     areas: [{ ...chapterSites[benchId], z: workbench.z - workbench.depth / 2 }],
+    align: () => ({ face: workbench, stand: chapterSites[benchId] }),
     available: grounded,
     reachable: ({ x, z }) =>
       Math.abs(x - workshop.x) < workshop.width / 2 &&
@@ -294,7 +341,8 @@ export function createWorldActions(
   interactions.register({
     id: 'lake',
     areas: lake.map(({ x, z, radius }) => ({ x, z, radius: radius + 0.94 })),
-    label: () => (pack.quantity('empty-bottle') ? 'Encher garrafa' : 'É preciso uma garrafa vazia'),
+    label: () => 'Encher garrafa',
+    align: (_p, area) => ({ face: area }),
     available: grounded,
     duration: () => (pack.quantity('empty-bottle') ? 2 : 0),
     gesture: 'fill-bottle',
@@ -319,15 +367,28 @@ export function createWorldActions(
   for (const { id, name, door, area, onLevel, lock } of doorways) {
     if (door === driverDoor) continue
     const details = lockDetails.filter(({ state }) => state === lock?.state)
+    const barricaded = lock?.state === houseLock
     highlights.set(id, [
       ...door.leaves.map((leaf) => leaf.mesh),
       ...details.map(({ mesh }) => mesh),
+      ...(barricaded ? boards.map(({ mesh }) => mesh) : []),
     ])
     const tool = lock && catalog[lock.state.tool].name.toLocaleLowerCase('pt-BR')
     interactions.register({
       id,
       areas: [area],
-      face: lock?.point,
+      align: (p) => {
+        if (lock?.state.locked && lock.state.canUnlock(pack.equipped)) {
+          if (barricaded)
+            return { face: houseBoards[0], stand: { x: houseDoor.x, z: houseDoor.z - 0.49 } }
+          return { face: lock.point, stand: { x: area.x + 0.57, z: lock.point.z } }
+        }
+        if (lock?.state.locked) return { face: p }
+        // Para fechar, mantenha a posição atual e deixe o pivô verificar a passagem.
+        if (door === doors || door.open) return { face: area }
+        const side = p.z < area.z ? -1 : 1
+        return { face: area, stand: { x: area.x, z: area.z + 0.49 * side } }
+      },
       label: () => {
         if (lock?.state.locked)
           return lock.state.canUnlock(pack.equipped) ? lock.prompt : lock.blocked
@@ -335,10 +396,38 @@ export function createWorldActions(
       },
       available: () => onLevel() && !door.moving,
       reachable: (p) =>
-        !lock?.state.locked || Math.hypot(p.x - lock.point.x, p.z - lock.point.z) <= 0.91,
-      duration: () => (lock?.state.canUnlock(pack.equipped) ? 2 : 0),
+        !lock?.state.locked ||
+        (barricaded
+          ? p.z < houseDoor.z
+          : Math.hypot(p.x - lock.point.x, p.z - lock.point.z) <= 0.91),
+      duration: () => {
+        if (!lock?.state.canUnlock(pack.equipped)) return 0
+        if (!barricaded) return 2
+        firstBoard = boardsRemoved
+        boardWork = firstBoard
+        return (boards.length - firstBoard) * boardPryTiming.duration
+      },
       gesture: lock ? 'pry' : undefined,
       canContinue: lock && (() => lock.state.canUnlock(pack.equipped)),
+      onProgress: barricaded
+        ? (progress) => {
+            const next = firstBoard + progress * (boards.length - firstBoard)
+            for (const [index, { point }] of boards.entries()) {
+              if (
+                boardWork < index + boardPryTiming.strain &&
+                next >= index + boardPryTiming.strain
+              )
+                barricadeSound('board-strain', point)
+              if (
+                boardWork < index + boardPryTiming.release &&
+                next >= index + boardPryTiming.release
+              )
+                barricadeSound('board-release', point)
+            }
+            boardWork = next
+            boardsRemoved = Math.floor(next + 1e-9)
+          }
+        : undefined,
       execute: () => {
         if (!lock?.state.locked) {
           door.toggle()
@@ -347,7 +436,7 @@ export function createWorldActions(
         if (!lock.state.unlock(pack.equipped))
           return pack.quantity(lock.state.tool)
             ? `Equipe o ${tool} para abrir.`
-            : `Trancado. É preciso um ${tool}.`
+            : `É preciso um ${tool}.`
         syncLocks()
         door.toggle()
         chapter.record(lock.state === containerLock ? 'container-opened' : 'house-opened')
@@ -360,14 +449,16 @@ export function createWorldActions(
   interactions.register({
     id: 'truck-driver-door',
     areas: [driverArea],
-    available: grounded,
+    align: () => ({
+      face: truckAccess.door,
+      stand: driverDoor.open ? undefined : truckAccess.step,
+    }),
+    available: () => grounded() && !driverDoor.moving,
     reachable: ({ z }) => z < truckAccess.door.z,
     label: () => {
-      if (driverDoor.moving) return driverDoor.open ? 'Abrindo porta' : 'Fechando porta'
       return driverDoor.open ? 'Entrar na cabine' : 'Abrir porta do motorista'
     },
     execute: (position) => {
-      if (driverDoor.moving) return 'Afaste-se se estiver no caminho da porta.'
       if (!driverDoor.open) {
         driverDoor.toggle()
         return
@@ -429,9 +520,9 @@ export function createWorldActions(
     interactions.register({
       id,
       areas: [area],
-      face,
+      align: (p) => (hasItem() ? { face, stand: area } : { face: p }),
       available: () => grounded() && (ready?.() ?? true),
-      label: () => (hasItem() ? prompt : missing),
+      label: () => prompt,
       duration: () => (hasItem() ? 2.4 : 0),
       gesture,
       canContinue: hasItem,
@@ -510,6 +601,7 @@ export function createWorldActions(
       interactions.register({
         id,
         areas: [{ ...position, radius: 0.86 }],
+        align: () => ({ face: position }),
         label: () => `Recolher ${catalog[item].name.toLocaleLowerCase('pt-BR')}`,
         available: () => !traversal.passage,
         reachable: (from) => traversal.canReachResource(from, position),
@@ -543,6 +635,7 @@ export function createWorldActions(
     syncResources()
   }
   function reset() {
+    boardsRemoved = firstBoard = boardWork = 0
     for (const { door, lock } of doorways) {
       door.reset()
       lock?.state.reset()
@@ -567,6 +660,14 @@ export function createWorldActions(
     resources,
     reset,
     syncLocks,
+    get boardGesture() {
+      if (
+        interactions.selected?.id !== 'house-entry' ||
+        interactions.activeAction?.gesture !== 'pry'
+      )
+        return
+      return { progress: boardWork - boardsRemoved, height: houseBoards[boardsRemoved]?.y }
+    },
     restoreResources: () => restoreResources(true),
     startCraft,
     takeCraftingRequest() {

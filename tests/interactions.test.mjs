@@ -62,3 +62,21 @@ test('Cruz mantida ao entrar no jogo só interage após soltar e pressionar nova
   assert.equal(read(pads, true), 'confirm')
   assert.equal(read(pads, true), undefined)
 })
+
+test('Quadrado e Triângulo mantidos na troca de tela não transferem por acidente', () => {
+  const read = createMenuReader()
+  const buttons = Array.from({ length: 4 }, () => ({ pressed: false }))
+  const pads = [{ connected: true, mapping: 'standard', buttons, axes: [0, 0] }]
+  buttons[2].pressed = true
+  assert.equal(read(pads, true), 'alternate')
+  assert.equal(read(pads, false, true, true), undefined)
+  buttons[2].pressed = false
+  read(pads, false, true, true)
+  buttons[2].pressed = true
+  assert.equal(read(pads, false, true, true), 'alternate')
+  assert.equal(read(pads, false, true, true), undefined)
+  buttons[2].pressed = false
+  buttons[3].pressed = true
+  assert.equal(read(pads, false, true, true), 'inventory')
+  assert.equal(read(pads, true), undefined)
+})

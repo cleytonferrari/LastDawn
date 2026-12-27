@@ -1,5 +1,5 @@
 import type { ItemId } from '../items/catalog.ts'
-import { chapterSites, container, crates, truckPosition } from './layout.ts'
+import { chapterSites, container, crates, truckTailgate, wreck } from './layout.ts'
 import type { Area } from './interactions.ts'
 import {
   houseBench,
@@ -23,6 +23,8 @@ export type StorageDefinition = {
   name: string
   capacity: number
   areas: Area[]
+  face?: { x: number; z: number }
+  stand?: { x: number; z: number }
   loot: Loot[]
   campaignItem?: ItemId
   interior?: 'container' | 'tower' | 'house'
@@ -58,10 +60,9 @@ export const storageLayout: StorageDefinition[] = [
     object: 'truck',
     name: 'Caminhonete abandonada',
     capacity: 6,
-    areas: [
-      { x: truckPosition.x + 0.9, z: truckPosition.z, radius: 1.56 },
-      { x: truckPosition.x - 0.9, z: truckPosition.z, radius: 1.56 },
-    ],
+    areas: [{ x: truckTailgate.x - 0.46, z: truckTailgate.z, radius: 0.63 }],
+    face: truckTailgate,
+    stand: { x: truckTailgate.x - 0.46, z: truckTailgate.z },
     loot: [
       ['scrap', 1, 3],
       ['cloth', 0, 2],
@@ -75,6 +76,7 @@ export const storageLayout: StorageDefinition[] = [
     interior: 'tower',
     capacity: 4,
     areas: [{ x: towerLocker.x + 0.15, z: towerLocker.z, y: platforms.tower.y, radius: 0.87 }],
+    face: towerLocker,
     loot: [['cloth', 1, 2]],
   },
   {
@@ -84,6 +86,7 @@ export const storageLayout: StorageDefinition[] = [
     interior: 'house',
     capacity: 4,
     areas: [{ x: houseCupboard.x + 0.15, z: houseCupboard.z - 0.18, y: houseFloor, radius: 0.93 }],
+    face: houseCupboard,
     loot: [
       ['canned-food', 1, 2],
       ['empty-bottle', 0, 1],
@@ -96,6 +99,7 @@ export const storageLayout: StorageDefinition[] = [
     interior: 'house',
     capacity: 4,
     areas: [{ x: houseChest.x - 0.15, z: houseChest.z - 0.19, y: houseFloor, radius: 0.98 }],
+    face: houseChest,
     loot: [
       ['scrap', 1, 2],
       ['wood', 1, 2],
@@ -108,6 +112,7 @@ export const storageLayout: StorageDefinition[] = [
     interior: 'tower',
     capacity: 4,
     areas: [{ x: towerTable.x - 0.32, z: towerTable.z - 0.2, y: platforms.tower.y, radius: 0.67 }],
+    face: { x: towerTable.x - 0.16, z: towerTable.z },
     loot: [],
     campaignItem: 'truck-key',
   },
@@ -118,6 +123,7 @@ export const storageLayout: StorageDefinition[] = [
     interior: 'house',
     capacity: 4,
     areas: [{ x: houseBench.x - 0.4, z: houseBench.z, y: houseFloor, radius: 0.7 }],
+    face: houseBench,
     loot: [],
     campaignItem: 'car-battery',
   },
@@ -127,6 +133,8 @@ export const storageLayout: StorageDefinition[] = [
     name: 'Caixote do acampamento',
     capacity: 4,
     areas: [chapterSites['camp-hammer']],
+    face: { x: chapterSites['camp-hammer'].x, z: chapterSites['camp-hammer'].z + 0.71 },
+    stand: chapterSites['camp-hammer'],
     loot: [],
     campaignItem: 'hammer',
   },
@@ -136,6 +144,8 @@ export const storageLayout: StorageDefinition[] = [
     name: 'Compartimento do veículo sucateado',
     capacity: 4,
     areas: [chapterSites['wreck-metal']],
+    face: { x: wreck.x + 1.15, z: wreck.z },
+    stand: chapterSites['wreck-metal'],
     loot: [],
     campaignItem: 'metal-bar',
   },

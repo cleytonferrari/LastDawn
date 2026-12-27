@@ -11,6 +11,7 @@ import { grips, handGrips, type EquippedItem, type HandItem } from '../items/equ
 import { createHeldItems } from '../rendering/heldItems.ts'
 import type { createItemModels } from '../rendering/resources.ts'
 import type { InteractionGesture } from '../world/interactions.ts'
+import { boardPryTiming } from '../world/roomLayout.ts'
 
 export type Gesture = InteractionGesture | 'door' | 'climb' | 'vault' | 'truck-seat'
 
@@ -166,6 +167,8 @@ export function createPlayer(
     pose?: ContactPose,
     equipped?: EquippedItem,
     latchHeight?: number,
+    removingBoard = false,
+    duck = 0,
   ) {
     const filling = gesture === 'fill-bottle'
     const drinking = gesture === 'drink-water'
@@ -211,20 +214,36 @@ export function createPlayer(
     const pace = walking && seconds > 0 ? Math.min(1, distance / (walkSpeed * seconds)) : 0
     stride += (pace - stride) * (1 - Math.exp(-18 * seconds))
     const breath = Math.sin(time * 2.6) * (1 - stride)
-    const swing = Math.sin(phase) * stride
+    const swing = Math.sin(phase) * stride * (1 - duck * 0.48)
     const reach = gesture ? Math.min(1, progress * 6, (1 - progress) * 6) : 0
-    const pull = prying ? reach * (0.5 - Math.cos(progress * 4 * Math.PI) * 0.5) : 0
+    const pull = prying
+      ? reach *
+        (removingBoard
+          ? Math.max(
+              0,
+              Math.min(
+                (progress - boardPryTiming.strain) /
+                  (boardPryTiming.release - boardPryTiming.strain),
+                (1 - progress) / (1 - boardPryTiming.release),
+              ),
+            )
+          : 0.5 - Math.cos(progress * 4 * Math.PI) * 0.5)
+      : 0
     const cycle = gesture === 'craft' ? hammerCycle(progress) : 0
     const stroke = cycle - Math.floor(cycle)
     const windup = Math.max(0, (stroke - 0.1) / 0.58)
     const raised = Math.sin((Math.PI / 2) * Math.min(windup, (1 - stroke) / 0.32))
     const beat = Math.sin(progress * Math.PI * 10)
-    const bend = reach * (reachingWater ? (filling ? 1.1 : 1.25) : bottleDrink ? 0.1 : 0.32)
+    const crouch = Math.sqrt(duck)
+    const bend = Math.max(
+      crouch,
+      reach * (reachingWater ? (filling ? 1.1 : 1.25) : bottleDrink ? 0.1 : 0.32),
+    )
     const height = 0.67 * Math.cos(bend) - 0.25 * seating
     const lean = prying
       ? reach * 0.48 - pull * 0.22
       : reach * (reachingWater ? (filling ? 1.09 : 1.22) : gesture === 'search' ? 0.72 : 0.24)
-    torso.rotation.x += (lean - torso.rotation.x) * blend
+    torso.rotation.x += (Math.max(lean, crouch * 1.03) - torso.rotation.x) * blend
     torso.position.y +=
       (height + 0.012 * breath + 0.031 * Math.abs(swing) - torso.position.y) * blend
     torso.rotation.y = 0.095 * swing

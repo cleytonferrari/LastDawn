@@ -10,9 +10,23 @@ export function bindInteraction({
   const bar = hint.querySelector('progress')!
   const debug = document.querySelector('#selected-object')!
   let previous: string | undefined
-  let notice = ''
-  let remaining = 0
-  function update(seconds: number, gamepad: boolean, message?: string | void) {
+  const notice = document.querySelector<HTMLElement>('#action-notice')!
+  let timer: number | undefined
+  let lastNotice = ''
+  let lastNoticeAt = -Infinity
+  function notify(message?: string | void) {
+    if (!message) return
+    const now = performance.now()
+    if (message === lastNotice && now - lastNoticeAt < 3200) return
+    lastNotice = message
+    lastNoticeAt = now
+    notice.textContent = message
+    notice.classList.add('visible')
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => notice.classList.remove('visible'), 2600)
+  }
+  function update(gamepad: boolean, message?: string | void) {
+    notify(message)
     const { selected, progress } = interactions
     const id = selected?.id
     if (previous !== id) {
@@ -26,12 +40,6 @@ export function bindInteraction({
       previous = id
       debug.textContent = id ?? '—'
     }
-    remaining -= seconds
-    if (message) {
-      notice = message
-      remaining = 1.6
-    }
-    if (remaining <= 0 || progress !== null) notice = ''
     const action =
       interactions.activeAction?.label() ??
       (selected ? `${gamepad ? '✕' : 'E'} · ${selected.label()}` : '')
@@ -39,7 +47,7 @@ export function bindInteraction({
       progress === null && selected?.secondary && selected.secondary.available?.() !== false
         ? `${gamepad ? '□' : 'F'} · ${selected.secondary.label()}`
         : ''
-    const text = [notice, action, alternate].filter(Boolean).join('  ·  ')
+    const text = [action, alternate].filter(Boolean).join('  ·  ')
     if (label.textContent !== text) label.textContent = text
     if (hint.hidden !== !text) hint.hidden = !text
     if (bar.hidden !== (progress === null)) bar.hidden = progress === null
@@ -47,9 +55,14 @@ export function bindInteraction({
   }
   return {
     update,
+    notify,
     reset() {
-      remaining = 0
-      update(0, false)
+      window.clearTimeout(timer)
+      lastNotice = ''
+      lastNoticeAt = -Infinity
+      notice.classList.remove('visible')
+      notice.textContent = ''
+      update(false)
     },
   }
 }

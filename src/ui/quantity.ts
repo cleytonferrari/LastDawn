@@ -32,6 +32,9 @@ export function bindQuantity(root: HTMLElement) {
   cancel.onclick = () => close(true)
 
   return {
+    get active() {
+      return !!callback
+    },
     open(max: number, action: (quantity: number) => void) {
       origin = document.activeElement as HTMLElement
       callback = action

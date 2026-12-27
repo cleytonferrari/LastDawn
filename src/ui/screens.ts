@@ -56,14 +56,16 @@ export function createScreens(
   }
 
   function command(key: Command) {
-    if (key === 'alternate' || flow.screen === 'departure') return
+    if (flow.screen === 'departure') return
     if (flow.screen === 'transfer') {
-      if (key === 'inventory') transfer.collectAll()
+      if (key === 'inventory') transfer.shortcut('all')
+      else if (key === 'alternate') transfer.shortcut('quantity')
       else if (key === 'quick-previous' || key === 'quick-next')
         transfer.switchSide(key === 'quick-previous' ? 0 : 1)
       else if (key === 'options' || !transfer.command(key)) send('back')
       return
     }
+    if (key === 'alternate') return
     if (key === 'inventory') {
       send(key)
       return
@@ -120,10 +122,12 @@ export function createScreens(
       return
     }
     if (flow.screen === 'inventory' || flow.screen === 'transfer') {
-      if (flow.screen === 'transfer' && event.code === 'KeyG' && !event.repeat) {
-        event.preventDefault()
-        transfer.collectAll()
-        return
+      if (flow.screen === 'transfer') {
+        if (event.code === 'KeyG' || event.code === 'KeyF') {
+          event.preventDefault()
+          if (!event.repeat) transfer.shortcut(event.code === 'KeyG' ? 'all' : 'quantity')
+          return
+        }
       }
       const keys: Record<string, InventoryCommand> = {
         ArrowUp: 'previous',

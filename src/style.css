@@ -81,6 +81,37 @@ header h1,
   height: 8px;
   accent-color: #ebbd65;
 }
+#action-notice {
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--gap) + 66px);
+  right: var(--gap);
+  max-width: min(340px, calc(100vw - 2 * var(--gap)));
+  padding: 10px 14px;
+  border: 1px solid #ac915b;
+  border-radius: 10px;
+  background: #393522f5;
+  color: #fff9e8;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    visibility 180ms;
+  pointer-events: none;
+}
+body:is([data-screen='playing'], [data-screen='transfer'], [data-screen='inventory'])
+  #action-notice.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #action-notice {
+    transition: none;
+  }
+}
 #playing[inert] #interaction,
 #playing[inert] #time-panel {
   visibility: hidden;
@@ -138,6 +169,9 @@ header h1,
     left: 0;
     top: 48px;
     transform: none;
+  }
+  body[data-screen='playing'] #action-notice {
+    top: calc(var(--gap) + 94px);
   }
   #time-panel:not([hidden]) {
     top: calc(var(--gap) + 90px);

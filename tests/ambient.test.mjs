@@ -9,6 +9,10 @@ import { createAmbientMotion } from '../src/rendering/ambientMotion.ts'
 import { createOcclusion } from '../src/rendering/occlusion.ts'
 import { createShapes } from '../src/graphics/shapes.ts'
 import { FrameStats } from '../src/ui/frameStats.ts'
+import { createInteriorView, roomView } from '../src/rendering/interiors.ts'
+import { workshop, workshopDoor, workshopFloor } from '../src/world/layout.ts'
+import { roomDoorWidth, roomWalls, towerCabin, towerDoor } from '../src/world/roomLayout.ts'
+import { platforms } from '../src/world/traversal.ts'
 
 const engine = new NullEngine()
 after(() => engine.dispose())
@@ -72,6 +76,48 @@ test('a cabine oculta o jogador sem apagar seu piso, a escada ou os pilares', ()
   }
   fade(position, 1, false, 0.75)
   assert.ok(meshes.every((m) => m.visibility === 1))
+})
+
+test('galpão e cabine preservam os rodapés nos quatro ângulos e deixam o vão ao nível do piso', () => {
+  const meshes = batches.map(({ mesh }) => mesh)
+  const directions = [
+    new Vector3(1, 1, 1),
+    new Vector3(-1, 1, 1),
+    new Vector3(-1, 1, -1),
+    new Vector3(1, 1, -1),
+  ]
+  for (const [id, room, door, floor, width, solids] of [
+    ['workshop', workshop, workshopDoor, workshopFloor, 1.52, obstacles],
+    ['tower', towerCabin, towerDoor, platforms.tower.y, roomDoorWidth, platforms.tower.solids],
+  ]) {
+    const definition = roomView(id, id, room, door, floor)
+    const view = createInteriorView(scene, meshes, [], [definition])
+    const base = scene.getMeshByName(`${id}-wall-base`)
+    assert.equal(batches.find(({ mesh }) => mesh === base).occluder, false)
+    for (const wall of Object.values(roomWalls(room, width)).flat())
+      assert.ok(solids.some((solid) => Object.keys(wall).every((key) => solid[key] === wall[key])))
+    const vertices = positions(base)
+    const sillTop = []
+    for (let i = 0; i < vertices.length; i += 3)
+      if (
+        Math.abs(vertices[i] - door.x) <= width / 2 + 1e-6 &&
+        Math.abs(Math.abs(vertices[i + 2] - door.z) - 0.16) < 1e-5
+      )
+        sillTop.push(vertices[i + 1])
+    assert.ok(Math.abs(Math.max(...sillTop) - floor) < 0.004)
+    for (const direction of directions) {
+      const inside = new Vector3(room.x, floor, room.z)
+      assert.equal(view.update(inside, direction, 1), 1)
+      assert.equal(view.reveal.get(scene.getMeshByName(definition.roof)), 1)
+      assert.equal(
+        definition.walls.filter(({ name }) => view.reveal.get(scene.getMeshByName(name)) === 1)
+          .length,
+        2,
+      )
+      assert.ok(!view.reveal.has(base) && base.visibility === 1)
+      assert.equal(view.update(new Vector3(door.x, floor, door.z - 0.7), direction, 1), 0)
+    }
+  }
 })
 
 test('objetos só ficam transparentes quando a cobertura combinada esconde a silhueta', () => {

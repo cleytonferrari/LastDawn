@@ -11,6 +11,8 @@ export type Effect =
   | 'hammer-strike'
   | 'lock-strain'
   | 'lock-release'
+  | 'board-strain'
+  | 'board-release'
   | 'engine-crank'
   | 'water'
   | 'bird'
@@ -222,6 +224,8 @@ export class AudioManager {
       'hammer-strike': [3100, 0.11, 0.19],
       'lock-strain': [1150, 0.16, 0.13],
       'lock-release': [2450, 0.19, 0.19],
+      'board-strain': [720, 0.15, 0.19],
+      'board-release': [430, 0.24, 0.25],
       'engine-crank': [280, 0.85, 0.24],
       water: [1500, 0.25, 0.1],
       bird: [2200, 0.11, 0.025],

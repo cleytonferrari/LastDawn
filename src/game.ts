@@ -24,7 +24,6 @@ import { bindResourceDebug } from './ui/resourceDebug'
 import { bindTruckDebug } from './ui/truckDebug'
 import { bindTransfer } from './ui/transfer'
 import { bindCrafting } from './ui/crafting'
-import { catalog } from './items/catalog'
 import { container, house, workbench, workshop, workshopDoor, workshopFloor } from './world/layout'
 import { houseDoor, houseFloor, towerCabin, towerDoor } from './world/roomLayout'
 import { barrier, platforms } from './world/traversal'
@@ -48,14 +47,21 @@ export async function initialize(advance: () => Promise<void>) {
   const camera = createCamera(scene)
   await advance()
   const { obstacles, steps, batches, water, actions, truckView, itemModels, craftStock } =
-    buildWorld(scene, shadows, inventory, (success) => {
-      if (success) {
-        pack.refresh()
-        inventoryDebug.update()
-      }
-      audio.play(success ? 'pack-confirm' : 'pack-invalid', 'interface')
-    })
+    buildWorld(
+      scene,
+      shadows,
+      inventory,
+      (success) => {
+        if (success) {
+          pack.refresh()
+          inventoryDebug.update()
+        }
+        audio.play(success ? 'pack-confirm' : 'pack-invalid', 'interface')
+      },
+      (effect, point) => audio.play(effect, 'interactions', point),
+    )
   const { interactions, doorways, traversal, truck } = actions
+  const houseLock = doorways.find(({ id }) => id === 'house-entry')?.lock
   function pryingLock() {
     if (interactions.activeAction?.gesture === 'pry')
       return doorways.find(({ id }) => id === interactions.selected?.id)?.lock
@@ -104,18 +110,18 @@ export async function initialize(advance: () => Promise<void>) {
     player.meshes,
     interiorRooms,
   )
-  let resourceNotice: string | undefined
   let redraw = true
-  const pack = bindInventory(inventory, audio, (index, quantity) => {
-    const stack = inventory.slot(index)
-    const removed = actions.discard(index, quantity, player.position, player.yaw)
-    if (stack && removed) {
-      resourceNotice = `${catalog[stack.id].name} −${removed}`
-      redraw = true
-    }
-    return removed
-  })
-  const transfer = bindTransfer(inventory, audio, pack.refresh)
+  const pack = bindInventory(
+    inventory,
+    audio,
+    (index, quantity) => {
+      const removed = actions.discard(index, quantity, player.position, player.yaw)
+      if (removed) redraw = true
+      return removed
+    },
+    actionView.notify,
+  )
+  const transfer = bindTransfer(inventory, audio, pack.refresh, actionView.notify)
   const crafting = bindCrafting(inventory, audio, (id) => {
     if (screens.flow.screen !== 'crafting') return 'Use a bancada para fabricar.'
     const blocker = actions.startCraft(id, player.position, player.yaw)
@@ -132,6 +138,7 @@ export async function initialize(advance: () => Promise<void>) {
   let lastActionTime = 0
   let previousGesture = ''
   let previousProgress = 0
+  let doorBlocked = false
   let departureSeconds = 0
   let departureZoom = 2.5
   let chapterResult: ReturnType<typeof chapterHandoff> | undefined
@@ -156,9 +163,9 @@ export async function initialize(advance: () => Promise<void>) {
       pack.reset()
       inventoryDebug.reset()
       resourceDebug?.reset()
-      resourceNotice = undefined
       previousGesture = ''
       previousProgress = 0
+      doorBlocked = false
       departureSeconds = 0
       if (barrierMoved) {
         roadBarrier.position.setAll(0)
@@ -279,7 +286,7 @@ export async function initialize(advance: () => Promise<void>) {
     const cabinActive = truck.cabin !== 'outside'
     if (cabinActive) truck.updateCabin(position, seconds)
     else traversal.update(position, direction, seconds, player.yaw)
-    const dx = cabinActive ? 0 : position.x - x,
+    let dx = cabinActive ? 0 : position.x - x,
       dz = cabinActive ? 0 : position.z - z
     const moving = Math.hypot(dx, dz) > 1e-6
     const previousAction = interactions.activeAction?.gesture
@@ -291,7 +298,13 @@ export async function initialize(advance: () => Promise<void>) {
       !passage && direction.interact,
       actionSeconds,
       !passage && direction.secondary,
+      (stand) => traversal.approach(position, stand, seconds),
     )
+    if (!cabinActive) {
+      dx = position.x - x
+      dz = position.z - z
+    }
+    const walking = Math.hypot(dx, dz) > 1e-6
     if (truck.engineRunning) {
       departureZoom = camera.zoom
       camera.rotation.setTarget(0)
@@ -312,16 +325,20 @@ export async function initialize(advance: () => Promise<void>) {
         advanced &&
         onLevel &&
         doorway.door.moving &&
-        !moving &&
+        !walking &&
+        !interactions.aligning &&
+        !interactions.activeAction &&
         Math.hypot(position.x - doorway.area.x, position.z - doorway.area.z) <= doorway.area.radius
       )
         activeDoor = doorway
     }
     const isCrafting = interactions.activeAction?.gesture === 'craft'
     const activeLock = pryingLock()
+    const boardGesture = actions.boardGesture
     const inCabin = truck.cabin !== 'outside'
     truckView.setFuelPortOpen(interactions.activeAction?.gesture === 'refuel-truck')
     if (craftStock.isEnabled() !== isCrafting) craftStock.setEnabled(isCrafting)
+    let resourceNotice: string | undefined
     if (previousAction === 'craft' && !isCrafting && !message)
       resourceNotice = 'Fabricação cancelada.'
     if (previousLock && !activeLock && !message) resourceNotice = 'Abertura cancelada.'
@@ -333,12 +350,9 @@ export async function initialize(advance: () => Promise<void>) {
         previousAction === 'refuel-truck')
     )
       resourceNotice = 'Operação cancelada.'
-    actionView.update(
-      actionSeconds,
-      direction.gamepad,
-      clear ? (message ?? resourceNotice) : 'Afaste-se das portas.',
-    )
-    resourceNotice = undefined
+    const doorNotice = !clear && !doorBlocked ? 'Afaste-se das portas.' : undefined
+    doorBlocked = !clear
+    actionView.update(direction.gamepad, message ?? resourceNotice ?? doorNotice)
     const traversalPose = traversal.passage ?? passage
     const gesture =
       (inCabin ? 'truck-seat' : undefined) ??
@@ -354,20 +368,22 @@ export async function initialize(advance: () => Promise<void>) {
       dz,
       seconds,
       gesture,
-      progress,
+      boardGesture?.progress ?? progress,
       (inCabin ? (Math.PI / 2) * truck.seating : traversalPose?.yaw) ??
         (activeDoor
           ? Math.atan2(activeDoor.area.x - position.x, activeDoor.area.z - position.z)
           : interactions.facing),
       traversal.pose,
       inventory.equipped,
-      activeLock?.point.y,
+      boardGesture?.height ?? activeLock?.point.y,
+      !!boardGesture,
+      inCabin || traversalPose ? 0 : traversal.ducking(position),
     )
     audio.listener = position
     audio.update(time.decimalHour, wind.strength)
     if (
       !gesture &&
-      moving &&
+      walking &&
       Math.floor((oldPhase + Math.PI / 2) / Math.PI) !==
         Math.floor((player.stridePhase + Math.PI / 2) / Math.PI)
     )
@@ -379,9 +395,13 @@ export async function initialize(advance: () => Promise<void>) {
       Math.floor(hammerCycle(progress)) > Math.floor(hammerCycle(previousProgress))
     )
       audio.play('hammer-strike', 'interactions', workbench)
-    if (previousLock && !previousLock.state.locked)
+    if (previousLock && previousLock !== houseLock && !previousLock.state.locked)
       audio.play('lock-release', 'interactions', previousLock.point)
-    if (activeLock && Math.floor(progress * 2 + 0.5) > Math.floor(previousProgress * 2 + 0.5))
+    if (
+      activeLock &&
+      !boardGesture &&
+      Math.floor(progress * 2 + 0.5) > Math.floor(previousProgress * 2 + 0.5)
+    )
       audio.play('lock-strain', 'interactions', activeLock.point)
     if (
       current === 'climb' &&

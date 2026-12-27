@@ -265,9 +265,6 @@
   margin-bottom: 5px;
   color: #e6d5a7;
 }
-#pack-message.pack-error {
-  color: #edaa91;
-}
 .pack button:focus,
 #pack-hud button:focus-visible {
   outline: 2px solid #edc78e;
@@ -409,12 +406,14 @@
 .pack-amount input:focus-visible {
   outline: 2px solid #edc78e;
 }
-#transfer-message {
-  min-height: 1.45em;
-  color: #e6d5a7;
+#transfer-actions button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-#transfer-message.pack-error {
-  color: #edaa91;
+#transfer-actions kbd {
+  color: #f2d49b;
+  font-size: 0.9em;
 }
 @media (min-width: 760px) {
   #pack-description {

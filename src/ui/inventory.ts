@@ -13,6 +13,7 @@ export function bindInventory(
   inventory: Inventory,
   audio: AudioManager,
   discard: (index: number, quantity: number) => number,
+  notify: (message: string) => void,
 ) {
   const root = document.querySelector<HTMLElement>('#inventory')!
   const capacity = root.querySelector('#pack-capacity')!
@@ -103,15 +104,14 @@ export function bindInventory(
     showDetails()
   }
   function report(text: string, success: boolean) {
-    message.textContent = text
-    message.classList.toggle('pack-error', !success)
+    if (!operation) message.textContent = 'Escolha uma pilha. Cruz ou Enter abre as ações.'
+    notify(text)
     play(success ? 'pack-confirm' : 'pack-invalid')
   }
   function showActions() {
     actions[0].focus()
     message.textContent =
       'Escolha uma ação à direita. Para criar um atalho, selecione Vincular ao acesso rápido.'
-    message.classList.remove('pack-error')
   }
   function start(action: Action) {
     amount.close()
@@ -164,7 +164,6 @@ export function bindInventory(
       discard: '',
     }
     message.textContent = destination[action]
-    message.classList.remove('pack-error')
     showDetails()
     if (action === 'bind' || action === 'unlink') shortcuts[inventory.selectedQuickSlot].focus()
     else slots[selected].focus()
@@ -298,10 +297,8 @@ export function bindInventory(
       operation = undefined
       slots[source].focus()
       showDetails()
-      message.textContent = cancelled
-        ? 'Operação cancelada.'
-        : 'Escolha uma pilha. Cruz ou Enter abre as ações.'
-      message.classList.remove('pack-error')
+      message.textContent = 'Escolha uma pilha. Cruz ou Enter abre as ações.'
+      if (cancelled) notify('Operação cancelada.')
       play('pack-close')
       return true
     }
@@ -333,7 +330,6 @@ export function bindInventory(
       refresh()
       message.textContent =
         'Cruz ou Enter numa pilha abre as ações. Com o mouse, você também pode arrastar.'
-      message.classList.remove('pack-error')
       slots[selected].focus()
       play('pack-open')
     },

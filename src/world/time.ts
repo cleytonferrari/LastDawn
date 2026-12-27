@@ -7,7 +7,7 @@ export class WorldTime {
   private rate = 1
   readonly cycleSeconds: number
 
-  constructor(cycleSeconds = 20 * 60) {
+  constructor(cycleSeconds = 10 * 60) {
     if (!Number.isFinite(cycleSeconds) || cycleSeconds <= 0)
       throw new RangeError('Duração inválida')
     this.cycleSeconds = cycleSeconds

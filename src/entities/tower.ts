@@ -11,6 +11,7 @@ import {
   towerLocker,
   towerTable,
 } from '../world/roomLayout.ts'
+import { buildRoomBase, roomBaseHeight } from './roomBase.ts'
 
 export function tower(shapes: Shapes, x: number, z: number) {
   const { box, cylinder, bend, group } = shapes
@@ -67,6 +68,16 @@ export function tower(shapes: Shapes, x: number, z: number) {
       0.243,
     )
   const walls = roomWalls(towerCabin)
+  const base = platforms.tower.y + roomBaseHeight
+  buildRoomBase(
+    shapes,
+    'tower',
+    walls,
+    { ...towerDoor, width: roomDoorWidth },
+    platforms.tower.y,
+    beam,
+    trim,
+  )
   for (const [side, segments] of [
     ['left', [walls.left]],
     ['right', [walls.right]],
@@ -76,7 +87,7 @@ export function tower(shapes: Shapes, x: number, z: number) {
     group(`tower-wall-${side}`)
     for (const wall of segments) {
       const alongX = wall.width > wall.depth
-      box(wood, wall.x, 3.7, wall.z, wall.width, 0.89, wall.depth)
+      box(wood, wall.x, (base + 4.145) / 2, wall.z, wall.width, 4.145 - base, wall.depth)
       for (const y of [4.18, 5.13])
         box(trim, wall.x, y, wall.z, wall.width + 0.02, 0.1, wall.depth + 0.02)
       const length = alongX ? wall.width : wall.depth
@@ -95,10 +106,10 @@ export function tower(shapes: Shapes, x: number, z: number) {
         box(
           pick(weathered.timber, random()),
           wall.x + (alongX ? length * offset : 0),
-          3.67,
+          (base + 4.06) / 2,
           wall.z + (alongX ? 0 : length * offset),
           alongX ? length * 0.28 : 0.134,
-          0.78,
+          4.06 - base,
           alongX ? 0.134 : length * 0.28,
         )
       }

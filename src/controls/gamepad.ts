@@ -65,8 +65,7 @@ export function createMenuReader() {
       'previous',
       'next',
       ...(inInventory ? (['left', 'right'] as const) : []),
-      ...(playing || inTransfer ? (['quick-previous', 'quick-next'] as const) : []),
-      ...(playing ? (['alternate'] as const) : []),
+      ...(playing || inTransfer ? (['quick-previous', 'quick-next', 'alternate'] as const) : []),
     ] as const
     const action = actions.find((key) => current.has(key) && !held.has(key))
     held = current

@@ -6,15 +6,15 @@ function read(time) {
   return [time.day, time.hour, time.minute, time.period]
 }
 
-test('20 minutos reais por dia, independentemente da taxa de quadros', () => {
+test('10 minutos reais por dia, independentemente da taxa de quadros', () => {
   for (const fps of [1, 30, 144]) {
     const time = new WorldTime()
     time.update(9000)
     assert.deepEqual(read(time), [1, 7, 0, 'dawn'])
     time.setPlaying(true, 9000)
-    for (let i = 1; i <= 1200 * fps; i++) time.update(9000 + (1000 * i) / fps)
+    for (let i = 1; i <= 600 * fps; i++) time.update(9000 + (1000 * i) / fps)
     assert.deepEqual(read(time), [2, 7, 0, 'dawn'])
-    time.update(9000 + 4 * 1200000)
+    time.update(9000 + 4 * 600000)
     assert.equal(time.day, 5)
   }
 })
@@ -40,7 +40,7 @@ test('ajuste direto conserva o dia, e uma partida nova restaura os padrões', ()
   time.setPlaying(true, 0)
   time.setTime(23, 59, 0)
   time.setSpeed(5, 0)
-  time.update(200)
+  time.update(100)
   assert.deepEqual(read(time), [2, 0, 0, 'night'])
   for (const [hour, period] of [
     [4, 'night'],
@@ -49,7 +49,7 @@ test('ajuste direto conserva o dia, e uma partida nova restaura os padrões', ()
     [17, 'dusk'],
     [20, 'night'],
   ]) {
-    time.setTime(hour, 0, 200)
+    time.setTime(hour, 0, 100)
     assert.deepEqual(read(time), [2, hour, 0, period])
   }
   time.reset()
