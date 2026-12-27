@@ -9,6 +9,8 @@ import { groundHeight } from '../world/terrain.ts'
 import type { createWorldActions } from '../world/actions.ts'
 import { platforms, ladders } from '../world/traversal.ts'
 import { container } from '../world/layout.ts'
+import type { Interaction } from '../world/interactions.ts'
+import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh.js'
 
 function outline(shape: Obstacle, local = false) {
   const points: Vector3[] = []
@@ -38,6 +40,7 @@ export function createColliderView(
   obstacles: Obstacle[],
   steps: Rock[],
   actions?: ReturnType<typeof createWorldActions>,
+  resourcePoints = true,
 ) {
   function draw(name: string, lines: Vector3[][], color: string) {
     const mesh = CreateLineSystem(name, { lines }, scene)
@@ -52,14 +55,7 @@ export function createColliderView(
     o,
     mesh: draw('door-radius', [outline({ ...o, x: 0, z: 0 }, true)], '#ff407a'),
   }))
-  const areas = Array.from(actions?.interactions.objects.values() ?? [], (object) => ({
-    object,
-    mesh: draw(
-      object.id + '-range',
-      object.areas.map((area) => outline(area).map((p) => new Vector3(p.x, area.y ?? p.y, p.z))),
-      '#71aaff',
-    ),
-  }))
+  const areas = new Map<Interaction, LinesMesh>()
   const normal = Color3.FromHexString('#71aaff'),
     selected = Color3.FromHexString('#68ff75')
   const solids = obstacles.filter((o) => !moving.has(o)).map((o) => outline(o))
@@ -100,7 +96,32 @@ export function createColliderView(
       mesh.isVisible = visible
       if (visible) mesh.position.set(o.x, groundHeight(o.x, o.z), o.z)
     }
-    for (const { mesh, object } of areas) {
+    const objects = actions?.interactions.objects
+    for (const [object, mesh] of areas) {
+      if (objects?.get(object.id) === object) continue
+      mesh.dispose()
+      areas.delete(object)
+    }
+    if (showAreas)
+      for (const object of objects?.values() ?? []) {
+        if (
+          !resourcePoints &&
+          (object.id.startsWith('resource-') || actions?.resources.containers.has(object.id))
+        )
+          continue
+        if (areas.has(object)) continue
+        areas.set(
+          object,
+          draw(
+            object.id + '-range',
+            object.areas.map((area) =>
+              outline(area).map((p) => new Vector3(p.x, area.y ?? p.y, p.z)),
+            ),
+            '#71aaff',
+          ),
+        )
+      }
+    for (const [object, mesh] of areas) {
       mesh.isVisible = showAreas && object.available()
       mesh.color = object === actions?.interactions.selected ? selected : normal
     }

@@ -23,15 +23,19 @@ export function createInputManager(
   const zoom = bindZoom(canvas, project, playing)
   const menuKey = createMenuReader()
   let pending = false
+  let alternate = false
   let gamepad = false
   window.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
     gamepad = false
     if (playing() && event.code === 'KeyE' && !event.repeat && !event.defaultPrevented)
       pending = true
+    if (playing() && event.code === 'KeyF' && !event.repeat && !event.defaultPrevented)
+      alternate = true
   })
   window.addEventListener('blur', () => {
     pending = false
+    alternate = false
   })
   const indicator = document.querySelector<HTMLElement>('#gamepad')!
   function update(seconds: number) {
@@ -40,21 +44,23 @@ export function createInputManager(
     const pad = readGamepads(pads)
     const hidden = !pad.connected
     if (indicator.hidden !== hidden) indicator.hidden = hidden
-    const key = menuKey(pads, playing(), screens.flow.screen === 'inventory')
+    const transfer = screens.flow.screen === 'transfer'
+    const key = menuKey(pads, playing(), transfer || screens.flow.screen === 'inventory', transfer)
     const focused = document.hasFocus()
     const cross = playing() && key === 'confirm'
     if (!pad.connected) gamepad = false
     else if (key || pad.zoom || pad.right || pad.forward) gamepad = true
-    if (pending || keyboard().size) gamepad = false
+    if (pending || alternate || keyboard().size) gamepad = false
     const interact = pending || cross
-    pending = false
+    const secondary = alternate || key === 'alternate'
+    pending = alternate = false
     if (key && focused && !cross) screens.command(key)
     if (!focused || !playing()) {
       keyboard().clear()
-      return { x: 0, z: 0, interact: false, gamepad }
+      return { x: 0, z: 0, interact: false, secondary: false, gamepad }
     }
     if (pad.zoom) zoom.change(pad.zoom * 60 * seconds)
-    return { ...direction(keyboard(), pad), interact, gamepad }
+    return { ...direction(keyboard(), pad), interact, secondary, gamepad }
   }
   return {
     update,
@@ -62,6 +68,7 @@ export function createInputManager(
     reset: zoom.reset,
     clearAction: () => {
       pending = false
+      alternate = false
       keyboard().clear()
     },
   }

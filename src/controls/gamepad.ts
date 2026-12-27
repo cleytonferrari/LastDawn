@@ -13,9 +13,9 @@ export const gamepadConfig = {
     interact: 0,
     quickPrevious: 4,
     quickNext: 5,
-    // Reservas para fases futuras (L3 e quadrado).
+    // L3 permanece reservado.
     run: 10,
-    collect: 2,
+    alternate: 2,
     inventory: 3,
   },
 }
@@ -23,7 +23,12 @@ export const gamepadConfig = {
 // Uma ativação por pressão, inclusive ao trocar de tela com o botão mantido.
 export function createMenuReader() {
   let held = new Set<string>()
-  return (pads: readonly (Gamepad | null)[], playing = false, inInventory = false) => {
+  return (
+    pads: readonly (Gamepad | null)[],
+    playing = false,
+    inInventory = false,
+    inTransfer = false,
+  ) => {
     const current = new Set<string>()
     const { options, back, confirm, up, down, left, right, inventory, quickPrevious, quickNext } =
       gamepadConfig.buttons
@@ -48,6 +53,7 @@ export function createMenuReader() {
       if (west || (analog && horizontal && x < -0.55)) current.add('left')
       if (east || (analog && horizontal && x > 0.55)) current.add('right')
       if (pad.buttons[inventory]?.pressed) current.add('inventory')
+      if (pad.buttons[gamepadConfig.buttons.alternate]?.pressed) current.add('alternate')
       if (pad.buttons[quickPrevious]?.pressed) current.add('quick-previous')
       if (pad.buttons[quickNext]?.pressed) current.add('quick-next')
     }
@@ -59,7 +65,8 @@ export function createMenuReader() {
       'previous',
       'next',
       ...(inInventory ? (['left', 'right'] as const) : []),
-      ...(playing ? (['quick-previous', 'quick-next'] as const) : []),
+      ...(playing || inTransfer ? (['quick-previous', 'quick-next'] as const) : []),
+      ...(playing ? (['alternate'] as const) : []),
     ] as const
     const action = actions.find((key) => current.has(key) && !held.has(key))
     held = current

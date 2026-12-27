@@ -1,12 +1,17 @@
-type Point = { x: number; z: number }
+type Point = { x: number; z: number; y?: number }
 export type Area = Point & { radius: number; y?: number }
-export type Interaction = {
+type Action = {
+  label: () => string
+  duration?: number | (() => number)
+  execute: () => string | void
+  gesture?: 'water' | 'search'
+}
+export type Interaction = Action & {
   id: string
   areas: Area[]
-  label: () => string
   available: () => boolean
-  duration?: number
-  execute: () => string | void
+  reachable?: (position: Point) => boolean
+  secondary?: Action
 }
 
 export class Interactions {
@@ -14,7 +19,7 @@ export class Interactions {
   selected?: Interaction
   facing?: number
   private targetYaw = 0
-  private active?: Interaction
+  private active?: { target: Interaction; action: Action; duration: number }
   private elapsed = 0
 
   register(object: Interaction) {
@@ -29,7 +34,11 @@ export class Interactions {
   }
 
   get progress() {
-    return this.active ? this.elapsed / this.active.duration! : null
+    return this.active ? this.elapsed / this.active.duration : null
+  }
+
+  get activeAction() {
+    return this.active?.action
   }
 
   private select(position: Point, yaw: number) {
@@ -43,7 +52,7 @@ export class Interactions {
         const dx = area.x - position.x,
           dz = area.z - position.z
         const distance = Math.hypot(dx, dz)
-        if (distance > area.radius) continue
+        if (distance > area.radius || (object.reachable && !object.reachable(position))) continue
         const alignment = distance ? (dx * forwardX + dz * forwardZ) / distance : 1
         // A orientação desempata alvos próximos sem exigir mira precisa.
         const score = distance - 0.45 * alignment
@@ -57,27 +66,37 @@ export class Interactions {
     return target
   }
 
-  update(position: Point, yaw: number, moving: boolean, pressed: boolean, seconds: number) {
+  update(
+    position: Point,
+    yaw: number,
+    moving: boolean,
+    pressed: boolean,
+    seconds: number,
+    alternate = false,
+  ) {
     this.facing = undefined
     const target = (this.selected = this.select(position, yaw))
-    if (moving || this.active !== target) this.active = undefined
+    if (moving || this.active?.target !== target) this.active = undefined
     if (!target) return
+    const action = this.active?.action ?? (alternate ? target.secondary : target)
+    if (!action) return
     if (this.active) {
       this.facing = this.targetYaw
       this.elapsed += seconds
-      if (this.elapsed < target.duration! - 1e-9) return
+      if (this.elapsed < this.active.duration - 1e-9) return
     } else {
-      if (!pressed) return
+      if (!pressed && !alternate) return
       this.facing = this.targetYaw
-      if (target.duration) {
+      const duration = typeof action.duration === 'function' ? action.duration() : action.duration
+      if (duration) {
         if (moving) return
-        this.active = target
+        this.active = { target, action, duration }
         this.elapsed = 0
         return
       }
     }
     this.active = undefined
-    const message = target.execute()
+    const message = action.execute()
     this.selected = this.select(position, yaw)
     return message
   }

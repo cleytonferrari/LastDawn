@@ -1,6 +1,7 @@
 import { container, crates, edge } from './layout.ts'
 import { move, playerRadius, walkSpeed, type Obstacle } from './movement.ts'
 import { walkHeight, type Rock } from './surfaces.ts'
+import { groundHeight } from './terrain.ts'
 import { crateTop, crateWidth, ladderPose, vaultPose, type ContactPose } from './contacts.ts'
 
 type Point = { x: number; z: number }
@@ -11,6 +12,7 @@ export const platforms = {
   container: { ...container, y: 1.927, solids: [] },
 }
 type Platform = keyof typeof platforms
+export type ResourcePosition = Feet & { level?: Platform }
 export const ladders = {
   tower: {
     bottom: { x: 0.64, z: 1.07 },
@@ -36,13 +38,13 @@ type Vault = keyof typeof vaults
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 
-function free(point: Point, obstacles: Obstacle[]) {
-  if (Math.max(Math.abs(point.x), Math.abs(point.z)) > edge - playerRadius) return false
+function free(point: Point, obstacles: Obstacle[], radius = playerRadius) {
+  if (Math.max(Math.abs(point.x), Math.abs(point.z)) > edge - radius) return false
   return obstacles.every((o) => {
-    if ('radius' in o) return distance(point, o) >= playerRadius + o.radius
+    if ('radius' in o) return distance(point, o) >= radius + o.radius
     const dx = Math.max(0, Math.abs(point.x - o.x) - o.width / 2)
     const dz = Math.max(0, Math.abs(point.z - o.z) - o.depth / 2)
-    return Math.hypot(dx, dz) >= playerRadius
+    return Math.hypot(dx, dz) >= radius
   })
 }
 
@@ -69,13 +71,71 @@ export class Traversal {
     this.aligning = false
   }
 
-  groundY(p: Point) {
-    if (
+  private onContainerFloor(p: Point) {
+    return (
       Math.abs(p.x - container.x) < container.width / 2 &&
       Math.abs(p.z - container.z) < container.depth / 2
     )
-      return 0.02
-    return walkHeight(p.x, p.z, this.steps)
+  }
+
+  groundY(p: Point) {
+    return this.onContainerFloor(p) ? 0.02 : walkHeight(p.x, p.z, this.steps)
+  }
+
+  resourcePosition({ x, z }: Point): ResourcePosition {
+    const level = this.platform
+    const y = level
+      ? platforms[level].y
+      : this.onContainerFloor({ x, z })
+        ? 0.02
+        : groundHeight(x, z)
+    return { x, y, z, level }
+  }
+
+  canReachResource(from: Point, to: ResourcePosition) {
+    if (this.passage || this.platform !== to.level) return false
+    const deck = this.platform && platforms[this.platform]
+    const solids = deck ? deck.solids : this.obstacles
+    const samples = Math.ceil(distance(from, to) / 0.05)
+    for (let i = 1; i <= samples; i++) {
+      const t = i / samples
+      const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t }
+      if (!free(point, solids, 0.12)) return false
+    }
+    return true
+  }
+
+  dropPosition(from: Point, yaw: number) {
+    if (this.passage) return
+    const deck = this.platform && platforms[this.platform]
+    const solids = deck ? deck.solids : this.obstacles
+    const clearance = 0.25
+    const height = this.resourcePosition(from).y
+    for (const radius of [0.63, 0.43, 0.32]) {
+      for (const offset of [0, 1, -1, 2, -2, 3, -3, 4]) {
+        const angle = yaw + (offset * Math.PI) / 4
+        const x = from.x + Math.sin(angle) * radius
+        const z = from.z + Math.cos(angle) * radius
+        if (
+          deck &&
+          (Math.abs(x - deck.x) > deck.width / 2 - clearance ||
+            Math.abs(z - deck.z) > deck.depth / 2 - clearance)
+        )
+          continue
+        if (
+          !deck &&
+          this.steps.some((rock) => Math.hypot(x - rock.x, z - rock.z) < rock.radius + clearance)
+        )
+          continue
+        const point = this.resourcePosition({ x, z })
+        if (
+          Math.abs(point.y - height) < 0.23 &&
+          free(point, solids, clearance) &&
+          this.canReachResource(from, point)
+        )
+          return point
+      }
+    }
   }
 
   startClimb(id: Platform) {

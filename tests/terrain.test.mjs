@@ -21,11 +21,13 @@ import {
 import { move, walkSpeed, playerRadius } from '../src/world/movement.ts'
 import { walkHeight } from '../src/world/surfaces.ts'
 import { platforms, ladders, vaults, vaultCrate } from '../src/world/traversal.ts'
+import { Inventory } from '../src/items/inventory.ts'
 
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
 const engine = new NullEngine()
 const scene = new Scene(engine)
-const { obstacles, steps, actions } = buildWorld(scene, { addShadowCaster() {} })
+const backpack = new Inventory()
+const { obstacles, steps, actions } = buildWorld(scene, { addShadowCaster() {} }, backpack)
 after(() => engine.dispose())
 
 for (const [id, { bottom, top }] of Object.entries(ladders)) {
@@ -83,7 +85,7 @@ test('transposição exige destino livre e exclui caminhada, escalada e outras a
   const vaultEnds = vaults['crate-road'].ends
   const p = { ...vaultEnds[0], y: traversal.groundY(vaultEnds[0]) }
   const press = () => interactions.update(p, 0, false, true, 0)
-  actions.searched.add(vaultCrate.id)
+  actions.resources.discover(vaultCrate.id)
   const blocker = { ...vaultEnds[1], radius: 0.2 }
   obstacles.push(blocker)
   try {
@@ -124,22 +126,96 @@ test('a barreira continua sólida a pé e permite transposição nos dois sentid
   actions.reset()
 })
 
-test('as caixas são independentes, a água é repetível e nova partida restaura a busca', () => {
+test('busca interrompida não descobre a caixa; reabrir preserva o saque e reiniciar restaura', () => {
   const { interactions } = actions
-  const search = (position) => {
-    interactions.update(position, 0, false, true, 0)
-    return interactions.update(position, 0, false, false, 2)
-  }
   const west = { x: 2.05, z: 2.5 }
-  assert.equal(search(west), 'Caixa revistada.')
-  assert.equal(search(west), undefined)
-  assert.equal(search({ x: 4.71, z: 2.51 }), 'Caixa revistada.')
-  assert.equal(search({ x: 3.6, z: 0.6 }), 'Caixa revistada.')
-  assert.equal(actions.searched.size, 3)
-  for (let i = 0; i < 2; i++) assert.equal(search({ x: 8, z: 0 }), 'Água coletada.')
-  assert.equal(search({ x: 8, z: -0.75 }), undefined)
+  const press = () => interactions.update(west, 0, false, true, 0)
+  press()
+  interactions.update(west, 0, true, false, 2)
+  assert.equal(actions.takeOpened(), undefined)
+  assert.equal(actions.resources.containers.get('crate-west').discovered, false)
+  press()
+  interactions.update(west, 0, false, false, 2)
+  const storage = actions.takeOpened()
+  assert.equal(storage.id, 'crate-west')
+  assert.ok(storage.discovered)
+  const initialWood = storage.inventory.quantity('wood')
+  assert.ok(initialWood)
+  storage.inventory.transfer(0, backpack, 1)
+  press()
+  assert.equal(interactions.progress, null)
+  assert.equal(actions.takeOpened().inventory.quantity('wood'), initialWood - 1)
+  assert.equal(actions.resources.containers.get('crate-east').discovered, false)
   actions.reset()
-  assert.equal(search(west), 'Caixa revistada.')
+  backpack.reset()
+  assert.equal(storage.inventory.quantity('wood'), initialWood)
+  assert.equal(storage.discovered, false)
+  assert.equal(actions.resources.loose.size, 5)
+})
+
+test('garrafa só é preenchida ao concluir; beber é independente da mochila', () => {
+  const { interactions } = actions
+  const shore = { x: 8, z: 0 }
+  const press = () => interactions.update(shore, 0, false, true, 0)
+  const finish = () => interactions.update(shore, 0, false, false, 2)
+  assert.match(press(), /garrafa vazia/)
+  backpack.add('empty-bottle', 1)
+  press()
+  interactions.update({ x: 8, z: -0.75 }, 0, false, false, 2)
+  assert.equal(backpack.quantity('empty-bottle'), 1)
+  press()
+  assert.equal(finish(), 'Garrafa preenchida')
+  interactions.update(shore, 0, false, false, 0, true)
+  assert.match(finish(), /bebeu/)
+  assert.equal(backpack.quantity('water-bottle'), 1)
+  assert.equal(backpack.quantity('empty-bottle'), 0)
+  backpack.reset()
+  actions.reset()
+})
+
+test('a coleta física cancela ao mover e registra novamente um descarte recuperável', () => {
+  const { interactions, traversal, resources } = actions
+  const resource = resources.loose.get('resource-initial-4')
+  const p = { x: resource.position.x, z: resource.position.z - 0.36 }
+  const press = () => interactions.update(p, 0, false, true, 0)
+  press()
+  assert.equal(interactions.selected.id, resource.id)
+  interactions.update(p, 0, true, false, 1)
+  assert.equal(backpack.quantity(resource.item), 0)
+  press()
+  assert.equal(interactions.update(p, 0, false, false, 1), 'Garrafa vazia +1')
+  assert.equal(scene.getMeshByName(resource.id), null)
+  assert.equal(interactions.objects.has(resource.id), false)
+  assert.equal(actions.discard(0, 1, p, 0), 1)
+  const dropped = resources.loose.get('resource-dropped-0')
+  assert.equal(backpack.occupied, 0)
+  assert.ok(scene.getMeshByName(dropped.id))
+  assert.equal(dropped.position.y, traversal.groundY(dropped.position))
+  press()
+  interactions.update(p, 0, false, false, 1)
+  assert.equal(backpack.quantity(resource.item), 1)
+  backpack.reset()
+  actions.reset()
+  assert.equal(resources.loose.has(resource.id), true)
+  assert.equal(resources.loose.has(dropped.id), false)
+})
+
+test('descartes na varanda e no teto respeitam o nível e a borda', () => {
+  const { traversal, resources } = actions
+  for (const level of ['tower', 'container']) {
+    traversal.platform = level
+    backpack.add('wood', 1)
+    assert.equal(actions.discard(0, 1, ladders[level].top, 0), 1)
+    const resource = [...resources.loose.values()].at(-1)
+    const deck = platforms[level]
+    assert.equal(resource.position.y, deck.y)
+    assert.equal(resource.position.level, level)
+    assert.ok(Math.abs(resource.position.x - deck.x) < deck.width / 2)
+    assert.ok(Math.abs(resource.position.z - deck.z) < deck.depth / 2)
+    assert.ok(traversal.canReachResource(ladders[level].top, resource.position))
+    traversal.platform = undefined
+    assert.equal(traversal.canReachResource(ladders[level].top, resource.position), false)
+  }
   actions.reset()
 })
 
@@ -179,6 +255,28 @@ test('portas articuladas acompanham os colisores e interrompem o giro diante do 
   assert.equal(doors.moving, false)
 })
 
+test('busca do contêiner exige portas abertas e acesso pelo interior', () => {
+  const { doors, interactions } = actions
+  const inside = { x: container.x, z: container.z }
+  const outside = { x: container.x, z: container.z + container.depth / 2 + 0.35 }
+  const press = (p) => interactions.update(p, 0, false, true, 0)
+  press(inside)
+  assert.notEqual(interactions.selected?.id, 'container-storage')
+  press({ x: -1, z: container.z })
+  assert.equal(doors.open, true)
+  press(inside)
+  assert.notEqual(interactions.selected?.id, 'container-storage')
+  doors.update(1)
+  press(outside)
+  assert.notEqual(interactions.selected?.id, 'container-storage')
+  press(inside)
+  assert.equal(interactions.selected.id, 'container-storage')
+  assert.equal(actions.takeOpened(), undefined)
+  interactions.update(inside, 0, false, false, 2)
+  assert.equal(actions.takeOpened().id, 'container-storage')
+  actions.reset()
+})
+
 test('a classificação no mapa distingue tronco, pedra decorativa, apoio e rocha sólida', () => {
   const at = (x, z) => obstacles.find((o) => o.x === x && o.z === z)
   assert.equal(at(-5.46, -0.29).radius, (3.4 * 0.093) / 2)
@@ -206,7 +304,7 @@ test('a visualização acompanha os pés e reutiliza as linhas ao ligar e deslig
   assert.equal(scene.meshes.length, count)
 })
 
-test('F2 distingue a área selecionada e oculta a caixa já revistada', () => {
+test('F2 distingue a área selecionada e mantém disponível a caixa já revistada', () => {
   const view = createColliderView(scene, obstacles, steps, actions)
   const p = new Vector3(2.05, 0, 2.5)
   actions.interactions.update(p, 0, false, true, 0)
@@ -217,7 +315,7 @@ test('F2 distingue a área selecionada e oculta a caixa já revistada', () => {
   assert.ok(!west.color.equals(east.color))
   actions.interactions.update(p, 0, false, false, 2)
   view(false, p, true)
-  assert.ok(!west.isVisible && east.isVisible)
+  assert.ok(west.isVisible && east.isVisible)
   view(false, p, false)
   assert.ok(!east.isVisible)
   actions.reset()

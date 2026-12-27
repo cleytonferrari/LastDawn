@@ -1,4 +1,5 @@
-#inventory {
+#inventory,
+#transfer {
   background: #1719124a;
 }
 .pack {
@@ -242,13 +243,95 @@
   gap: 4px;
   margin-block: 5px;
 }
-#inventory-dev button {
+#inventory-dev button,
+#resource-dev button {
   height: auto;
   min-height: 32px;
 }
-#inventory-dev p {
+#inventory-dev p,
+#resource-dev p {
   margin: 6px 0;
   overflow-wrap: anywhere;
+}
+.transfer-pack {
+  width: min(100%, 820px);
+}
+.transfer-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 4vw, 32px);
+  margin-block: 15px;
+}
+.transfer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 7px);
+  min-height: 45px;
+}
+.transfer-grid .pack-slot {
+  max-height: 83px;
+}
+.transfer-pack .transfer-capacity {
+  margin: 4px 0 8px;
+  color: #c9bea2;
+  font-size: 13px;
+}
+.transfer-details {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 78px;
+  padding: 8px 12px;
+  border: 1px solid #9e947336;
+  border-radius: 5px;
+  background: #181b1575;
+}
+#transfer-preview {
+  width: 64px;
+}
+#transfer-description {
+  color: #d6cbb2;
+  font-size: 13px;
+}
+.pack-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-block: 8px;
+}
+.pack-buttons button {
+  width: auto;
+  min-height: 30px;
+  height: auto;
+  padding: 4px 8px;
+  border: 1px solid #9e947348;
+  border-radius: 4px;
+  background: #70684740;
+  font: inherit;
+  font-size: 13px;
+}
+.pack-buttons button[aria-disabled='true'] {
+  color: #b0a388;
+  background: #201f17;
+}
+.pack-amount label {
+  display: block;
+  font-size: 13px;
+}
+.pack-amount input {
+  display: block;
+  width: 100%;
+  accent-color: #edc78e;
+}
+.pack-amount input:focus-visible {
+  outline: 2px solid #edc78e;
+}
+#transfer-message {
+  min-height: 1.45em;
+  color: #e6d5a7;
+}
+#transfer-message.pack-error {
+  color: #edaa91;
 }
 @media (max-width: 620px) {
   .pack-content {
@@ -260,6 +343,12 @@
   }
   #pack-grid .pack-slot {
     aspect-ratio: auto;
+  }
+  .transfer-content h3 {
+    font-size: 14px;
+  }
+  .transfer-grid .pack-slot {
+    min-height: 24px;
   }
   #pack-preview {
     display: none;

@@ -76,7 +76,7 @@ export function createShapes(scene: Scene) {
   // Uma chamada de desenho por objeto ou articulação, com cores por vértice.
   const mat = new StandardMaterial('facets', scene)
   mat.specularColor = Color3.Black()
-  function bake(shadows: ShadowGenerator, parent?: TransformNode) {
+  function bake(shadows?: ShadowGenerator, parent?: TransformNode) {
     const batches: Batch[] = []
     for (const { name, parts, occluder } of groups) {
       if (!parts.length) continue
@@ -105,7 +105,7 @@ export function createShapes(scene: Scene) {
       else mesh.freezeWorldMatrix()
       mesh.material = mat
       mesh.receiveShadows = true
-      shadows.addShadowCaster(mesh)
+      shadows?.addShadowCaster(mesh)
       batches.push({ mesh, anchors, occluder })
     }
     groups.length = 0

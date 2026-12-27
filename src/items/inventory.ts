@@ -69,10 +69,40 @@ export class Inventory {
       this.write(i, id, stack.quantity - removed)
       remaining -= removed
     }
-    if (this.quantity(id) === 0) {
-      for (let i = 0; i < quickSlots; i++) if (this.#links[i] === id) this.#links[i] = undefined
-    }
+    this.clearEmptyLinks(id)
     return { removed: quantity - remaining, remaining }
+  }
+
+  take(index: number, quantity: number) {
+    const source = this.slot(index)
+    if (!source || !validQuantity(quantity)) return 0
+    const removed = Math.min(source.quantity, quantity)
+    this.write(index, source.id, source.quantity - removed)
+    this.clearEmptyLinks(source.id)
+    return removed
+  }
+
+  transfer(index: number, target: Inventory, quantity = this.slot(index)?.quantity ?? 0) {
+    const source = this.slot(index)
+    if (!source || target === this || !validQuantity(quantity)) return 0
+    const { added } = target.add(source.id, Math.min(quantity, source.quantity))!
+    if (added) this.take(index, added)
+    return added
+  }
+
+  replaceOne(from: ItemId, to: ItemId) {
+    if (from === to || !Object.hasOwn(catalog, to)) return false
+    const index = this.#slots.findIndex((stack) => stack?.id === from)
+    const source = this.slot(index)
+    if (!source) return false
+    // Se não cabe antes da troca, a menor pilha unitária pode liberar um espaço.
+    const slot = this.available(to)
+      ? index
+      : this.#slots.findIndex((stack) => stack?.id === from && stack.quantity === 1)
+    if (slot < 0) return false
+    this.take(slot, 1)
+    this.add(to, 1)
+    return true
   }
 
   move(from: number, to: number) {
@@ -130,6 +160,11 @@ export class Inventory {
 
   private validSlot(index: number, capacity = this.capacity) {
     return Number.isInteger(index) && index >= 0 && index < capacity
+  }
+  private clearEmptyLinks(id: ItemId) {
+    if (this.quantity(id) === 0) {
+      for (let i = 0; i < quickSlots; i++) if (this.#links[i] === id) this.#links[i] = undefined
+    }
   }
   private write(index: number, id: ItemId, quantity: number) {
     this.#slots[index] = quantity ? Object.freeze({ id, quantity }) : undefined

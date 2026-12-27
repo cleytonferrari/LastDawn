@@ -1,12 +1,16 @@
 import { createFlow, type Action } from './flow'
 import type { bindInventory, InventoryCommand } from './inventory'
+import type { bindTransfer } from './transfer'
+import type { Storage } from '../world/resources'
 
-export type Command = InventoryCommand | 'options' | 'inventory' | 'quick-previous' | 'quick-next'
+export type Command =
+  InventoryCommand | 'options' | 'inventory' | 'quick-previous' | 'quick-next' | 'alternate'
 
 export function createScreens(
   onStart: () => void,
   onPlaying: (playing: boolean) => void,
   inventory: ReturnType<typeof bindInventory>,
+  transfer: ReturnType<typeof bindTransfer>,
   sound: () => void,
 ) {
   const flow = createFlow()
@@ -20,13 +24,15 @@ export function createScreens(
     if (flow.screen !== 'help') buttons[selected].scrollIntoView({ block: 'nearest' })
   }
 
-  function send(action: Action) {
+  function send(action: Action, storage?: Storage) {
     const previous = flow.screen
+    if (previous === 'playing' && action === 'transfer' && !storage) return
     flow.send(action)
     if (previous === flow.screen) return
     if (action === 'start') onStart()
     if (previous === 'playing' || flow.playing) onPlaying(flow.playing)
     if (previous === 'inventory') inventory.close()
+    if (previous === 'transfer') transfer.close()
     document.getElementById(previous)!.inert = true
     const active = document.getElementById(flow.screen)!
     active.inert = false
@@ -34,16 +40,25 @@ export function createScreens(
     document.body.dataset.screen = flow.screen
     document.body.dataset.backdrop = flow.backdrop
     buttons =
-      flow.playing || flow.screen === 'inventory'
+      flow.playing || flow.screen === 'inventory' || flow.screen === 'transfer'
         ? []
         : Array.from(active.querySelectorAll<HTMLButtonElement>('button'))
     if (flow.screen === 'inventory') inventory.open()
+    if (flow.screen === 'transfer' && storage) transfer.open(storage)
     const restore =
       previous === 'help' ? buttons.findIndex((button) => button.dataset.action === 'help') : 0
     select(Math.max(0, restore))
   }
 
   function command(key: Command) {
+    if (key === 'alternate') return
+    if (flow.screen === 'transfer') {
+      if (key === 'inventory') transfer.collectAll()
+      else if (key === 'quick-previous' || key === 'quick-next')
+        transfer.switchSide(key === 'quick-previous' ? 0 : 1)
+      else if (key === 'options' || !transfer.command(key)) send('back')
+      return
+    }
     if (key === 'inventory') {
       send(key)
       return
@@ -88,12 +103,20 @@ export function createScreens(
   }
   window.addEventListener('keydown', (event) => {
     if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented) return
-    if (event.key === 'Tab' && (flow.playing || flow.screen === 'inventory')) {
+    if (
+      event.key === 'Tab' &&
+      (flow.playing || flow.screen === 'inventory' || flow.screen === 'transfer')
+    ) {
       event.preventDefault()
-      if (!event.repeat) send('inventory')
+      if (!event.repeat) send(flow.screen === 'transfer' ? 'transfer' : 'inventory')
       return
     }
-    if (flow.screen === 'inventory') {
+    if (flow.screen === 'inventory' || flow.screen === 'transfer') {
+      if (flow.screen === 'transfer' && event.code === 'KeyG' && !event.repeat) {
+        event.preventDefault()
+        transfer.collectAll()
+        return
+      }
       const keys: Record<string, InventoryCommand> = {
         ArrowUp: 'previous',
         ArrowDown: 'next',

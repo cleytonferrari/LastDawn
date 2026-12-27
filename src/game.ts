@@ -18,6 +18,9 @@ import { bindAudio } from './ui/audio'
 import { Inventory } from './items/inventory'
 import { bindInventory } from './ui/inventory'
 import { bindInventoryDebug } from './ui/inventoryDebug'
+import { bindResourceDebug } from './ui/resourceDebug'
+import { bindTransfer } from './ui/transfer'
+import { catalog } from './items/catalog'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
@@ -27,8 +30,6 @@ export async function initialize(advance: () => Promise<void>) {
   const wind = new Wind()
   const audio = new AudioManager()
   const inventory = new Inventory()
-  const pack = bindInventory(inventory, audio)
-  const inventoryDebug = bindInventoryDebug(inventory, pack.refresh)
   const updateAudioPanel = bindAudio(audio)
   const unlock = () => {
     void audio.unlock()
@@ -38,7 +39,18 @@ export async function initialize(advance: () => Promise<void>) {
   illuminate(time.decimalHour)
   const camera = createCamera(scene)
   await advance()
-  const { obstacles, steps, batches, water, actions } = buildWorld(scene, shadows)
+  const { obstacles, steps, batches, water, actions } = buildWorld(
+    scene,
+    shadows,
+    inventory,
+    (success) => {
+      if (success) {
+        pack.refresh()
+        inventoryDebug.update()
+      }
+      audio.play(success ? 'pack-confirm' : 'pack-invalid', 'interface')
+    },
+  )
   const { interactions, doors, traversal } = actions
   const actionView = bindInteraction(actions)
   let colliderView: ReturnType<typeof createColliderView> | undefined
@@ -49,6 +61,22 @@ export async function initialize(advance: () => Promise<void>) {
   )
   await advance()
   const player = createPlayer(scene, shadows)
+  let resourceNotice: string | undefined
+  let redraw = true
+  const pack = bindInventory(inventory, audio, (index, quantity) => {
+    const stack = inventory.slot(index)
+    const removed = actions.discard(index, quantity, player.position, player.yaw)
+    if (stack && removed) {
+      resourceNotice = `${catalog[stack.id].name} −${removed}`
+      redraw = true
+    }
+    return removed
+  })
+  const transfer = bindTransfer(inventory, audio, pack.refresh)
+  const inventoryDebug = bindInventoryDebug(inventory, pack.refresh)
+  const resourceDebug = import.meta.env.DEV
+    ? bindResourceDebug(actions, player, actionView.reset)
+    : undefined
   await advance()
 
   let lastActionTime = 0
@@ -65,6 +93,8 @@ export async function initialize(advance: () => Promise<void>) {
       clock.reset()
       pack.reset()
       inventoryDebug.reset()
+      resourceDebug?.reset()
+      resourceNotice = undefined
       previousGesture = ''
       previousProgress = 0
       fade(player.position, 1, false, 0)
@@ -78,12 +108,12 @@ export async function initialize(advance: () => Promise<void>) {
       time.setPlaying(playing, lastActionTime)
     },
     pack,
+    transfer,
     () => audio.play('menu', 'interface'),
   )
   const clock = bindClock(time, wind, () => screens.flow.playing)
   document.addEventListener('visibilitychange', () => clock.frames.interrupt())
   const input = createInputManager(canvas, camera.project, screens)
-  let redraw = true
   function resize() {
     engine.resize()
     input.resize()
@@ -128,9 +158,15 @@ export async function initialize(advance: () => Promise<void>) {
       moving,
       !passage && direction.interact,
       actionSeconds,
+      !passage && direction.secondary,
     )
     const clear = doors.update(seconds, traversal.platform ? undefined : position)
-    actionView.update(actionSeconds, direction.gamepad, clear ? message : 'Afaste-se das portas.')
+    actionView.update(
+      actionSeconds,
+      direction.gamepad,
+      clear ? (message ?? resourceNotice) : 'Afaste-se das portas.',
+    )
+    resourceNotice = undefined
     const traversalPose = traversal.passage ?? passage
     const doorGesture =
       clear &&
@@ -140,13 +176,8 @@ export async function initialize(advance: () => Promise<void>) {
       Math.hypot(position.x - entrance.x, position.z - entrance.z) <= entrance.radius
     const gesture =
       (traversal.pose ? traversalPose?.kind : undefined) ??
-      (interactions.progress !== null
-        ? interactions.selected?.id === 'lake'
-          ? 'water'
-          : 'search'
-        : doorGesture
-          ? 'door'
-          : undefined)
+      interactions.activeAction?.gesture ??
+      (doorGesture ? 'door' : undefined)
     const oldPhase = player.stridePhase
     player.animate(
       dx,
@@ -195,7 +226,7 @@ export async function initialize(advance: () => Promise<void>) {
     camera.follow(position, seconds)
     const { water: waves, fading, transparency, colliders } = clock.effects
     if (colliders || clock.effects.interactions)
-      colliderView ??= createColliderView(scene, obstacles, steps, actions)
+      colliderView ??= createColliderView(scene, obstacles, steps, actions, import.meta.env.DEV)
     colliderView?.(colliders, position, clock.effects.interactions)
     motion(seconds, wind, waves)
     const climbing = traversalPose?.kind === 'climb' ? traversalPose.id : undefined
@@ -220,7 +251,10 @@ export async function initialize(advance: () => Promise<void>) {
     if (now - lastSample > 500) {
       fps.textContent = String(clock.frames.recent || '—')
       clock.showStats()
+      resourceDebug?.update()
       lastSample = now
     }
+    const storage = actions.takeOpened()
+    if (storage) screens.send('transfer', storage)
   })
 }

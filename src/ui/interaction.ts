@@ -32,10 +32,14 @@ export function bindInteraction({
       remaining = 1.6
     }
     if (remaining <= 0 || progress !== null) notice = ''
-    const action = selected
-      ? `${progress === null ? (gamepad ? '✕' : 'E') + ' · ' : ''}${selected.label()}`
-      : ''
-    const text = [notice, action].filter(Boolean).join('  ·  ')
+    const action =
+      interactions.activeAction?.label() ??
+      (selected ? `${gamepad ? '✕' : 'E'} · ${selected.label()}` : '')
+    const alternate =
+      progress === null && selected?.secondary
+        ? `${gamepad ? '□' : 'F'} · ${selected.secondary.label()}`
+        : ''
+    const text = [notice, action, alternate].filter(Boolean).join('  ·  ')
     if (label.textContent !== text) label.textContent = text
     if (hint.hidden !== !text) hint.hidden = !text
     if (bar.hidden !== (progress === null)) bar.hidden = progress === null

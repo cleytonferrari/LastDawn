@@ -88,7 +88,7 @@ A base passou de 13 × 13 para 22,5 × 22,5 unidades. São 506,25 unidades² de 
 - Do outro lado da estrada ficam o contêiner marítimo e a clareira plana de 4,4 × 3,9 unidades. Quatro estacas com pontas laranja demarcam o espaço para construções futuras.
 - Cinco elevações podem ser percorridas com os controles habituais. O personagem acompanha a superfície, e a câmera segue a mudança de altura sem alterar o ângulo isométrico.
 
-Construção, coleta de recursos, armazenamento externo, natação, direção de veículos e combate estão fora desta fase.
+Construção, natação, direção de veículos e combate estão fora desta fase.
 
 ### Como o terreno funciona
 
@@ -127,6 +127,7 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 
 - `W`, `A`, `S`, `D` ou setas: caminhar para cima, esquerda, baixo e direita na tela. Combine duas direções para andar na diagonal.
 - `E` ou Cruz (✕): executar a ação indicada na tela.
+- `F` ou Quadrado (□): beber diretamente do lago quando essa opção estiver indicada.
 - `Tab` ou Triângulo: abrir ou fechar a mochila. `1`–`4` ou L1/R1 selecionam o acesso rápido.
 - Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 60% a 220%.
 - Teclas `+`, `=` e `-`: ajustar em passos de 10 pontos percentuais.
@@ -134,12 +135,12 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 
 A câmera acompanha suavemente o personagem, mantendo o ângulo isométrico e o zoom ao redimensionar a janela. O zoom inicial enquadra a maquete ampliada.
 
-### Mochila e itens — Fases 11.1 e 11.2
+### Mochila e recursos — Fase 11.3
 
-A mochila tem 12 espaços (4 × 3) e começa vazia em toda partida. **F2 → Inventário** permite
-adicionar ou remover uma quantidade, preencher uma amostra, simular a mochila cheia e inspecionar
-pilhas e atalhos. Essa é a única origem dos itens: revistar caixas e coletar água continuam sendo
-interações simuladas. Veja as [capturas da mochila](prints/009).
+A mochila tem 12 espaços (4 × 3) e começa vazia em toda partida. Encontre madeira, sucata,
+tecido, alimentos e garrafas na maquete ou reviste as caixas, o contêiner e a caminhonete.
+Cada recipiente mantém o próprio conteúdo ao fechar e reabrir. As [capturas da Fase 11.3](prints/010)
+mostram a transferência, um item recolhível e o preenchimento de uma garrafa.
 
 | Item              | Categoria  | Máximo por pilha |
 | ----------------- | ---------- | ---------------: |
@@ -162,6 +163,17 @@ posições. Vincular novamente substitui o vínculo, e **Remover vínculo** libe
 A barra mostra o total do item na mochila e perde o vínculo quando a última unidade é removida.
 Selecionar um atalho não consome nem usa o item.
 
+Na mochila, **Descartar…** permite escolher de uma unidade até toda a pilha. O item aparece
+próximo ao sobrevivente, sobre o chão ou o piso em uso, e pode ser recolhido novamente. Se não
+houver espaço válido, a pilha fica na mochila.
+
+Na transferência, o recipiente fica à esquerda e a mochila à direita. Use **setas / Direcional /
+analógico** para navegar, **L1/R1** para trocar de lado e **Enter / Cruz** para abrir e confirmar
+uma ação. Arraste uma pilha para a grade oposta ou escolha **Transferir quantidade…** para mover
+parte dela. **G / Triângulo** recolhe tudo o que couber; o saldo fica no recipiente.
+**Esc / Círculo** volta ou cancela a operação atual; **Tab** fecha a transferência. A simulação
+permanece suspensa enquanto a tela está aberta.
+
 #### Arquitetura
 
 `src/items/catalog.ts` descreve os itens por ID. `src/items/inventory.ts` armazena pilhas
@@ -170,18 +182,19 @@ processada e o saldo. Movimentação e divisão validam origem e destino antes d
 Sistemas futuros podem consultar quantidades e capacidade e usar as mesmas operações, sem
 depender da interface. Os [modelos 3D](src/items/models.ts) usam as primitivas do cenário, e seus
 ícones são PNGs ortográficos de 160 × 160 com fundo transparente. Os sons usam o canal de interface
-do mixer existente.
+do mixer existente. Consulte [Recursos do mundo](docs/recursos-do-mundo.md) para conhecer o
+estado, as regras de transferência e os pontos de integração.
 
 ### Interações contextuais
 
 Aproxime-se e vire-se para o objeto desejado. O jogo destaca um alvo por vez, considerando a distância e a direção do sobrevivente. Pressione uma vez e solte. Durante uma ação com barra de progresso, caminhar cancela a ação e pausar preserva o progresso. A velocidade do relógio em F2 não altera a duração.
 
-- **Contêiner:** use as portas junto à clareira para abrir ou fechar. As folhas giram para dentro e param se o personagem estiver no caminho. Afaste-se para liberar o movimento. É possível entrar e operar as portas pelo lado de dentro.
-- **Caixas:** cada uma das três caixas de madeira do posto pode ser revistada uma vez por partida. A busca leva dois segundos.
+- **Contêiner:** use as portas junto à clareira para abrir ou fechar. As folhas giram para dentro e param se o personagem estiver no caminho. Afaste-se para liberar o movimento. Depois de abrir, entre para revistar o conteúdo separadamente.
+- **Caixas e caminhonete:** a primeira busca leva dois segundos. Depois da descoberta, a transferência abre imediatamente, inclusive se o recipiente estiver vazio.
 - **Barreira rodoviária:** aproxime-se do centro da travessa por qualquer lado e pressione **E / Cruz**. O personagem apoia as mãos, gira o quadril e passa as pernas lateralmente. A caixa revistada junto à estrada usa o mesmo movimento.
-- **Lago:** na margem, coletar água leva dois segundos. A coleta é simulada e pode ser repetida.
+- **Lago:** com uma garrafa vazia, **E / Cruz** a preenche em dois segundos. Há uma garrafa recolhível no caminho para o lago, além das que podem ser encontradas nos recipientes. **F / Quadrado** usa a animação de beber, sem efeitos de sede ou hidratação.
 
-**Continuar** mantém o estado das portas e das caixas. **Iniciar jogo** fecha o contêiner e libera todas as buscas. Em **F2 → Ver interações**, as áreas disponíveis aparecem em azul e a selecionada em verde. O campo **Alvo** mostra o identificador do objeto.
+**Continuar** preserva portas, descobertas, itens coletados, descartes e conteúdos restantes. **Iniciar jogo** fecha o contêiner e repõe os recursos iniciais. Em desenvolvimento, **F2 → Recursos do mundo** permite inspecionar recipientes, contar objetos coletáveis, criar itens perto do personagem, exibir as áreas de interação e restaurar os recursos do cenário. Restaurar pelo F2 mantém o conteúdo da mochila.
 
 ### Movimento e colisões
 

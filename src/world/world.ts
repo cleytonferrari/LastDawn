@@ -6,7 +6,7 @@ import { truck } from '../entities/truck.ts'
 import { pine } from '../entities/vegetation.ts'
 import { createTerrainMesh } from '../graphics/terrainMesh.ts'
 import { buildExpansion } from './expansion.ts'
-import { crates, edge, side } from './layout.ts'
+import { crates, edge, side, truckPosition } from './layout.ts'
 import { createWorldActions } from './actions.ts'
 import { groundHeight } from './terrain.ts'
 import { barrier, ladders } from './traversal.ts'
@@ -15,8 +15,15 @@ import type { Obstacle } from './movement'
 import { rockKind, type Rock } from './surfaces.ts'
 import { asphaltDetails, dressWorld } from './setDressing.ts'
 import { chip } from '../graphics/weathering.ts'
+import { Inventory } from '../items/inventory.ts'
+import { createResourceMeshes } from '../rendering/resources.ts'
 
-export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
+export function buildWorld(
+  scene: Scene,
+  shadows: ShadowGenerator,
+  pack = new Inventory(),
+  resourceFeedback: (success: boolean) => void = () => {},
+) {
   const shapes = createShapes(scene)
   const obstacles: Obstacle[] = []
   const rocks: Rock[] = []
@@ -54,7 +61,7 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
   })
   obstacles.push({ x: -1.96, z: 1.55, width: 2.56, depth: 2.48 })
   shapes.group('truck')
-  truck(shapes, -1.13, -3.56)
+  truck(shapes, truckPosition.x, truckPosition.z)
   // Carroceria e eixos: os pneus só alargam a passagem junto às rodas.
   obstacles.push({ x: -1.055, z: -3.56, width: 3.71, depth: 1.66 })
   for (const x of [-2.26, 0]) obstacles.push({ x, z: -3.56, width: 0.81, depth: 1.89 })
@@ -170,6 +177,14 @@ export function buildWorld(scene: Scene, shadows: ShadowGenerator) {
     if (kind === 'walkable') steps.push(rock)
   }
   const batches = shapes.bake(shadows)
-  const actions = createWorldActions(obstacles, batches, water, steps)
+  const actions = createWorldActions(
+    obstacles,
+    batches,
+    water,
+    steps,
+    pack,
+    createResourceMeshes(scene, shadows),
+    resourceFeedback,
+  )
   return { obstacles, steps, batches, water, actions }
 }

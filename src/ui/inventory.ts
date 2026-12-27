@@ -1,12 +1,18 @@
 import type { AudioManager } from '../audio/manager.ts'
 import { catalog, categories } from '../items/catalog.ts'
-import { Inventory, inventoryColumns, quickSlots, type Stack } from '../items/inventory.ts'
+import { Inventory, inventoryColumns, quickSlots } from '../items/inventory.ts'
+import { drawSlot, iconUrl } from './itemSlots.ts'
+import { bindQuantity } from './quantity.ts'
 
 export type InventoryCommand = 'previous' | 'next' | 'left' | 'right' | 'confirm' | 'back'
-type Action = 'move' | 'split' | 'bind' | 'unlink'
+type Action = 'move' | 'split' | 'bind' | 'unlink' | 'discard'
 type Operation = { action: Action; source: number }
 
-export function bindInventory(inventory: Inventory, audio: AudioManager) {
+export function bindInventory(
+  inventory: Inventory,
+  audio: AudioManager,
+  discard: (index: number, quantity: number) => number,
+) {
   const root = document.querySelector<HTMLElement>('#inventory')!
   const capacity = root.querySelector('#pack-capacity')!
   const category = root.querySelector('#pack-category')!
@@ -16,6 +22,7 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
   const message = root.querySelector('#pack-message')!
   const actions = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-pack-action]'))
   const closeButton = root.querySelector<HTMLButtonElement>('.pack-close')!
+  const amount = bindQuantity(root.querySelector('.pack-details')!)
   let selected = 0
   let operation: Operation | undefined
   let dragging: number | undefined
@@ -23,26 +30,6 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
   const play = (
     effect: 'pack-open' | 'pack-close' | 'pack-focus' | 'pack-confirm' | 'pack-invalid',
   ) => audio.play(effect, 'interface')
-  const iconUrl = (stack: Stack) => import.meta.env.BASE_URL + catalog[stack.id].icon
-  function draw(button: HTMLButtonElement, stack: Stack | undefined, label: string, index: number) {
-    button.setAttribute(
-      'aria-label',
-      stack ? `${label}: ${catalog[stack.id].name}, ${stack.quantity}` : `${label}: vazio`,
-    )
-    const key = document.createElement('span')
-    key.className = 'pack-index'
-    key.textContent = String(index + 1).padStart(2, '0')
-    button.replaceChildren(key)
-    if (!stack) return
-    const img = document.createElement('img')
-    img.src = iconUrl(stack)
-    img.alt = ''
-    img.draggable = false
-    const count = document.createElement('span')
-    count.className = 'pack-quantity'
-    count.textContent = String(stack.quantity)
-    button.append(img, count)
-  }
   function buttons(selector: string, count: number, activate: (index: number) => void) {
     const parent = document.querySelector<HTMLElement>(selector)!
     return Array.from({ length: count }, (_, index) => {
@@ -81,6 +68,7 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
       !stack || stack.quantity < 2,
       !stack,
       shortcuts.every((_, i) => !inventory.quick(i)),
+      !stack,
     ]
     actions.forEach((button, index) =>
       button.setAttribute('aria-disabled', String(unavailable[index])),
@@ -90,13 +78,13 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
     capacity.textContent = `${inventory.occupied} / ${inventory.capacity} espaços ocupados`
     slots.forEach((button, index) => {
       const stack = inventory.slot(index)
-      draw(button, stack, `Espaço ${index + 1}`, index)
-      button.draggable = !!stack
+      drawSlot(button, stack, `Espaço ${index + 1}`, index)
     })
     for (let i = 0; i < quickSlots; i++) {
       const stack = inventory.quick(i)
       for (const button of [shortcuts[i], hud[i]]) {
-        draw(button, stack, `Acesso rápido ${i + 1}`, i)
+        drawSlot(button, stack, `Acesso rápido ${i + 1}`, i)
+        button.draggable = false
         button.setAttribute('aria-pressed', String(i === inventory.selectedQuickSlot))
       }
     }
@@ -114,9 +102,25 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
     message.classList.remove('pack-error')
   }
   function start(action: Action) {
+    amount.close()
     const stack = inventory.slot(selected)
     if (action !== 'unlink' && (!stack || (action === 'split' && stack.quantity < 2))) {
       report('Selecione uma pilha adequada para esta ação.', false)
+      return
+    }
+    if (action === 'discard' && stack) {
+      const source = selected
+      operation = undefined
+      amount.open(stack.quantity, (quantity) => {
+        const removed = discard(source, quantity)
+        refresh()
+        report(
+          removed
+            ? `${catalog[stack.id].name} −${removed}`
+            : 'Não há espaço seguro para descartar aqui.',
+          !!removed,
+        )
+      })
       return
     }
     if (action === 'split' && inventory.occupied === inventory.capacity) {
@@ -133,6 +137,7 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
       split: 'Escolha um espaço vazio para receber metade da pilha.',
       bind: 'Use ←/→ e Cruz ou Enter para escolher um atalho.',
       unlink: 'Use ←/→ e Cruz ou Enter para remover um vínculo.',
+      discard: '',
     }
     message.textContent = destination[action]
     message.classList.remove('pack-error')
@@ -142,6 +147,7 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
     play('pack-confirm')
   }
   function confirmSlot(index: number) {
+    amount.close()
     if (operation?.action === 'move' || operation?.action === 'split') {
       const { action, source } = operation
       const amount = Math.floor((inventory.slot(source)?.quantity ?? 0) / 2)
@@ -204,6 +210,7 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
     button.ondragstart = (event) => {
       if (!inventory.slot(index) || !event.dataTransfer) return
       dragging = index
+      amount.close()
       operation = undefined
       event.dataTransfer.setData('text/plain', String(index))
       event.dataTransfer.effectAllowed = 'move'
@@ -258,6 +265,7 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
     return slots[selected]
   }
   function command(key: InventoryCommand) {
+    if (amount.command(key)) return true
     const active = document.activeElement as HTMLButtonElement
     if (key === 'back') {
       if (!operation && !actions.includes(active) && !shortcuts.includes(active)) return false
@@ -306,6 +314,7 @@ export function bindInventory(inventory: Inventory, audio: AudioManager) {
       play('pack-open')
     },
     close() {
+      amount.close()
       operation = undefined
       dragging = undefined
       play('pack-close')

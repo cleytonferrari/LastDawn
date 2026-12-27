@@ -125,11 +125,12 @@
           </tbody>
         </table>
         <p>
-          Aproxime-se das portas do contêiner, de uma caixa ou da margem do lago. Pressione uma vez.
-          Caminhar cancela a busca ou a coleta de água. Use E ou Cruz nas duas pontas da escada.
-          W/S, ↑/↓ ou o analógico esquerdo controlam a subida e a descida; solte para parar. Após
-          revistar a caixa junto à estrada, interaja pela lateral para transpô-la. Na pista, o mesmo
-          comando transpõe a barreira nos dois sentidos.
+          Use E ou Cruz para revistar recipientes, recolher itens ou encher uma garrafa. Caminhar
+          cancela a busca ou a coleta. À margem, use F ou Quadrado para beber. Na transferência, use
+          G ou Triângulo para recolher tudo. Use E ou Cruz nas duas pontas da escada. W/S, ↑/↓ ou o
+          analógico esquerdo controlam a subida e a descida; solte para parar. Após revistar a caixa
+          junto à estrada, interaja pela lateral para transpô-la. Na pista, o mesmo comando transpõe
+          a barreira nos dois sentidos.
         </p>
         <div class="actions"><button data-action="back">Voltar</button></div>
       </div>
@@ -172,6 +173,7 @@
               <button type="button" data-pack-action="split">Dividir ao meio</button>
               <button type="button" data-pack-action="bind">Vincular ao acesso rápido</button>
               <button type="button" data-pack-action="unlink">Remover vínculo</button>
+              <button type="button" data-pack-action="discard">Descartar…</button>
             </div>
           </div>
         </div>
@@ -187,6 +189,62 @@
               Círculo · Voltar · Tab / Triângulo · Fechar
             </p>
           </div>
+        </div>
+      </div>
+    </section>
+    <section
+      id="transfer"
+      class="layer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="transfer-title"
+      inert
+    >
+      <div class="pack transfer-pack">
+        <div class="pack-heading">
+          <div>
+            <small>RECURSOS DO MUNDO</small>
+            <h2 id="transfer-title">Transferir recursos</h2>
+          </div>
+          <button
+            type="button"
+            class="pack-close"
+            data-action="transfer"
+            aria-label="Fechar transferência"
+          >
+            ×
+          </button>
+        </div>
+        <div class="transfer-content">
+          <div>
+            <h3 id="storage-name"></h3>
+            <p class="transfer-capacity" id="storage-capacity"></p>
+            <div class="transfer-grid" id="storage-grid" aria-label="Espaços do recipiente"></div>
+          </div>
+          <div>
+            <h3>Mochila</h3>
+            <p class="transfer-capacity" id="transfer-capacity"></p>
+            <div class="transfer-grid" id="transfer-grid" aria-label="Espaços da mochila"></div>
+          </div>
+        </div>
+        <div class="transfer-details">
+          <img id="transfer-preview" alt="" hidden />
+          <div>
+            <h3 id="transfer-item"></h3>
+            <p id="transfer-description"></p>
+          </div>
+        </div>
+        <div class="pack-buttons" id="transfer-actions">
+          <button type="button">Transferir pilha</button>
+          <button type="button">Transferir quantidade…</button>
+          <button type="button">Recolher tudo</button>
+        </div>
+        <div class="pack-feedback">
+          <p id="transfer-message" role="status"></p>
+          <p>
+            Setas / Direcional / Analógico · Navegar · L1/R1 · Trocar lado<br />
+            Enter / Cruz · Confirmar · G / Triângulo · Recolher tudo · Esc / Círculo · Voltar
+          </p>
         </div>
       </div>
     </section>
