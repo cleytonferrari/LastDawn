@@ -3,7 +3,7 @@ import { truckPosition } from './layout.ts'
 
 export const truckParts = {
   batteryBay: { x: 1.36, y: 0.893, z: -0.49 },
-  driverHinge: { x: 0.78, y: 0, z: -0.773 },
+  driverHinge: { x: 0.78, y: 0, z: 0.773 },
   fuelHinge: { x: -1.48, y: 1.01, z: -0.784 },
 }
 
@@ -12,10 +12,10 @@ function mountedAt(x: number, z: number, y: number) {
 }
 
 export const truckAccess = {
-  step: mountedAt(-0.54, -1.55, 0),
-  board: mountedAt(-0.17, -0.94, 0.29),
-  seat: mountedAt(0.14, -0.33, 0.58),
-  door: mountedAt(0.05, -0.8, 1.045),
+  step: mountedAt(-0.54, 1.55, 0),
+  board: mountedAt(-0.17, 0.94, 0.29),
+  seat: mountedAt(0.14, 0.33, 0.58),
+  door: mountedAt(0.05, 0.8, 1.045),
   battery: mountedAt(1.48, -1.37, 0),
   fuel: mountedAt(-1.37, -1.41, 0),
 }
@@ -55,18 +55,18 @@ export class TruckRecovery {
   placeBoot(target: Point, side: number) {
     const board = truckAccess.board
     const seat = truckAccess.seat
-    const leading = side > 0
+    const leading = side < 0
     const p = this.seating
     // Cada bota fica apoiada enquanto a outra vence o estribo.
     if (p < 0.5) {
       const t = ease((p - (leading ? 0 : 0.2)) / 0.3)
       interpolate(target, this.outside, board, t)
-      target.x += side * 0.12
+      target.x -= side * 0.12
       target.y += 0.11 * Math.sin(Math.PI * t)
     } else {
       const t = ease((p - (leading ? 0.5 : 0.65)) / 0.35)
       interpolate(target, board, seat, t)
-      target.x += side * 0.12 * (1 - t) + 0.29 * t
+      target.x += 0.29 * t - side * 0.12 * (1 - t)
       target.z -= side * 0.12 * t
       target.y += 0.09 * Math.sin(Math.PI * t)
     }

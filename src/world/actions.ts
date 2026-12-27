@@ -90,7 +90,7 @@ export function createWorldActions(
       z: truckPosition.z + truckParts.driverHinge.z,
       dx: -1,
       dz: 0,
-      sign: -1,
+      sign: 1,
       length: 1.14,
     },
   ])
@@ -454,7 +454,7 @@ export function createWorldActions(
       stand: truckAccess.step,
     }),
     available: () => grounded() && !driverDoor.moving,
-    reachable: ({ z }) => z < truckAccess.door.z,
+    reachable: ({ z }) => z > truckAccess.door.z,
     label: () => 'Entrar na cabine',
     execute: (position) => {
       const step = truckAccess.step

@@ -87,17 +87,17 @@ export function truck(shapes: Shapes, x: number, z: number) {
   group('truck-bumper-rear')
   box(metal, x - 2.27, 0.54, z + 0.16, 0.12, 0.115, 1.26).rotation.y = -0.09
   group('truck-ignition')
-  cylinder('#817a67', x + 0.654, 1.174, z - 0.49, 0.085, 0.036).rotation.z = Math.PI / 2
-  box('#34332c', x + 0.632, 1.174, z - 0.49, 0.012, 0.016, 0.044).rotation.x = -0.15
+  cylinder('#817a67', x + 0.654, 1.174, z + 0.49, 0.085, 0.036).rotation.z = Math.PI / 2
+  box('#34332c', x + 0.632, 1.174, z + 0.49, 0.012, 0.016, 0.044).rotation.x = 0.15
   group('truck-cabin')
   box(interior, x + 0.24, 0.55, z, 1.32, 0.06, 1.46)
-  box(metal, x - 0.12, truckAccess.board.y - 0.035, z - 0.91, 0.84, 0.07, 0.32)
+  box(metal, x - 0.12, truckAccess.board.y - 0.035, z + 0.91, 0.84, 0.07, 0.32)
   box(shadow, x - 0.39, 1.0, z, 0.08, 0.87, 1.45)
   box('#5d5041', x - 0.18, 1.14, z, 0.16, 0.46, 1.25).rotation.z = 0.14
   box(interior, x + 0.08, 0.75, z, 0.36, 0.34, 1.04)
   box('#706049', x + 0.08, 0.94, z, 0.46, 0.12, 1.25)
   box('#51483c', x + 0.78, 1.115, z, 0.27, 0.16, 1.2).rotation.z = 0.12
-  cylinder('#655b4d', x + 0.6, 1.38, z - 0.33, 0.275, 0.036, 0.27, 9).rotation.z = 1.02
+  cylinder('#655b4d', x + 0.6, 1.38, z + 0.33, 0.275, 0.036, 0.27, 9).rotation.z = 1.02
   panel('#656d65', [0.92, 1.07, -0.65, 0.63, 1.5, -0.59, 0.76, 1.31, -0.35, 0.92, 1.07, 0.13])
   panel('#737871', [0.58, 2.13, 0.52, 0.61, 2.11, 0.16, 0.71, 1.73, 0.43, 0.83, 1.38, 0.66])
   group('truck-cabin-roof', false)
@@ -125,7 +125,7 @@ export function truck(shapes: Shapes, x: number, z: number) {
     box(shadow, x + 0.71, 1.62, z + side * 0.65, 0.073, 1.17, 0.078).rotation.z = 0.28
     box(faded, x - 0.35, 1.61, z + side * 0.65, 0.083, 1.19, 0.076).rotation.z = -0.07
     box(paint, x + 0.12, 2.18, z + side * 0.65, 0.9, 0.05, 0.054)
-    group(side < 0 ? 'truck-door-driver' : 'truck-door-passenger')
+    group(side > 0 ? 'truck-door-driver' : 'truck-door-passenger')
     box(paint, x + 0.21, 1.18, z + side * 0.74, 1.14, 0.18, 0.065)
     box(interior, x + 0.21, 0.95, z + side * 0.728, 1.12, 0.29, 0.066)
     box(paint, x + 0.21, 0.69, z + side * 0.755, 1.14, 0.23, 0.065)

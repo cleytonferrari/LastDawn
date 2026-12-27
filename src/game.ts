@@ -369,7 +369,7 @@ export async function initialize(advance: () => Promise<void>) {
       seconds,
       gesture,
       boardGesture?.progress ?? progress,
-      (inCabin ? (Math.PI / 2) * truck.seating : traversalPose?.yaw) ??
+      (inCabin ? Math.PI - (Math.PI / 2) * truck.seating : traversalPose?.yaw) ??
         (activeDoor
           ? Math.atan2(activeDoor.area.x - position.x, activeDoor.area.z - position.z)
           : interactions.facing),

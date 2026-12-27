@@ -319,9 +319,9 @@ export function createPlayer(
         blend
       arm.rotation.y *= 1 - blend
       arm.rotation.z += (side * (carries ? 0.2 : 0.115) - arm.rotation.z) * blend
-      if (cabin && side > 0) {
+      if (cabin && side < 0) {
         arm.rotation.x -= (1.2 - seating * 0.65) * doorReach * blend
-        arm.rotation.z += seating * doorReach * blend
+        arm.rotation.z -= seating * doorReach * blend
       }
       const flex = carries ? (side < 0 ? -0.13 : -0.69) : -0.67 * seating
       elbow.rotation.x += (flex - elbow.rotation.x) * blend

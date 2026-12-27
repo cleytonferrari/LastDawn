@@ -915,10 +915,10 @@ test('a cabine tem porta articulada, entrada, diagnóstico e saída validada', (
   const p = new Vector3(
     truckAccess.step.x,
     traversal.groundY(truckAccess.step),
-    truckAccess.step.z - 0.025,
+    truckAccess.step.z + 0.025,
   )
-  const press = (alternate = false) => updateInteraction(p, 0, !alternate, alternate)
-  interactions.update(p, 0, false, false, 0)
+  const press = (alternate = false) => updateInteraction(p, Math.PI, !alternate, alternate)
+  interactions.update(p, Math.PI, false, false, 0)
   assert.equal(interactions.selected.id, 'truck-driver-door')
   press()
   assert.equal(driverDoor.open, true)
@@ -928,7 +928,7 @@ test('a cabine tem porta articulada, entrada, diagnóstico e saída validada', (
   truck.updateCabin(p, 0.5, driverDoor)
   assert.equal(truck.seating, 0)
   assert.ok(driverDoor.update(1, p))
-  assert.ok(latch.z < closedZ - 0.8)
+  assert.ok(latch.z > closedZ + 0.8)
   truck.updateCabin(p, 0.825, driverDoor)
   assert.equal(p.y, truckAccess.board.y)
   truck.updateCabin(p, 0.825, driverDoor)
@@ -1015,9 +1015,9 @@ test('instalação e abastecimento são canceláveis, atômicos e independentes 
   actions.restoreResources()
   assert.ok(truck.batteryInstalled && truck.fueled)
   const step = { ...truckAccess.step, y: traversal.groundY(truckAccess.step) }
-  step.z -= 0.025
+  step.z += 0.025
   assert.equal(truck.startEngine(backpack), false)
-  press(step)
+  press(step, Math.PI)
   actions.driverDoor.update(1, step)
   truck.updateCabin(step, 2, actions.driverDoor)
   actions.driverDoor.update(1)
