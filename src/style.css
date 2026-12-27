@@ -77,6 +77,8 @@ header h1,
 }
 #interaction progress:not([hidden]) {
   display: block;
+  width: 100%;
+  contain: inline-size;
   margin-top: 6px;
   height: 8px;
   accent-color: #ebbd65;
