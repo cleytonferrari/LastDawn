@@ -2,7 +2,7 @@
 
 - **Contêiner:** o cadeado impede a primeira abertura até ser rompido com o pé de cabra
   equipado. O cadeado danificado acompanha uma das folhas. A prateleira dá acesso ao
-  galão vazio, a uma caixa e a um estojo com inventário próprio.
+  galão vazio e a todo o saque do contêiner; a caixa e o estojo são decorativos.
 - **Cabine do posto:** a escada leva à mesma varanda. A porta dá acesso à mesa com
   papéis e à bandeja revistável com a chave, à cadeira e ao armário revistável.
 - **Casa:** uma rampa baixa acompanha a soleira da porta, que começa trancada. Depois

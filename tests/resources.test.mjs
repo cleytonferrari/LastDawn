@@ -8,6 +8,19 @@ import { createMenuReader } from '../src/controls/gamepad.ts'
 const position = { x: 0, y: 0, z: 0 }
 const world = () => new WorldResources((p) => ({ ...p, y: 0 }))
 
+test('todo o saque do contêiner está na prateleira', () => {
+  const resources = world()
+  const shelf = resources.containers.get('container-storage')
+  assert.equal(shelf.name, 'Prateleira')
+  assert.deepEqual(
+    [...resources.containers.values()].filter((storage) => storage.interior === 'container'),
+    [shelf],
+  )
+  for (const item of ['empty-fuel-can', 'wood', 'scrap', 'empty-bottle', 'cloth'])
+    assert.ok(shelf.inventory.quantity(item) > 0, item)
+  assert.ok(shelf.loot.some(([item]) => item === 'canned-food'))
+})
+
 test('transferência limita a pilha selecionada, respeita mochila cheia e funciona nos dois sentidos', () => {
   const source = new Inventory(2)
   const pack = new Inventory(1)

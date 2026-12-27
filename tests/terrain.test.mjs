@@ -413,9 +413,9 @@ test('portas articuladas acompanham os colisores e interrompem o giro diante do 
   assert.equal(doors.moving, false)
 })
 
-test('busca do contêiner exige portas abertas e acesso pelo interior', () => {
+test('busca da prateleira exige portas abertas e acesso pelo interior', () => {
   const { doors, interactions } = actions
-  const inside = { x: container.x, z: container.z }
+  const inside = { x: container.x - 1, z: container.z }
   const outside = { x: container.x, z: container.z + container.depth / 2 + 0.35 }
   const press = (p) => interactions.update(p, 0, false, true, 0)
   press(inside)
