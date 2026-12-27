@@ -12,8 +12,9 @@ function mountedAt(x: number, z: number, y: number) {
 }
 
 export const truckAccess = {
-  step: mountedAt(-0.23, -1.92, 0),
-  seat: mountedAt(0.23, -0.37, 0.85),
+  step: mountedAt(-0.54, -1.55, 0),
+  board: mountedAt(-0.17, -0.94, 0.29),
+  seat: mountedAt(0.14, -0.33, 0.58),
   door: mountedAt(0.05, -0.8, 1.045),
   battery: mountedAt(1.48, -1.37, 0),
   fuel: mountedAt(-1.37, -1.41, 0),
@@ -28,7 +29,6 @@ export class TruckRecovery {
   private running = false
   private cabinState: CabinState = 'outside'
   private elapsed = 0
-  private approach = truckAccess.step
   private outside = truckAccess.step
   private seatProgress = 0
 
@@ -50,6 +50,26 @@ export class TruckRecovery {
 
   get seating() {
     return this.seatProgress
+  }
+
+  placeBoot(target: Point, side: number) {
+    const board = truckAccess.board
+    const seat = truckAccess.seat
+    const leading = side > 0
+    const p = this.seating
+    // Cada bota fica apoiada enquanto a outra vence o estribo.
+    if (p < 0.5) {
+      const t = ease((p - (leading ? 0 : 0.2)) / 0.3)
+      interpolate(target, this.outside, board, t)
+      target.x += side * 0.12
+      target.y += 0.11 * Math.sin(Math.PI * t)
+    } else {
+      const t = ease((p - (leading ? 0.5 : 0.65)) / 0.35)
+      interpolate(target, board, seat, t)
+      target.x += side * 0.12 * (1 - t) + 0.29 * t
+      target.z -= side * 0.12 * t
+      target.y += 0.09 * Math.sin(Math.PI * t)
+    }
   }
 
   private ignitionBlocker(pack: Inventory) {
@@ -80,10 +100,9 @@ export class TruckRecovery {
     return true
   }
 
-  enter(from: Point, ground: number) {
+  enter(from: Point) {
     if (this.cabinState !== 'outside') return
-    this.approach = { ...from }
-    this.outside = { ...truckAccess.step, y: ground }
+    this.outside = { ...from }
     this.elapsed = 0
     this.cabinState = 'entering'
   }
@@ -95,19 +114,25 @@ export class TruckRecovery {
     this.cabinState = 'exiting'
   }
 
-  updateCabin(position: Point, seconds: number) {
+  updateCabin(
+    position: Point,
+    seconds: number,
+    door: { moving: boolean; open: boolean; toggle(): void },
+  ) {
     if (this.cabinState === 'outside' || this.cabinState === 'seated') return
     const entering = this.cabinState === 'entering'
-    this.elapsed = Math.min(1, this.elapsed + seconds / (entering ? 1.2 : 0.91))
-    if (entering && this.elapsed < 0.25) {
-      interpolate(position, this.approach, this.outside, this.elapsed * 4)
+    if (door.moving) return
+    if (!door.open) {
+      this.cabinState = entering ? 'seated' : 'outside'
       return
     }
-    const progress = entering ? (this.elapsed - 0.25) / 0.75 : 1 - this.elapsed
-    this.seatProgress = progress * progress * (3 - 2 * progress)
-    interpolate(position, this.outside, truckAccess.seat, this.seating)
-    position.y += 0.21 * Math.sin(Math.PI * progress)
-    if (this.elapsed === 1) this.cabinState = entering ? 'seated' : 'outside'
+    this.elapsed = Math.min(1, this.elapsed + seconds / 1.65)
+    const progress = entering ? this.elapsed : 1 - this.elapsed
+    this.seatProgress = progress
+    if (progress < 0.5)
+      interpolate(position, this.outside, truckAccess.board, ease((progress - 0.1) / 0.4))
+    else interpolate(position, truckAccess.board, truckAccess.seat, ease((progress - 0.5) / 0.43))
+    if (this.elapsed === 1) door.toggle()
   }
 
   reset() {
@@ -115,6 +140,11 @@ export class TruckRecovery {
     this.cabinState = 'outside'
     this.elapsed = this.seatProgress = 0
   }
+}
+
+function ease(value: number) {
+  const t = Math.max(0, Math.min(1, value))
+  return t * t * (3 - 2 * t)
 }
 
 function interpolate(position: Point, from: Point, to: Point, t: number) {

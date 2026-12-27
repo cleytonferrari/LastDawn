@@ -10,7 +10,7 @@ export const shoulderHalfWidth = 1.835
 export const house = { x: -8.7, z: 0.45, width: 3.5, depth: 3.1 }
 export const container = { x: -4.1, z: -8.4, width: 4.6, depth: 1.95 }
 export const truckPosition = { x: -1.13, z: -3.56 }
-export const truckTailgate = { x: truckPosition.x - 1.81, z: truckPosition.z }
+export const truckTailgate = { x: truckPosition.x - 2.31, z: truckPosition.z }
 export const playerStart = { x: -edge + 0.5, z: roadZ, yaw: Math.PI / 2 }
 export const crates = [
   { id: 'crate-west', x: 2.85, z: 2.5 },

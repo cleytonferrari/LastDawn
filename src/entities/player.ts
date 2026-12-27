@@ -5,6 +5,7 @@ import type { Scene } from '@babylonjs/core/scene.js'
 import { createShapes } from '../graphics/shapes.ts'
 import { walkSpeed } from '../world/movement.ts'
 import type { ContactPose } from '../world/contacts.ts'
+import type { TruckRecovery } from '../world/truck.ts'
 import { lake, playerStart, waterY } from '../world/layout.ts'
 import { groundHeight } from '../world/terrain.ts'
 import { grips, handGrips, type EquippedItem, type HandItem } from '../items/equipment.ts'
@@ -169,6 +170,8 @@ export function createPlayer(
     latchHeight?: number,
     removingBoard = false,
     duck = 0,
+    cabin?: TruckRecovery,
+    doorReach = 0,
   ) {
     const filling = gesture === 'fill-bottle'
     const drinking = gesture === 'drink-water'
@@ -187,7 +190,6 @@ export function createPlayer(
     else if (refueling) held = 'filled-fuel-can'
     else if (bottleDrink || prying || (!gesture && !pose)) held = equipped
     const heldHand = held && handGrips[held].hand
-    root.scaling.setAll(1 - 0.47 * seating)
     let wristPitch = 0
     const distance = Math.hypot(dx, dz)
     const walking = !gesture && distance > 1e-6
@@ -286,7 +288,7 @@ export function createPlayer(
         reach3D(arm, elbow, 0.265, 0.255, -1, vault.twist)
         continue
       }
-      if (leg.rotationQuaternion) {
+      if (leg.rotationQuaternion && !cabin) {
         leg.rotationQuaternion = knee.rotationQuaternion = ankle.rotationQuaternion = null
         arm.rotationQuaternion = elbow.rotationQuaternion = null
         leg.position.set(side * 0.119, 0.67, 0)
@@ -301,7 +303,11 @@ export function createPlayer(
       if (gesture === 'door') extension = reach * (1.85 - progress * 0.65 + side * 0.28)
       if (bottleDrink || gesture === 'craft' || prying) extension = 0
       if (carries) extension = side < 0 ? 0.02 : 0.23
-      extension += 0.88 * seating
+      // No estribo os braços acompanham o corpo; só avançam ao chegar ao volante.
+      if (gesture === 'truck-seat') {
+        const t = Math.max(0, (seating - 0.58) / 0.42)
+        extension = 0.12 + 0.76 * t * t * (3 - 2 * t)
+      }
       arm.position.y = torso.position.y + 0.5 * Math.cos(torso.rotation.x)
       arm.position.z = 0.5 * Math.sin(torso.rotation.x)
       arm.rotation.x +=
@@ -313,6 +319,10 @@ export function createPlayer(
         blend
       arm.rotation.y *= 1 - blend
       arm.rotation.z += (side * (carries ? 0.2 : 0.115) - arm.rotation.z) * blend
+      if (cabin && side > 0) {
+        arm.rotation.x -= (1.2 - seating * 0.65) * doorReach * blend
+        arm.rotation.z += seating * doorReach * blend
+      }
       const flex = carries ? (side < 0 ? -0.13 : -0.69) : -0.67 * seating
       elbow.rotation.x += (flex - elbow.rotation.x) * blend
       ankle.rotation.x *= 1 - blend
@@ -340,6 +350,16 @@ export function createPlayer(
           0.255,
           -1,
         )
+      } else if (cabin) {
+        cabin.placeBoot(target, side)
+        const x = target.x - root.position.x
+        const z = target.z - root.position.z
+        const sin = Math.sin(root.rotation.y)
+        const cos = Math.cos(root.rotation.y)
+        target.set(x * cos - z * sin, target.y + 0.09 - root.position.y, x * sin + z * cos)
+        reach3D(leg, knee, 0.31, 0.27, 1, 0)
+        ankle.rotationQuaternion ??= Quaternion.Identity()
+        lowerRotation.conjugateToRef(ankle.rotationQuaternion)
       } else if (reachingWater) {
         if (!filling || side > 0) {
           const scoop = Math.max(0, Math.min(1, (progress - 0.25) / 0.34))

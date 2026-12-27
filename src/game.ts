@@ -284,7 +284,7 @@ export async function initialize(advance: () => Promise<void>) {
     const { x, z } = position
     const passage = traversal.passage
     const cabinActive = truck.cabin !== 'outside'
-    if (cabinActive) truck.updateCabin(position, seconds)
+    if (cabinActive) truck.updateCabin(position, seconds, actions.driverDoor)
     else traversal.update(position, direction, seconds, player.yaw)
     let dx = cabinActive ? 0 : position.x - x,
       dz = cabinActive ? 0 : position.z - z
@@ -378,6 +378,8 @@ export async function initialize(advance: () => Promise<void>) {
       boardGesture?.height ?? activeLock?.point.y,
       !!boardGesture,
       inCabin || traversalPose ? 0 : traversal.ducking(position),
+      inCabin ? truck : undefined,
+      actions.driverDoor.moving ? Math.sin(Math.PI * actions.driverDoor.progress) : 0,
     )
     audio.listener = position
     audio.update(time.decimalHour, wind.strength)
@@ -435,7 +437,6 @@ export async function initialize(advance: () => Promise<void>) {
     camera.setInterior(
       Math.max(interior.update(position, camera.towardCamera, seconds), truck.seating * 0.62),
     )
-    if (truck.seating > 0) interior.reveal.set(truckView.roof, truck.seating * 0.98)
     const degrees = (radians: number) =>
       `${Math.round(((((radians * 180) / Math.PI) % 360) + 360) % 360)}°`
     document.querySelector('#camera-current')!.textContent = degrees(camera.rotation.angle)

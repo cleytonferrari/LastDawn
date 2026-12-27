@@ -76,8 +76,8 @@ export function buildWorld(
   obstacles.push({ x: -1.96, z: 1.55, width: 2.56, depth: 2.48 })
   truck(shapes, truckPosition.x, truckPosition.z)
   // Carroceria e eixos: os pneus só alargam a passagem junto às rodas.
-  obstacles.push({ x: -1.055, z: -3.56, width: 3.71, depth: 1.66 })
-  for (const x of [-2.26, 0]) obstacles.push({ x, z: -3.56, width: 0.81, depth: 1.89 })
+  obstacles.push({ x: -1.305, z: -3.56, width: 4.21, depth: 1.66 })
+  for (const x of [-2.5, 0]) obstacles.push({ x, z: -3.56, width: 0.81, depth: 1.89 })
   for (const [x, z, h] of [
     [-5.46, -0.29, 3.4],
     [-5.15, 2.33, 4.7],

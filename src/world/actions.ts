@@ -451,30 +451,17 @@ export function createWorldActions(
     areas: [driverArea],
     align: () => ({
       face: truckAccess.door,
-      stand: driverDoor.open ? undefined : truckAccess.step,
+      stand: truckAccess.step,
     }),
     available: () => grounded() && !driverDoor.moving,
     reachable: ({ z }) => z < truckAccess.door.z,
-    label: () => {
-      return driverDoor.open ? 'Entrar na cabine' : 'Abrir porta do motorista'
-    },
+    label: () => 'Entrar na cabine',
     execute: (position) => {
-      if (!driverDoor.open) {
-        driverDoor.toggle()
-        return
-      }
       const step = truckAccess.step
       if (!traversal.canWalkGround(position, step))
         return 'A passagem para a cabine está bloqueada.'
-      truck.enter(
-        { x: position.x, y: traversal.groundY(position), z: position.z },
-        traversal.groundY(step),
-      )
-    },
-    secondary: {
-      available: () => driverDoor.open && !driverDoor.moving,
-      label: () => 'Fechar porta do motorista',
-      execute: () => driverDoor.toggle(),
+      truck.enter({ x: position.x, y: traversal.groundY(position), z: position.z })
+      driverDoor.toggle()
     },
   })
   highlights.set('truck-ignition', [meshByName('truck-ignition')])
@@ -486,7 +473,6 @@ export function createWorldActions(
     execute: () => {
       chapter.record('truck-inspected')
       if (truck.startEngine(pack)) {
-        if (driverDoor.open) driverDoor.toggle()
         return 'Motor ligado.'
       }
       return truck.diagnose(pack)
@@ -497,6 +483,7 @@ export function createWorldActions(
         const step = truckAccess.step
         if (!traversal.canWalkGround(step, step)) return 'Não há espaço para sair da cabine.'
         truck.exit(traversal.groundY(step))
+        driverDoor.toggle()
       },
     },
   })
