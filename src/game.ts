@@ -130,7 +130,19 @@ export async function initialize(advance: () => Promise<void>) {
   )
   const clock = bindClock(time, wind, () => screens.flow.playing)
   document.addEventListener('visibilitychange', () => clock.frames.interrupt())
-  const input = createInputManager(canvas, camera.project, screens)
+  const input = createInputManager(canvas, camera.project, screens, camera.rotation)
+  document.querySelector<HTMLButtonElement>('#rotate-left')!.onclick = () => {
+    if (screens.flow.playing) camera.rotation.turn(-1)
+  }
+  document.querySelector<HTMLButtonElement>('#rotate-right')!.onclick = () => {
+    if (screens.flow.playing) camera.rotation.turn(1)
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-camera-angle]').forEach((button) => {
+    button.onclick = () => {
+      if (screens.flow.playing)
+        camera.rotation.setTarget((Number(button.dataset.cameraAngle) * Math.PI) / 180)
+    }
+  })
   function resize() {
     engine.resize()
     input.resize()
@@ -243,6 +255,10 @@ export async function initialize(advance: () => Promise<void>) {
     previousProgress = progress
     updateAudioPanel()
     camera.follow(position, seconds)
+    const degrees = (radians: number) =>
+      `${Math.round(((((radians * 180) / Math.PI) % 360) + 360) % 360)}°`
+    document.querySelector('#camera-current')!.textContent = degrees(camera.rotation.angle)
+    document.querySelector('#camera-target')!.textContent = degrees(camera.rotation.target)
     const { water: waves, fading, transparency, colliders } = clock.effects
     if (colliders || clock.effects.interactions)
       colliderView ??= createColliderView(scene, obstacles, steps, actions, import.meta.env.DEV)
@@ -266,8 +282,11 @@ export async function initialize(advance: () => Promise<void>) {
     for (const batch of batches) {
       if (
         batch.mesh.name === 'container-deck' ||
-        batch.mesh.name === 'container-wall--1' ||
-        batch.mesh.name === 'container-wall--1-details'
+        (camera.towardCamera.x < 0 && batch.mesh.name === 'container-back') ||
+        (camera.towardCamera.z < 0 &&
+          (batch.mesh.name === 'container-wall--1' ||
+            batch.mesh.name === 'container-wall--1-details')) ||
+        (camera.towardCamera.z > 0 && batch.mesh.name === 'container-wall-1')
       )
         batch.mesh.visibility = Math.min(batch.mesh.visibility, 1 - interiorAmount)
     }

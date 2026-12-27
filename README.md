@@ -135,6 +135,7 @@ As transições respeitam a preferência do sistema por movimento reduzido.
 
 - `W`, `A`, `S`, `D` ou setas: caminhar para cima, esquerda, baixo e direita na tela. Combine duas direções para andar na diagonal.
 - `E` ou Cruz (✕): executar a ação indicada na tela.
+- `Q` / `R`, botões junto ao zoom ou analógico direito: girar a câmera em quartos de volta. Solte o analógico antes de girar novamente.
 - `F` ou Quadrado (□): beber diretamente do lago quando essa opção estiver indicada.
 - `Tab` ou Triângulo: abrir ou fechar a mochila. `1`–`4` ou L1/R1 selecionam o acesso rápido.
 - Roda do mouse sobre a cena ou botões `+` e `−`: zoom de 100% a 250%.

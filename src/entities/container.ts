@@ -19,7 +19,9 @@ export function shippingContainer(shapes: Shapes) {
     rib = '#a67661'
   const back = x - width / 2 + 0.05
   const walls = [{ x: back, z, width: 0.1, depth }]
+  group('container-back')
   box(paint, back, 0.96, z, 0.1, 1.86, depth)
+  group('container-floor')
   box(rust, x, 0.01, z, width, 0.02, depth)
   for (const sign of [-1, 1]) {
     group(`container-wall-${sign}`)

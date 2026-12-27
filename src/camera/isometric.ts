@@ -3,21 +3,30 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Scene } from '@babylonjs/core/scene'
 import { edge } from '../world/layout'
+import { CameraRotation } from './rotation'
 
 export function createCamera(scene: Scene) {
   const target = new Vector3(0, 1, 0)
   const offset = new Vector3(20, 20, -20)
+  const rotation = new CameraRotation()
+  const towardCamera = offset.normalizeToNew()
   let zoom = 2.5
   let interior = 0
   const camera = new FreeCamera('isometric', target.add(offset), scene)
   camera.setTarget(target)
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA
   function follow(position: Vector3, seconds: number) {
+    rotation.update(seconds)
+    const c = Math.cos(rotation.angle),
+      s = Math.sin(rotation.angle)
+    offset.set(20 * (c - s), 20, -20 * (s + c))
+    offset.normalizeToRef(towardCamera)
     const blend = 1 - Math.exp(-6 * seconds)
     target.x += (position.x - target.x) * blend
     target.y += (position.y + 1 - target.y) * blend
     target.z += (position.z - target.z) * blend
     target.addToRef(offset, camera.position)
+    camera.setTarget(target)
   }
   function project(zoom: number) {
     currentZoom(zoom)
@@ -36,12 +45,16 @@ export function createCamera(scene: Scene) {
     camera.orthoLeft = -halfHeight * aspect
   }
   function reset() {
+    rotation.reset()
+    offset.set(20, 20, -20)
+    offset.normalizeToRef(towardCamera)
     target.set(0, 1, 0)
     target.addToRef(offset, camera.position)
+    camera.setTarget(target)
   }
   function setInterior(amount: number) {
     interior = amount
     currentZoom(zoom)
   }
-  return { follow, project, reset, setInterior, towardCamera: offset.normalizeToNew() }
+  return { follow, project, reset, setInterior, towardCamera, rotation }
 }

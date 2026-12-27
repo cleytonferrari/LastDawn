@@ -88,6 +88,11 @@
               <td>L1 / R1</td>
             </tr>
             <tr>
+              <th>Girar câmera</th>
+              <td>Q / R</td>
+              <td>Analógico direito</td>
+            </tr>
+            <tr>
               <th>Aproximar</th>
               <td>Roda para cima, + ou =</td>
               <td>R2</td>
@@ -314,6 +319,18 @@
         <div class="collider-key">Rosa: sólidos · Amarelo: transponíveis · Ciano: personagem</div>
         <label>Ver interações<input id="interactions" type="checkbox" /></label>
         <div>Alvo: <strong id="selected-object">—</strong></div>
+        <small>CÂMERA</small>
+        <div>
+          Atual: <span id="camera-current">0°</span> · Destino: <span id="camera-target">0°</span>
+        </div>
+        <div>Duração: 350 ms</div>
+        <div class="periods" id="camera-orientations">
+          <button type="button" data-camera-angle="0">0°</button>
+          <button type="button" data-camera-angle="90">90°</button>
+          <button type="button" data-camera-angle="180">180°</button>
+          <button type="button" data-camera-angle="270">270°</button>
+          <button type="button" data-camera-angle="0">Restaurar</button>
+        </div>
         <small>AMBIENTAÇÃO</small>
         <label>Vento<input id="wind" type="checkbox" checked /></label>
         <label
@@ -347,6 +364,16 @@
           <div id="quick-hud" aria-label="Acesso rápido"></div>
         </div>
         <div class="zoom" role="group" aria-label="Zoom da câmera">
+          <button
+            id="rotate-left"
+            aria-label="Girar câmera à esquerda"
+            title="Girar à esquerda (Q)"
+          >
+            ↶
+          </button>
+          <button id="rotate-right" aria-label="Girar câmera à direita" title="Girar à direita (R)">
+            ↷
+          </button>
           <button id="out" aria-label="Afastar" title="Afastar (−)">−</button>
           <output id="level">250%</output>
           <button id="in" aria-label="Aproximar" title="Aproximar (+)">+</button>

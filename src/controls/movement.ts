@@ -9,18 +9,26 @@ const keys = new Set([
   'ArrowRight',
 ])
 
-export function direction(pressed: ReadonlySet<string>, pad?: { right: number; forward: number }) {
+export function direction(
+  pressed: ReadonlySet<string>,
+  pad?: { right: number; forward: number },
+  angle = 0,
+) {
   const active = (key: string, arrow: string) => Number(pressed.has(key) || pressed.has(arrow))
   const right = active('KeyD', 'ArrowRight') - active('KeyA', 'ArrowLeft')
   const forward = active('KeyW', 'ArrowUp') - active('KeyS', 'ArrowDown')
-  if (!right && !forward && pad) return isometricDirection(pad.right, pad.forward)
-  return isometricDirection(right, forward)
+  if (!right && !forward && pad) return isometricDirection(pad.right, pad.forward, angle)
+  return isometricDirection(right, forward, angle)
 }
 
-function isometricDirection(right: number, forward: number) {
+function isometricDirection(right: number, forward: number, angle: number) {
   // A direita da tela aponta para (+X,+Z); o topo aponta para (-X,+Z).
   const length = Math.SQRT2 * Math.max(1, Math.hypot(right, forward))
-  return { x: (right - forward) / length, z: (right + forward) / length }
+  const x = (right - forward) / length,
+    z = (right + forward) / length
+  const c = Math.cos(angle),
+    s = Math.sin(angle)
+  return { x: x * c + z * s, z: -x * s + z * c }
 }
 
 export function bindMovement(playing: () => boolean) {
