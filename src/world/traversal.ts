@@ -131,8 +131,15 @@ export class Traversal {
     let duck = 0
     for (const ceiling of this.overhead) {
       if (p.y >= ceiling.bottom) continue
-      // O tronco inclinado e a cabeça passam antes dos pés.
-      const t = clamp((1.62 - rectangleGap(p, ceiling)) / 0.54, 0, 1)
+      const insideWidth = ceiling.width / 2 - Math.abs(p.x - ceiling.x)
+      if (insideWidth <= 0) continue
+      // A cabeça e a mochila ultrapassam o círculo dos pés durante a passada.
+      const gap = Math.max(0, Math.abs(p.z - ceiling.z) - ceiling.depth / 2)
+      const t = clamp(
+        Math.min(insideWidth / playerRadius, (playerRadius + 0.25 - gap) / 0.19),
+        0,
+        1,
+      )
       const clearance = ceiling.bottom - p.y
       const needed = clamp((standingHeight - clearance) / (standingHeight - crouchedHeight), 0, 1)
       duck = Math.max(duck, needed * t * t * (3 - 2 * t))

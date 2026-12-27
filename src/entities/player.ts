@@ -238,14 +238,15 @@ export function createPlayer(
     const beat = Math.sin(progress * Math.PI * 10)
     const crouch = Math.sqrt(duck)
     const bend = Math.max(
-      crouch,
+      1.38 * crouch,
       reach * (reachingWater ? (filling ? 1.1 : 1.25) : bottleDrink ? 0.1 : 0.32),
     )
     const height = 0.67 * Math.cos(bend) - 0.25 * seating
     const lean = prying
       ? reach * 0.48 - pull * 0.22
       : reach * (reachingWater ? (filling ? 1.09 : 1.22) : gesture === 'search' ? 0.72 : 0.24)
-    torso.rotation.x += (Math.max(lean, crouch * 1.03) - torso.rotation.x) * blend
+    torso.rotation.x += (Math.max(lean, crouch * 0.44) - torso.rotation.x) * blend
+    torso.position.z = -0.36 * crouch
     torso.position.y +=
       (height + 0.012 * breath + 0.031 * Math.abs(swing) - torso.position.y) * blend
     torso.rotation.y = 0.095 * swing
@@ -299,6 +300,7 @@ export function createPlayer(
       knee.rotation.x += (lift * 2 + 1.38 * seating - knee.rotation.x) * blend
       leg.position.y +=
         (height + 0.064 * Math.max(0, -side * Math.cos(phase)) * stride - leg.position.y) * blend
+      leg.position.z = torso.position.z
       let extension = reach * (1.4 + side * beat * 0.22)
       if (gesture === 'door') extension = reach * (1.85 - progress * 0.65 + side * 0.28)
       if (bottleDrink || gesture === 'craft' || prying) extension = 0
@@ -309,7 +311,7 @@ export function createPlayer(
         extension = 0.12 + 0.76 * t * t * (3 - 2 * t)
       }
       arm.position.y = torso.position.y + 0.5 * Math.cos(torso.rotation.x)
-      arm.position.z = 0.5 * Math.sin(torso.rotation.x)
+      arm.position.z = torso.position.z + 0.5 * Math.sin(torso.rotation.x)
       arm.rotation.x +=
         (torso.rotation.x -
           side * swing * (carries ? 0.17 : 0.47) +

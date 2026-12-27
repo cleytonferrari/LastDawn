@@ -783,6 +783,13 @@ test('a placa permite abaixar entre os postes, com espaço real para a malha do 
   const panel = { x: 20.15, z: -1.147, width: 1.93, depth: 0.065, bottom: 1.3 }
   const p = player.position
   const vertex = Vector3.Zero()
+  for (const side of [-1, 1]) {
+    assert.equal(
+      traversal.ducking({ ...panel, x: panel.x + side * (panel.width / 2 + 0.01), y: 0 }),
+      0,
+    )
+    assert.equal(traversal.ducking({ ...panel, z: panel.z + side * 0.6, y: 0 }), 0)
+  }
   let peak = 0
   for (const approach of [-1, 1]) {
     player.reset()
