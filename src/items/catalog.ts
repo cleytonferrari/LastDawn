@@ -128,6 +128,30 @@ export const catalog = {
     usable: false,
     campaign: true,
   },
+  'water-filter': {
+    name: 'Filtro de campo',
+    description: 'Um filtro reutilizável. Leve-o ao lago para encher garrafas com água tratada.',
+    category: 'tool',
+    icon: 'items/water-filter.svg',
+    maxStack: 1,
+    usable: false,
+  },
+  'treated-water': {
+    name: 'Garrafa com água tratada',
+    description: 'A marca clara distingue esta garrafa, que recupera mais hidratação.',
+    category: 'consumable',
+    icon: 'items/treated-water.svg',
+    maxStack: 5,
+    usable: true,
+  },
+  kindling: {
+    name: 'Lenha preparada',
+    description: 'Um feixe para reacender a fogueira do acampamento e recuperar energia.',
+    category: 'material',
+    icon: 'items/kindling.svg',
+    maxStack: 5,
+    usable: false,
+  },
 } as const satisfies Record<string, Definition>
 
 export type ItemId = keyof typeof catalog

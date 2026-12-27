@@ -10,6 +10,7 @@ import { createScreens } from './ui/screens'
 import { bindClock } from './ui/clock'
 import { bindInteraction } from './ui/interaction'
 import { bindObjectives } from './ui/objectives'
+import { chapterOpening } from './world/chapterProgress'
 import { WorldTime } from './world/time'
 import { Wind } from './world/wind'
 import { entrance } from './entities/container'
@@ -24,14 +25,39 @@ import { bindResourceDebug } from './ui/resourceDebug'
 import { bindTruckDebug } from './ui/truckDebug'
 import { bindTransfer } from './ui/transfer'
 import { bindCrafting } from './ui/crafting'
-import { container, house, workbench, workshop, workshopDoor, workshopFloor } from './world/layout'
+import {
+  campsite,
+  container,
+  fuelStation,
+  house,
+  roadZ,
+  shoreDistance,
+  workbench,
+  workshop,
+  workshopDoor,
+  workshopFloor,
+  wreck,
+} from './world/layout'
 import { houseDoor, houseFloor, towerCabin, towerDoor } from './world/roomLayout'
 import { barrier, platforms } from './world/traversal'
 import { chapterHandoff, departureFrame } from './world/chapterDeparture'
+import { readCheckpoint, writeCheckpoint, type Checkpoint } from './world/checkpoint'
+import { shelter } from './world/fieldNotes'
 
 export async function initialize(advance: () => Promise<void>) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
   const fps = document.querySelector('#fps')!
+  const survivalStatus = document.querySelector<HTMLElement>('#survival-status')!
+  const regionName = document.querySelector('#region-name')!
+  const regions = [
+    { ...house, name: 'Casa abandonada', radius: 2.48 },
+    { ...container, name: 'Contêiner', radius: 2.64 },
+    { ...workshop, name: 'Oficina', radius: 2.78 },
+    { ...campsite, name: 'Acampamento', radius: 2.5 },
+    { ...shelter, name: 'Abrigo improvisado', radius: 1.24 },
+    { ...fuelStation, name: 'Posto de combustível', radius: 2.78 },
+    { ...wreck, name: 'Veículo sucateado', radius: 1.7 },
+  ]
   const { engine, scene, shadows, illuminate } = createRenderer(canvas)
   const time = new WorldTime()
   const wind = new Wind()
@@ -60,7 +86,7 @@ export async function initialize(advance: () => Promise<void>) {
       },
       (effect, point) => audio.play(effect, 'interactions', point),
     )
-  const { interactions, doorways, traversal, truck } = actions
+  const { interactions, doorways, traversal, truck, survival } = actions
   const houseLock = doorways.find(({ id }) => id === 'house-entry')?.lock
   function pryingLock() {
     if (interactions.activeAction?.gesture === 'pry')
@@ -120,6 +146,12 @@ export async function initialize(advance: () => Promise<void>) {
       return removed
     },
     actionView.notify,
+    (item) => {
+      if (screens.flow.screen !== 'inventory') return 'Abra a mochila para consumir.'
+      const blocker = actions.useItem(item, player.position, player.yaw)
+      if (!blocker) screens.send('back')
+      return blocker
+    },
   )
   const transfer = bindTransfer(inventory, audio, pack.refresh, actionView.notify)
   const crafting = bindCrafting(inventory, audio, (id) => {
@@ -147,20 +179,46 @@ export async function initialize(advance: () => Promise<void>) {
   const chapterSummary = document.querySelector('#chapter-end-summary')!
   const roadBarrier = scene.getMeshByName('barrier')!
   let barrierMoved = false
+  const saveButton = document.querySelector<HTMLButtonElement>('#save-checkpoint')!
+  const loadButton = document.querySelector<HTMLButtonElement>('#load-checkpoint')!
+  const saveStatus = document.querySelector('#checkpoint-status')!
+  const menuStatus = document.querySelector<HTMLElement>('#checkpoint-menu-status')!
+  const storage = {
+    getItem: (name: string) => localStorage.getItem(name),
+    setItem: (name: string, value: string) => localStorage.setItem(name, value),
+  }
+  const loaded = readCheckpoint(storage, inventory.capacity)
+  let saved = loaded.state
+  loadButton.hidden = !saved
+  menuStatus.hidden = !loaded.error
+  menuStatus.textContent = loaded.error ?? ''
   const screens = createScreens(
-    () => {
-      player.reset()
-      actions.reset()
+    (continuing) => {
+      const checkpoint = continuing ? saved : undefined
+      player.reset(checkpoint?.player)
+      regionName.textContent = 'Estrada'
+      if (checkpoint) {
+        actions.loadCheckpoint(checkpoint.world)
+        traversal.platform = checkpoint.player.level ?? undefined
+        traversal.crouched = checkpoint.player.crouched
+      } else actions.reset()
+      survivalStatus.hidden = true
       craftStock.setEnabled(false)
       truckDebug?.reset()
       actionView.reset()
+      actionView.notify(checkpoint ? 'Partida restaurada.' : chapterOpening, 5500)
       camera.reset(player.position)
       interior.reset()
       camera.setInterior(0)
       input.reset()
       time.reset()
+      if (checkpoint) time.restore(checkpoint.totalMinutes)
       clock.reset()
       pack.reset()
+      if (checkpoint) {
+        inventory.restore(checkpoint.inventory)
+        pack.refresh()
+      }
       inventoryDebug.reset()
       resourceDebug?.reset()
       previousGesture = ''
@@ -179,6 +237,7 @@ export async function initialize(advance: () => Promise<void>) {
       fade(player.position, 1, false, 0)
     },
     (playing) => {
+      if (playing) saveStatus.textContent = ''
       audio.setPlaying(playing || screens.flow.screen === 'departure')
       input.clearAction()
       if (playing) inventoryDebug.update()
@@ -190,8 +249,40 @@ export async function initialize(advance: () => Promise<void>) {
     transfer,
     crafting,
     () => audio.play('menu', 'interface'),
-    bindObjectives(actions.chapter, inventory, truck),
+    bindObjectives(actions.chapter, inventory, truck, actions.resources),
   )
+  saveButton.onclick = () => {
+    if (screens.flow.screen !== 'pause') return
+    if (
+      traversal.passage ||
+      interactions.busy ||
+      truck.cabin !== 'outside' ||
+      doorways.some(({ door }) => door.moving)
+    ) {
+      saveStatus.textContent = 'Termine a ação e saia da cabine para salvar.'
+      return
+    }
+    const { x, y, z } = player.position
+    const state: Checkpoint = {
+      player: {
+        x,
+        y,
+        z,
+        yaw: Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw)),
+        level: traversal.platform ?? null,
+        crouched: traversal.crouched,
+      },
+      totalMinutes: time.totalMinutes,
+      inventory: inventory.snapshot(),
+      world: actions.checkpoint(),
+    }
+    if (writeCheckpoint(storage, state)) {
+      saved = state
+      loadButton.hidden = false
+      menuStatus.hidden = true
+      saveStatus.textContent = 'Partida salva neste navegador.'
+    } else saveStatus.textContent = 'Não foi possível salvar neste navegador.'
+  }
   const clock = bindClock(time, wind, () => screens.flow.playing)
   document.addEventListener('visibilitychange', () => clock.frames.interrupt())
   const input = createInputManager(canvas, camera.project, screens, camera.rotation)
@@ -284,13 +375,34 @@ export async function initialize(advance: () => Promise<void>) {
     const { x, z } = position
     const passage = traversal.passage
     const cabinActive = truck.cabin !== 'outside'
+    let crouchNotice: string | undefined
+    if (direction.toggleCrouch && !passage && !cabinActive && !traversal.toggleCrouch(position))
+      crouchNotice = 'Saia debaixo do abrigo antes de se levantar.'
     if (cabinActive) truck.updateCabin(position, seconds, actions.driverDoor)
-    else traversal.update(position, direction, seconds, player.yaw)
+    else {
+      const pace = traversal.passage ? 1 : survival.pace * (traversal.crouched ? 0.64 : 1)
+      traversal.update(
+        position,
+        { x: direction.x * pace, z: direction.z * pace },
+        seconds,
+        player.yaw,
+      )
+    }
     let dx = cabinActive ? 0 : position.x - x,
       dz = cabinActive ? 0 : position.z - z
     const moving = Math.hypot(dx, dz) > 1e-6
+    actions.updateSurvival(seconds, cabinActive ? 0 : Math.hypot(dx, dz))
+    const condition = [
+      survival.hydration < 42 && `Sede · ${Math.round(survival.hydration)}%`,
+      survival.energy < 37 && `Energia baixa · ${Math.round(survival.energy)}%`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    if (survivalStatus.textContent !== condition) survivalStatus.textContent = condition
+    survivalStatus.hidden = !condition
     const previousAction = interactions.activeAction?.gesture
     const previousLock = pryingLock()
+    const hadDiagnosis = actions.chapter.has('truck-inspected')
     const message = interactions.update(
       position,
       moving ? Math.atan2(dx, dz) : player.yaw,
@@ -305,6 +417,21 @@ export async function initialize(advance: () => Promise<void>) {
       dz = position.z - z
     }
     const walking = Math.hypot(dx, dz) > 1e-6
+    if (walking || cabinActive || passage) {
+      const landmark = regions.find(
+        ({ x, z, radius }) => Math.hypot(position.x - x, position.z - z) < radius,
+      )
+      const region =
+        traversal.platform === 'tower'
+          ? 'Posto de vigia'
+          : (landmark?.name ??
+            (shoreDistance(position.x, position.z) < 0.66
+              ? 'Lago'
+              : Math.abs(position.z - roadZ) < 1.85
+                ? 'Estrada'
+                : 'Posto de vigia'))
+      if (regionName.textContent !== region) regionName.textContent = region
+    }
     if (truck.engineRunning) {
       departureZoom = camera.zoom
       camera.rotation.setTarget(0)
@@ -333,13 +460,19 @@ export async function initialize(advance: () => Promise<void>) {
         activeDoor = doorway
     }
     const isCrafting = interactions.activeAction?.gesture === 'craft'
+    const isAssembling = interactions.activeAction?.gesture === 'assemble'
     const activeLock = pryingLock()
     const boardGesture = actions.boardGesture
     const inCabin = truck.cabin !== 'outside'
     truckView.setFuelPortOpen(interactions.activeAction?.gesture === 'refuel-truck')
     if (craftStock.isEnabled() !== isCrafting) craftStock.setEnabled(isCrafting)
     let resourceNotice: string | undefined
-    if (previousAction === 'craft' && !isCrafting && !message)
+    if (
+      (previousAction === 'craft' || previousAction === 'assemble') &&
+      !isCrafting &&
+      !isAssembling &&
+      !message
+    )
       resourceNotice = 'Fabricação cancelada.'
     if (previousLock && !activeLock && !message) resourceNotice = 'Abertura cancelada.'
     if (
@@ -347,12 +480,23 @@ export async function initialize(advance: () => Promise<void>) {
       !message &&
       (previousAction === 'install-battery' ||
         previousAction === 'fill-fuel-can' ||
-        previousAction === 'refuel-truck')
+        previousAction === 'refuel-truck' ||
+        previousAction === 'drink-water' ||
+        previousAction === 'eat' ||
+        previousAction === 'camp-rest')
     )
       resourceNotice = 'Operação cancelada.'
     const doorNotice = !clear && !doorBlocked ? 'Afaste-se das portas.' : undefined
     doorBlocked = !clear
-    actionView.update(direction.gamepad, message ?? resourceNotice ?? doorNotice)
+    const firstDiagnosis = !hadDiagnosis && actions.chapter.has('truck-inspected')
+    const objectiveNotice =
+      firstDiagnosis && message
+        ? `${message} Consulte os objetivos ${direction.gamepad ? 'no menu de pausa' : 'com J'}.`
+        : undefined
+    actionView.update(
+      direction.gamepad,
+      objectiveNotice ?? message ?? resourceNotice ?? doorNotice ?? crouchNotice,
+    )
     const traversalPose = traversal.passage ?? passage
     const gesture =
       (inCabin ? 'truck-seat' : undefined) ??
@@ -380,6 +524,7 @@ export async function initialize(advance: () => Promise<void>) {
       inCabin || traversalPose ? 0 : traversal.ducking(position),
       inCabin ? truck : undefined,
       actions.driverDoor.moving ? Math.sin(Math.PI * actions.driverDoor.progress) : 0,
+      interactions.activeAction?.heldItem,
     )
     audio.listener = position
     audio.update(time.decimalHour, wind.strength)
@@ -389,7 +534,12 @@ export async function initialize(advance: () => Promise<void>) {
       Math.floor((oldPhase + Math.PI / 2) / Math.PI) !==
         Math.floor((player.stridePhase + Math.PI / 2) / Math.PI)
     )
-      audio.play(surfaceAt(position, traversal.platform, steps), 'footsteps', position)
+      audio.play(
+        surfaceAt(position, traversal.platform, steps),
+        'footsteps',
+        position,
+        traversal.crouched ? 0.58 : 1,
+      )
     const current = gesture ?? ''
     if (current !== previousGesture) previousProgress = current === 'climb' ? progress : 0
     if (
@@ -423,7 +573,10 @@ export async function initialize(advance: () => Promise<void>) {
         ? 'water'
         : current === 'search'
           ? 'search'
-          : current === 'install-battery'
+          : current === 'install-battery' ||
+              current === 'eat' ||
+              current === 'assemble' ||
+              current === 'camp-rest'
             ? 'hands'
             : undefined
     if (actionSound && Math.floor(previousProgress * 5) !== Math.floor(progress * 5))

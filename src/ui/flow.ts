@@ -13,6 +13,8 @@ export type Screen =
 export type Action =
   | 'ready'
   | 'start'
+  | 'load'
+  | 'save'
   | 'pause'
   | 'resume'
   | 'help'
@@ -28,14 +30,14 @@ export type Action =
 
 export function createFlow() {
   let screen: Screen = 'loading'
-  let origin: 'menu' | 'pause' = 'menu'
+  let origin: 'menu' | 'pause' | 'playing' = 'menu'
   function send(action: Action) {
     switch (screen) {
       case 'loading':
         if (action === 'ready') screen = 'menu'
         break
       case 'menu':
-        if (action === 'start') screen = 'playing'
+        if (action === 'start' || action === 'load') screen = 'playing'
         if (action === 'help') {
           origin = 'menu'
           screen = 'help'
@@ -46,6 +48,10 @@ export function createFlow() {
         if (action === 'inventory') screen = 'inventory'
         if (action === 'transfer') screen = 'transfer'
         if (action === 'crafting') screen = 'crafting'
+        if (action === 'objectives') {
+          origin = 'playing'
+          screen = 'objectives'
+        }
         if (action === 'depart') screen = 'departure'
         break
       case 'inventory':
@@ -60,7 +66,10 @@ export function createFlow() {
       case 'pause':
         if (action === 'resume' || action === 'back' || action === 'options') screen = 'playing'
         if (action === 'menu') screen = 'menu'
-        if (action === 'objectives') screen = 'objectives'
+        if (action === 'objectives') {
+          origin = 'pause'
+          screen = 'objectives'
+        }
         if (action === 'help') {
           origin = 'pause'
           screen = 'help'
@@ -70,7 +79,7 @@ export function createFlow() {
         if (action === 'back' || action === 'options') screen = origin
         break
       case 'objectives':
-        if (action === 'back' || action === 'options') screen = 'pause'
+        if (action === 'back' || action === 'options' || action === 'objectives') screen = origin
         break
       case 'departure':
         if (action === 'finish') screen = 'chapter-end'

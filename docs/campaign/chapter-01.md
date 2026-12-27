@@ -207,3 +207,73 @@ seguinte depende da aprovação da entrega. Commits e merges requerem aprovaçã
   requisitos da partida, o farol, o percurso, o estado de continuação e a volta ao
   menu. A Etapa I ainda requer partidas completas no navegador, incluindo DualSense
   físico, FPS e duração da campanha.
+
+### Etapa I — validação antes do polimento
+
+Os dois testes `capítulo 01: do saque à saída` em `tests/terrain.test.mjs` usam a
+mesma mochila e o mesmo mundo ao longo de cada percurso. Um começa pelas tentativas
+de partida; o outro abastece e instala a bateria antes de buscar a chave. Ambos
+transferem os itens dos recipientes, fabricam a ferramenta, abrem os acessos e
+conferem o estado levado para Vila Nova. O teste abrevia o deslocamento entre
+locais e consulta o quadro final da saída. Não mede tempo de jogo nem FPS.
+
+Validação manual pendente:
+
+| Partida                                               | O que observar                                                                                                                                                                                                                                  |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Teclado, primeira exploração, sem consultar o roteiro | Cronometrar do início ao fim, anotar o tempo até a primeira tentativa de partida e onde faltaram pistas. Comparar a duração com a meta experimental de 15–25 min.                                                                               |
+| DualSense, ferramentas primeiro                       | Trocar de dispositivo durante a exploração, abastecer antes da bateria, buscar a chave por último e verificar a saída, o retorno ao menu e o reinício.                                                                                          |
+| Recuperação                                           | Encher a mochila antes da busca, liberar espaço, guardar a chave em outro recipiente e recuperá-la. Cancelar a fabricação e o abastecimento e conferir as quantidades.                                                                          |
+| Câmera e desempenho                                   | Conferir a maquete nas quatro orientações a 100%, entradas e interiores à noite, visibilidade do motorista e percurso da saída. Em F2 a 30×, comparar médias dos quatro períodos com posição e zoom fixos, registrando resolução e dispositivo. |
+
+### Plano de melhorias após a validação
+
+Validar cada entrega antes de iniciar a seguinte. Preservar os dois percursos acima.
+
+1. **Abertura e pistas:** motivar a inspeção da caminhonete, reconhecer materiais já encontrados e indicar como recuperar itens movidos. Conferir as pistas com a mochila cheia e em ordem alternativa.
+2. **Oficina, posto e estrada:** identificar funções pela fachada, sinalização e desgaste. Detalhar a caminhonete, mantendo as aproximações, o agachamento sob a placa e a pista de saída livres.
+3. **Histórias no cenário:** diferenciar casa, acampamento, contêiner e lago com vestígios de ocupação. Verificar os recortes, as margens acessíveis e as colisões.
+4. **Câmera e interface:** preservar a visão geral inicial, testar aproximação opcional, ocultação de controles e FPS, acesso a objetivos, notificações e nomes das regiões.
+5. **Ambiente:** integrar movimento e sons locais ao vento, horário e mixer. Comparar FPS, repetição dos sons e comportamento em pausa.
+6. **Mochila e consumo:** distinguir recipientes vazios, organizar itens, preservar atalhos e tornar água e alimentos úteis. Validar o retorno da garrafa vazia com mochila cheia.
+7. **Fabricação:** ampliar receitas e indicar materiais conhecidos. Conferir capacidade, cancelamento e preservação das ferramentas.
+8. **Exploração opcional:** documentos, esconderijos e passagens agachadas. Manter a campanha concluível sem colecionáveis e validar os controles.
+9. **Salvamento local:** restaurar mundo, personagem, recursos, descobertas e veículo. Testar recarga, dados incompatíveis e nova partida.
+
+#### Polimento implementado
+
+- A primeira cena sugere inspecionar a caminhonete. As pistas da oficina reconhecem
+  ferramentas encontradas fora de ordem e procuram itens conhecidos no chão ou
+  nos recipientes atuais. Os objetivos podem ser abertos sem passar pela pausa.
+- A oficina e o posto usam sinalização integrada às malhas. A estrada tem vestígios
+  perto da caminhonete; a casa, o acampamento, o contêiner e o lago receberam detalhes
+  de ocupação. A decoração nova preserva as aproximações e os colisores da campanha.
+- O HUD mostra a região atual, oferece três enquadramentos no percentual do zoom
+  e permite ocultar o contador de FPS pelo F2. Recipientes já revistados sinalizam
+  quando estão vazios. A organização da mochila agrupa pilhas sem perder atalhos
+  ou itens equipados. O ambiente tem sons pontuais com distância e vento.
+
+#### Sobrevivência, exploração opcional e salvamento
+
+- Hidratação e energia caem durante a exploração. Valores baixos reduzem a velocidade
+  a pé, sem morte nem bloqueio da missão. Na mochila, **Comer** e **Beber** iniciam uma
+  ação que pode ser cancelada com movimento. A garrafa vazia volta à mochila ou cai
+  num ponto alcançável se não houver espaço. Na margem, beber do lago continua disponível.
+- Na bancada, **Filtro de campo** usa tecido e sucata e permite encher garrafas com
+  água tratada. **Lenha preparada** usa madeira e tecido; pode ser usada na fogueira
+  do acampamento para recuperar energia. As duas receitas são opcionais. Os detalhes
+  da mochila indicam em quais receitas o item selecionado é utilizado.
+- Quatro documentos podem ser lidos e revisitados no diário. Um deles fica em um
+  abrigo com suprimentos. Use **C** ou **R3** para se agachar. O personagem permanece
+  abaixado enquanto não houver altura para se levantar.
+- **Pausa → Salvar partida** grava um slot local neste navegador. No menu, **Continuar
+  partida salva** restaura a posição, o horário, as condições do sobrevivente, a mochila,
+  o saque e os itens no chão, as portas, as descobertas e os reparos do veículo. O
+  ponto é gravado fora da cabine, de travessias e de ações em andamento. **Iniciar jogo**
+  não apaga o save; **Salvar partida** substitui o slot.
+- Os testes exercitam cancelamento de consumo, mochila cheia, fabricação, retorno da
+  garrafa, acesso ao abrigo, reconstituição do mundo e rejeição de saves incompatíveis.
+  Os dois percursos da campanha continuam passando sem usar as mecânicas opcionais.
+
+Ainda falta validar a leitura visual e sonora no navegador, o ritmo das condições do
+sobrevivente, o salvamento após recarga da página e os controles com DualSense físico.

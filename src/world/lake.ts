@@ -11,6 +11,27 @@ export function buildLake(shapes: Shapes, obstacles: Obstacle[], rocks: Rock[]) 
   for (const part of lake) {
     obstacles.push({ ...part, radius: part.radius + 0.06 })
   }
+  // Restos do deque dentro da área já bloqueada pela água.
+  shapes.group('lake-jetty', false)
+  for (const [x, z] of [
+    [8.14, 5.43],
+    [8.92, 5.43],
+    [8.14, 5.75],
+    [8.92, 5.75],
+  ]) {
+    const ground = groundHeight(x, z)
+    const height = 0.11 - ground
+    box('#6e6048', x, ground + height / 2, z, 0.087, height, 0.089)
+  }
+  box('#756247', 8.53, 0.09, 5.43, 0.99, 0.082, 0.079)
+  box('#665a46', 8.53, 0.09, 5.75, 0.99, 0.07, 0.079)
+  for (const [x, angle, length] of [
+    [8.07, -0.12, 0.55],
+    [8.28, 0.04, 0.49],
+    [8.52, -0.08, 0.27],
+    [8.93, 0.16, 0.54],
+  ])
+    box('#98815f', x, 0.146, 5.56, 0.16, 0.051, length).rotation.y = angle
   shapes.group('glints', false)
   for (const [x, z, size] of [
     [8, 1.5, 0.48],

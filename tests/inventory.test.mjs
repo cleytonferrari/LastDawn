@@ -9,11 +9,11 @@ test('catálogo define pilhas e uso futuro; mochila tem 12 espaços configuráve
   assert.equal(new Inventory().capacity, 12)
   assert.deepEqual(
     itemIds.map((id) => catalog[id].maxStack),
-    [20, 20, 5, 5, 5, 20, 1, 1, 1, 1, 1, 1, 1],
+    [20, 20, 5, 5, 5, 20, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5],
   )
   assert.deepEqual(
     itemIds.filter((id) => catalog[id].usable),
-    ['canned-food', 'water-bottle'],
+    ['canned-food', 'water-bottle', 'treated-water'],
   )
   assert.equal(new Inventory(16).capacity, 16)
   for (const invalid of [0, -1, 2.5, NaN]) assert.throws(() => new Inventory(invalid), RangeError)
@@ -253,4 +253,19 @@ test('o analógico navega pelos dois eixos na mochila e o direcional tem priorid
   assert.equal(read(pad(-0.8), false, true), 'left')
   assert.equal(read(pad(), false), undefined)
   assert.equal(read(pad(0.8), false), undefined)
+})
+test('organizar reúne pilhas sem perder itens, atalho ou equipamento', () => {
+  const pack = new Inventory(5)
+  pack.add('wood', 10)
+  pack.split(0, 3, 4)
+  pack.add('hammer', 1)
+  pack.link(2, 'hammer')
+  pack.equipQuick(2)
+  pack.organize()
+  assert.equal(pack.occupied, 2)
+  assert.equal(pack.quantity('wood'), 10)
+  assert.equal(pack.equipped, 'hammer')
+  assert.equal(pack.selectedQuickSlot, 2)
+  assert.equal(pack.quick(2).id, 'hammer')
+  assert.equal(pack.slot(2), undefined)
 })

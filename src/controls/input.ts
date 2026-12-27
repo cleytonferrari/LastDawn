@@ -26,6 +26,7 @@ export function createInputManager(
   const menuKey = createMenuReader()
   let pending = false
   let alternate = false
+  let crouch = false
   let gamepad = false
   let stickHeld = false
   window.addEventListener('keydown', (event) => {
@@ -38,11 +39,13 @@ export function createInputManager(
     if (playing() && !event.repeat && !event.defaultPrevented) {
       if (event.code === 'KeyQ') rotation.turn(-1)
       if (event.code === 'KeyR') rotation.turn(1)
+      if (event.code === 'KeyC') crouch = true
     }
   })
   window.addEventListener('blur', () => {
     pending = false
     alternate = false
+    crouch = false
   })
   const indicator = document.querySelector<HTMLElement>('#gamepad')!
   function update(seconds: number) {
@@ -69,14 +72,21 @@ export function createInputManager(
     if (pending || alternate || keyboard().size) gamepad = false
     const interact = pending || cross
     const secondary = alternate || key === 'alternate'
-    pending = alternate = false
-    if (key && focused && !cross) screens.command(key)
+    const toggleCrouch = crouch || key === 'crouch'
+    pending = alternate = crouch = false
+    if (key && focused && !cross && key !== 'crouch') screens.command(key)
     if (!focused || !playing()) {
       keyboard().clear()
-      return { x: 0, z: 0, interact: false, secondary: false, gamepad }
+      return { x: 0, z: 0, interact: false, secondary: false, toggleCrouch: false, gamepad }
     }
     if (pad.zoom) zoom.change(pad.zoom * 60 * seconds)
-    return { ...direction(keyboard(), pad, rotation.angle), interact, secondary, gamepad }
+    return {
+      ...direction(keyboard(), pad, rotation.angle),
+      interact,
+      secondary,
+      toggleCrouch,
+      gamepad,
+    }
   }
   return {
     update,
@@ -85,6 +95,7 @@ export function createInputManager(
     clearAction: () => {
       pending = false
       alternate = false
+      crouch = false
       keyboard().clear()
     },
   }

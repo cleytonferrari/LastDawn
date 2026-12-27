@@ -86,4 +86,9 @@ export class WorldTime {
     this.rate = 1
     this.previous = undefined
   }
+
+  restore(totalMinutes: number) {
+    this.reset()
+    this.minutes = this.baseMinutes = totalMinutes
+  }
 }

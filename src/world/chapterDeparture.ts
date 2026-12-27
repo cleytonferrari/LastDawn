@@ -1,4 +1,4 @@
-import { type Inventory, quickSlots } from '../items/inventory.ts'
+import type { Inventory } from '../items/inventory.ts'
 import { chapterExit, truckPosition } from './layout.ts'
 import { groundHeight } from './terrain.ts'
 import { truckAccess, type TruckRecovery } from './truck.ts'
@@ -69,15 +69,7 @@ export function chapterHandoff(
     destination: 'Vila Nova',
     totalMinutes: time.totalMinutes,
     player: { ...frame.driver },
-    inventory: {
-      slots: Array.from({ length: pack.capacity }, (_, index) => {
-        const stack = pack.slot(index)
-        return stack ? { ...stack } : null
-      }),
-      shortcuts: Array.from({ length: quickSlots }, (_, index) => pack.quick(index)?.id ?? null),
-      selectedShortcut: pack.selectedQuickSlot,
-      equipped: pack.equipped ?? null,
-    },
+    inventory: pack.snapshot(),
     truck: {
       x: frame.x,
       y: frame.y,

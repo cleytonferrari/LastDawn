@@ -9,17 +9,27 @@ export function bindZoom(
 ) {
   const plus = document.querySelector<HTMLButtonElement>('#in')!
   const minus = document.querySelector<HTMLButtonElement>('#out')!
-  const level = document.querySelector<HTMLOutputElement>('#level')!
+  const level = document.querySelector<HTMLButtonElement>('#level')!
+  const controls = level.closest('.zoom')!
+  let idleTimer: number | undefined
   let percent = initialZoom
   function change(delta: number) {
     percent = Math.max(minimumZoom, Math.min(maximumZoom, percent + delta))
-    level.value = `${Math.round(percent)}%`
+    level.textContent = `${Math.round(percent)}%`
+    controls.classList.remove('idle')
+    window.clearTimeout(idleTimer)
+    idleTimer = window.setTimeout(() => controls.classList.add('idle'), 4800)
     plus.disabled = percent === maximumZoom
     minus.disabled = percent === minimumZoom
     project(percent / 100)
   }
   plus.onclick = () => change(10)
   minus.onclick = () => change(-10)
+  const cycle = () => {
+    const next = [minimumZoom, 175, maximumZoom].find((step) => step > Math.round(percent))
+    change((next ?? minimumZoom) - percent)
+  }
+  level.onclick = cycle
   const reset = () => change(initialZoom - percent)
   document.querySelector<HTMLButtonElement>('#reset')!.onclick = reset
   canvas.addEventListener(
@@ -32,10 +42,12 @@ export function bindZoom(
     { passive: false },
   )
   window.addEventListener('keydown', (event) => {
-    if (!playing() || event.ctrlKey || event.metaKey || event.altKey) return
+    if (!playing() || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented)
+      return
     if (event.key === '+' || event.key === '=') change(10)
     if (event.key === '-') change(-10)
     if (event.key === '0') reset()
+    if (event.code === 'KeyV' && !event.repeat) cycle()
   })
   return { change, reset }
 }

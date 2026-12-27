@@ -244,11 +244,20 @@ export function abandonedHouse(shapes: Shapes) {
     box(timber, houseCupboard.x, y, houseCupboard.z - 0.285, 0.58, 0.27, 0.04)
     box('#a5947b', houseCupboard.x, y, houseCupboard.z - 0.318, 0.12, 0.033, 0.04)
   }
+  for (const dx of [-0.13, 0.09])
+    cylinder('#ac9d80', houseCupboard.x + dx, 1.679, houseCupboard.z, 0.18, 0.024, 0.15, 8)
+  cylinder('#8b816c', houseCupboard.x + 0.09, 1.729, houseCupboard.z, 0.095, 0.078, 0.084, 7)
   group('house-chest')
   box('#77634a', houseChest.x, 0.4, houseChest.z, houseChest.width, 0.44, houseChest.depth)
   box('#958066', houseChest.x, 0.65, houseChest.z, 0.83, 0.08, 0.68).rotation.z = 0.036
   for (const side of [-1, 1])
     box(timber, houseChest.x + side * 0.27, 0.43, houseChest.z - 0.339, 0.075, 0.41, 0.03)
+  box('#6f5c48', houseChest.x + 0.18, 0.702, houseChest.z + 0.13, 0.27, 0.027, 0.22).rotation.y =
+    -0.14
+  box('#b5a688', houseChest.x + 0.18, 0.719, houseChest.z + 0.13, 0.22, 0.008, 0.175).rotation.y =
+    -0.14
+  box('#665d4b', houseChest.x + 0.177, 0.724, houseChest.z + 0.135, 0.16, 0.005, 0.12).rotation.y =
+    -0.14
   group('house-workbench')
   box(wood, houseBench.x, 0.91, houseBench.z, houseBench.width, 0.089, houseBench.depth)
   for (const side of [-1, 1])

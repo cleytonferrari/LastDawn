@@ -10,6 +10,7 @@ import {
   towerTable,
 } from './roomLayout.ts'
 import { platforms } from './traversal.ts'
+import { shelter } from './fieldNotes.ts'
 
 type Loot = readonly [id: ItemId, min: number, max: number]
 const crateLoot: Loot[] = [
@@ -148,6 +149,18 @@ export const storageLayout: StorageDefinition[] = [
     stand: chapterSites['wreck-metal'],
     loot: [],
     campaignItem: 'metal-bar',
+  },
+  {
+    id: 'shelter-supplies',
+    object: 'shelter-supplies-box',
+    name: 'Caixa do abrigo',
+    capacity: 4,
+    areas: [{ x: shelter.x - 0.33, z: shelter.z + 0.33, radius: 0.42 }],
+    face: { x: shelter.x - 0.37, z: shelter.z + 0.6 },
+    loot: [
+      ['canned-food', 1, 1],
+      ['cloth', 1, 2],
+    ],
   },
 ]
 

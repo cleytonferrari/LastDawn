@@ -25,6 +25,7 @@
       <div class="title-block">
         <h1><img src="/dawn.svg" alt="" /><span>Primeiro Amanhecer</span></h1>
         <div class="actions">
+          <button id="load-checkpoint" data-action="load" hidden>Continuar partida salva</button>
           <button data-action="start">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1z" />
@@ -45,6 +46,7 @@
             Ajuda
           </button>
         </div>
+        <p id="checkpoint-menu-status" role="status" hidden></p>
       </div>
     </section>
     <section id="pause" class="layer overlay" aria-label="Pausa" inert>
@@ -54,9 +56,11 @@
         <div class="actions">
           <button data-action="resume">Continuar</button>
           <button data-action="objectives">Objetivos</button>
+          <button id="save-checkpoint" type="button" data-action="save">Salvar partida</button>
           <button data-action="help">Ajuda</button>
           <button data-action="menu">Voltar ao menu principal</button>
         </div>
+        <p id="checkpoint-status" role="status"></p>
       </div>
     </section>
     <section id="departure" class="layer" aria-label="Saída pela estrada" inert>
@@ -138,6 +142,21 @@
               <td>—</td>
             </tr>
             <tr>
+              <th>Alternar entre panorama, exploração e inspeção</th>
+              <td>V ou clique no percentual do zoom</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <th>Consultar objetivos</th>
+              <td>J ou botão Objetivos</td>
+              <td>Create (se reconhecido pelo navegador) ou menu de pausa</td>
+            </tr>
+            <tr>
+              <th>Agachar / levantar</th>
+              <td>C</td>
+              <td>R3</td>
+            </tr>
+            <tr>
               <th>Pausar / continuar</th>
               <td>Esc ou botão na tela</td>
               <td>Options</td>
@@ -161,13 +180,14 @@
         </table>
         <p>
           Use E ou Cruz para revistar recipientes, recolher itens ou encher uma garrafa. Caminhar
-          cancela a busca ou a coleta. À margem, use F ou Quadrado para beber. Na mochila, use
-          Equipar ou Guardar nas ações do item. Os atalhos também equipam ferramentas, garrafas e
-          galões. Na transferência, use Enter ou Cruz para transferir a pilha, F ou Quadrado para
-          escolher a quantidade e G ou Triângulo para recolher tudo. Use E ou Cruz nas duas pontas
-          da escada. W/S, ↑/↓ ou o analógico esquerdo controlam a subida e a descida; solte para
-          parar. Após revistar a caixa junto à estrada, interaja pela lateral para transpô-la. Na
-          pista, o mesmo comando transpõe a barreira nos dois sentidos.
+          cancela a busca, a coleta ou o consumo. À margem, use F ou Quadrado para beber. Na
+          mochila, selecione um alimento ou uma garrafa cheia e confirme Comer ou Beber. Use Equipar
+          ou Guardar nas ações do item. Os atalhos também equipam ferramentas, garrafas e galões. Na
+          transferência, use Enter ou Cruz para transferir a pilha, F ou Quadrado para escolher a
+          quantidade e G ou Triângulo para recolher tudo. Use E ou Cruz nas duas pontas da escada.
+          W/S, ↑/↓ ou o analógico esquerdo controlam a subida e a descida; solte para parar. Após
+          revistar a caixa junto à estrada, interaja pela lateral para transpô-la. Na pista, o mesmo
+          comando transpõe a barreira nos dois sentidos.
         </p>
         <div class="actions"><button data-action="back">Voltar</button></div>
       </div>
@@ -213,6 +233,8 @@
                 <button type="button" data-pack-action="unlink">Remover vínculo</button>
                 <button type="button" data-pack-action="discard">Descartar…</button>
                 <button type="button" data-pack-action="equip">Equipar</button>
+                <button type="button" data-pack-action="use">Beber</button>
+                <button type="button" data-pack-action="organize">Organizar mochila</button>
               </div>
             </div>
           </div>
@@ -342,7 +364,24 @@
               <path d="M6 7.5h4m-2-2v4m7-1h.1m2.4-2h.1" />
             </svg>
           </span>
-          <i></i><span id="fps">—</span> FPS
+          <div id="frame-rate"><i></i><span id="fps">—</span> FPS</div>
+          <button
+            id="objectives-button"
+            data-action="objectives"
+            aria-label="Consultar objetivos (J)"
+            title="Objetivos (J)"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M4 2h9v12H4zM2 5h4M2 8h4M2 11h4M8 6h3M8 9h3" />
+            </svg>
+          </button>
           <button
             id="pause-button"
             data-action="pause"
@@ -407,10 +446,14 @@
         /></label>
         <div><small>FPS MÉDIO · PERÍODO</small><span id="time-fps"></span></div>
         <button type="button" id="clear-fps">Zerar médias</button>
+        <label>Exibir FPS na partida<input id="show-frame-rate" type="checkbox" checked /></label>
       </form>
       <footer>
-        <div class="location"><small>SETOR 01</small>Posto de vigia</div>
+        <div class="location">
+          <small>SETOR 01</small><span id="region-name">Posto de vigia</span>
+        </div>
         <div id="pack-hud">
+          <div id="survival-status" hidden aria-label="Condição do sobrevivente"></div>
           <button
             type="button"
             data-action="inventory"
@@ -433,7 +476,14 @@
             ↷
           </button>
           <button id="out" aria-label="Afastar" title="Afastar (−)">−</button>
-          <output id="level">250%</output>
+          <button
+            id="level"
+            type="button"
+            aria-label="Alternar enquadramento (V)"
+            title="Alternar enquadramento (V)"
+          >
+            250%
+          </button>
           <button id="in" aria-label="Aproximar" title="Aproximar (+)">+</button>
           <button id="reset" aria-label="Restaurar zoom" title="Restaurar zoom (0)">
             <svg

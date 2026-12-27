@@ -16,6 +16,26 @@ export const recipes = {
     output: { id: 'crowbar', quantity: 1 },
     duration: 3.6,
   },
+  'field-filter': {
+    name: 'Filtro de campo',
+    materials: [
+      { id: 'cloth', quantity: 2 },
+      { id: 'scrap', quantity: 2 },
+    ],
+    tools: [],
+    output: { id: 'water-filter', quantity: 1 },
+    duration: 2.8,
+  },
+  kindling: {
+    name: 'Lenha preparada',
+    materials: [
+      { id: 'wood', quantity: 3 },
+      { id: 'cloth', quantity: 1 },
+    ],
+    tools: [],
+    output: { id: 'kindling', quantity: 1 },
+    duration: 2.2,
+  },
 } as const satisfies Record<string, Recipe>
 
 export type RecipeId = keyof typeof recipes

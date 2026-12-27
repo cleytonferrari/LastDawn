@@ -140,6 +140,12 @@ export class TruckRecovery {
     this.cabinState = 'outside'
     this.elapsed = this.seatProgress = 0
   }
+
+  restore({ batteryInstalled, fueled }: { batteryInstalled: boolean; fueled: boolean }) {
+    this.reset()
+    this.battery = batteryInstalled
+    this.fuel = fueled
+  }
 }
 
 function ease(value: number) {

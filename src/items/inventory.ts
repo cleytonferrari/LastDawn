@@ -4,6 +4,12 @@ import { canEquip, type EquippedItem } from './equipment.ts'
 export const inventoryColumns = 4
 export const quickSlots = 4
 export type Stack = Readonly<{ id: ItemId; quantity: number }>
+export type InventorySnapshot = {
+  slots: (Stack | null)[]
+  shortcuts: (ItemId | null)[]
+  selectedShortcut: number
+  equipped: EquippedItem | null
+}
 
 function validQuantity(quantity: number) {
   return Number.isSafeInteger(quantity) && quantity > 0
@@ -149,6 +155,19 @@ export class Inventory {
     return true
   }
 
+  organize() {
+    const stacks = this.#slots.filter((stack) => stack !== undefined)
+    stacks.sort(
+      (a, b) =>
+        catalog[a.id].category.localeCompare(catalog[b.id].category) ||
+        catalog[a.id].name.localeCompare(catalog[b.id].name, 'pt-BR'),
+    )
+    const ordered = new Inventory(this.capacity)
+    for (const { id, quantity } of stacks) ordered.add(id, quantity)
+    // O equipamento e os atalhos guardam IDs e não dependem da posição da pilha.
+    this.#slots = ordered.#slots
+  }
+
   split(from: number, to: number, quantity: number) {
     const source = this.slot(from)
     if (
@@ -191,6 +210,22 @@ export class Inventory {
     const id = this.quick(index)?.id
     const item = id && canEquip(id) && (selected || this.#equipped !== id) ? id : undefined
     return this.equip(item) || selected
+  }
+
+  snapshot(): InventorySnapshot {
+    return {
+      slots: this.#slots.map((stack) => (stack ? { ...stack } : null)),
+      shortcuts: this.#links.map((id) => id ?? null),
+      selectedShortcut: this.#selected,
+      equipped: this.#equipped ?? null,
+    }
+  }
+
+  restore(snapshot: InventorySnapshot) {
+    this.#slots = snapshot.slots.map((stack) => (stack ? { ...stack } : undefined))
+    this.#links = snapshot.shortcuts.map((id) => id ?? undefined)
+    this.#selected = snapshot.selectedShortcut
+    this.#equipped = snapshot.equipped ?? undefined
   }
 
   reset() {

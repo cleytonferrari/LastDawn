@@ -1,4 +1,6 @@
 import { daylight, spatial, type Point, type Surface } from './model.ts'
+import { campsite, fuelStation, house, lake, workshop } from '../world/layout.ts'
+import { towerCabin } from '../world/roomLayout.ts'
 
 export type Channel = 'ambient' | 'footsteps' | 'interactions' | 'character' | 'interface'
 export type Effect =
@@ -17,6 +19,10 @@ export type Effect =
   | 'water'
   | 'bird'
   | 'insect'
+  | 'ambient-creak'
+  | 'ambient-metal'
+  | 'ambient-fabric'
+  | 'ambient-shore'
   | 'menu'
   | 'pack-open'
   | 'pack-close'
@@ -24,6 +30,14 @@ export type Effect =
   | 'pack-confirm'
   | 'pack-invalid'
 type Settings = Record<Channel | 'master', number> & { enabled: boolean }
+const localAmbience = [
+  { position: { ...towerCabin, y: 3.25 }, effect: 'ambient-creak', wind: 0.16 },
+  { position: { ...house, y: 1.1 }, effect: 'ambient-creak', wind: 0.1 },
+  { position: { ...workshop, y: 1.4 }, effect: 'ambient-metal', wind: 0.2 },
+  { position: { ...fuelStation, y: 1.9 }, effect: 'ambient-metal', wind: 0.22 },
+  { position: { ...campsite, y: 0.65 }, effect: 'ambient-fabric', wind: 0.13 },
+  { position: { ...lake[0], y: 0 }, effect: 'ambient-shore', wind: 0 },
+] as const
 const defaults: Settings = {
   enabled: true,
   master: 0.7,
@@ -190,11 +204,22 @@ export class AudioManager {
     this.ambient?.gain.gain.setTargetAtTime(0.008 + wind * 0.025, this.context.currentTime, 1)
     if (this.context.currentTime >= this.nextNature) {
       const day = daylight(hour)
-      this.play(Math.random() < day ? 'bird' : 'insect', 'ambient')
-      this.nextNature = this.context.currentTime + 3 + Math.random() * 8
+      const { x, y, z } = this.listener
+      let nearest = 4.2
+      let local: (typeof localAmbience)[number] | undefined
+      for (const source of localAmbience) {
+        const p = source.position
+        const distance = Math.hypot(x - p.x, y - p.y, z - p.z)
+        if (wind < source.wind || distance >= nearest) continue
+        nearest = distance
+        local = source
+      }
+      if (local && Math.random() < 0.65) this.play(local.effect, 'ambient', local.position)
+      else this.play(Math.random() < day ? 'bird' : 'insect', 'ambient')
+      this.nextNature = this.context.currentTime + 5 + Math.random() * 11
     }
   }
-  play(effect: Effect, channel: Channel, position?: Point) {
+  play(effect: Effect, channel: Channel, position?: Point, loudness = 1) {
     const ctx = this.context
     if (
       !ctx ||
@@ -230,6 +255,10 @@ export class AudioManager {
       water: [1500, 0.25, 0.1],
       bird: [2200, 0.11, 0.025],
       insect: [4000, 0.09, 0.012],
+      'ambient-creak': [320, 0.42, 0.042],
+      'ambient-metal': [1660, 0.5, 0.044],
+      'ambient-fabric': [780, 0.36, 0.036],
+      'ambient-shore': [560, 0.53, 0.041],
       menu: [600, 0.045, 0.025],
       'pack-open': [930, 0.15, 0.063],
       'pack-close': [630, 0.11, 0.062],
@@ -248,12 +277,12 @@ export class AudioManager {
     }
     filter.type = 'bandpass'
     filter.frequency.value = frequency * (0.9 + Math.random() * 0.2)
-    filter.Q.value = effect === 'hammer-strike' ? 4 : tone ? 1 : 0.7
+    filter.Q.value = effect === 'hammer-strike' || effect === 'ambient-metal' ? 4 : tone ? 1 : 0.7
     const place = position ? spatial(position, this.listener) : { gain: 1, pan: 0 }
     pan.pan.value = place.pan
     gain.gain.setValueAtTime(0.0001, now)
     gain.gain.exponentialRampToValueAtTime(
-      volume * place.gain * (0.85 + Math.random() * 0.15),
+      volume * place.gain * loudness * (0.85 + Math.random() * 0.15),
       now + 0.01,
     )
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)

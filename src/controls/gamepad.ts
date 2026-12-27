@@ -8,6 +8,7 @@ export const gamepadConfig = {
     zoomOut: 6,
     zoomIn: 7,
     options: 9,
+    objectives: 8,
     confirm: 0,
     back: 1,
     interact: 0,
@@ -15,6 +16,7 @@ export const gamepadConfig = {
     quickNext: 5,
     // L3 permanece reservado.
     run: 10,
+    crouch: 11,
     alternate: 2,
     inventory: 3,
   },
@@ -35,6 +37,8 @@ export function createMenuReader() {
     for (const pad of pads) {
       if (!pad?.connected || pad.mapping !== 'standard') continue
       if (pad.buttons[options]?.pressed) current.add('options')
+      if (pad.buttons[gamepadConfig.buttons.objectives]?.pressed) current.add('objectives')
+      if (pad.buttons[gamepadConfig.buttons.crouch]?.pressed) current.add('crouch')
       if (pad.buttons[back]?.pressed) current.add('back')
       if (pad.buttons[playing ? gamepadConfig.buttons.interact : confirm]?.pressed)
         current.add('confirm')
@@ -60,8 +64,10 @@ export function createMenuReader() {
     const actions = [
       ...(playing || inInventory ? (['inventory'] as const) : []),
       'options',
+      'objectives',
       'back',
       'confirm',
+      ...(playing ? (['crouch'] as const) : []),
       'previous',
       'next',
       ...(inInventory ? (['left', 'right'] as const) : []),

@@ -4,6 +4,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { containerLatch, createDoors, createHingedDoors, entrance } from '../entities/container.ts'
 import type { createTruckView } from '../entities/truck.ts'
 import {
+  campFire,
   chapterSites,
   container,
   crates,
@@ -36,6 +37,8 @@ import {
 import { ToolLock } from './toolLock.ts'
 import { TruckRecovery, truckAccess, truckParts } from './truck.ts'
 import { ChapterProgress, type ChapterFact } from './chapterProgress.ts'
+import { Survival } from './survival.ts'
+import { fieldNotes } from './fieldNotes.ts'
 import { crateWidth } from './contacts.ts'
 import { playerRadius } from './movement.ts'
 
@@ -45,6 +48,8 @@ const campaignDiscoveries: Partial<Record<ItemId, readonly [ChapterFact, string]
   'truck-key': ['key-found', 'Encontrou a chave da caminhonete.'],
   'car-battery': ['battery-found', 'Encontrou uma bateria na bancada.'],
   'empty-fuel-can': ['fuel-can-found', 'Encontrou um galão vazio na prateleira.'],
+  hammer: ['hammer-found', 'Encontrou um martelo no acampamento.'],
+  'metal-bar': ['metal-bar-found', 'Encontrou uma barra de metal no veículo sucateado.'],
 }
 
 export function createWorldActions(
@@ -70,6 +75,7 @@ export function createWorldActions(
   let craftingRequested = false
   const truck = new TruckRecovery()
   const chapter = new ChapterProgress()
+  const survival = new Survival()
   const grounded = () => !traversal.platform && !traversal.passage && truck.cabin === 'outside'
   const onTower = () => traversal.platform === 'tower' && !traversal.passage
   const containerLock = new ToolLock('crowbar')
@@ -263,12 +269,16 @@ export function createWorldActions(
           },
         }
       },
-      label: () =>
-        `${storage.discovered ? 'Abrir' : 'Revistar'} ${name.toLocaleLowerCase('pt-BR')}`,
+      label: () => {
+        const target = name.toLocaleLowerCase('pt-BR')
+        if (!storage.discovered) return `Revistar ${target}`
+        return `Abrir ${target}${storage.inventory.occupied === 0 ? ' (sem itens)' : ''}`
+      },
       available: () =>
         (interior === 'tower' ? onTower() : grounded()) &&
         (interior !== 'container' || (!containerLock.locked && doors.open && !doors.moving)) &&
-        (interior !== 'house' || !houseLock.locked),
+        (interior !== 'house' || !houseLock.locked) &&
+        (id !== 'shelter-supplies' || traversal.crouched),
       reachable: interior
         ? (p) => {
             const room =
@@ -320,7 +330,7 @@ export function createWorldActions(
       {
         label: () => `Fabricando: ${recipe.name.toLocaleLowerCase('pt-BR')}`,
         duration: recipe.duration,
-        gesture: 'craft',
+        gesture: id === 'improvised-crowbar' ? 'craft' : 'assemble',
         execute: () => {
           const blocker = craftBlocker(pack, recipe)
           const made = !blocker && pack.exchange(recipe.materials, recipe.output)
@@ -337,33 +347,149 @@ export function createWorldActions(
     if (!started) return 'Aproxime-se da bancada de manutenção.'
   }
 
+  const canConsume = () => !traversal.passage && truck.cabin === 'outside'
+  function useItem(item: ItemId, position: { x: number; z: number }, yaw: number) {
+    if (!catalog[item].usable || !pack.quantity(item)) return 'Selecione um consumível na mochila.'
+    if (!canConsume()) return 'Encontre um lugar firme fora da cabine.'
+    if (item === 'canned-food' && survival.energy >= 100)
+      return 'Você já está com energia suficiente.'
+    if ((item === 'water-bottle' || item === 'treated-water') && survival.hydration >= 100)
+      return 'Você já está bem hidratado.'
+    const action =
+      item === 'canned-food'
+        ? {
+            label: () => 'Comendo',
+            duration: 2.2,
+            gesture: 'eat' as const,
+            heldItem: item,
+            execute: () => {
+              if (survival.energy >= 100) return 'Você já está com energia suficiente.'
+              if (!pack.remove(item, 1)?.removed) return 'Não há alimento na mochila.'
+              survival.eat(48)
+              feedback(true)
+              return 'Você comeu e recuperou energia.'
+            },
+          }
+        : item === 'water-bottle' || item === 'treated-water'
+          ? bottleAction(item, yaw)
+          : undefined
+    if (
+      !action ||
+      !interactions.startPersonal(
+        { ...action, available: canConsume, canContinue: () => pack.quantity(item) > 0 },
+        position,
+      )
+    )
+      return 'Termine a ação atual primeiro.'
+  }
+
+  function bottleAction(item: 'water-bottle' | 'treated-water', yaw: number) {
+    return {
+      label: () => 'Beber da garrafa',
+      duration: 2,
+      gesture: 'drink-water' as const,
+      heldItem: item,
+      canContinue: () => pack.quantity(item) > 0,
+      execute: (position: { x: number; z: number }) => {
+        if (survival.hydration >= 100) return 'Você já está bem hidratado.'
+        let leftOnGround = false
+        if (!pack.replaceHeldOne(item, 'empty-bottle')) {
+          const drop = traversal.dropPosition(position, yaw)
+          if (!pack.quantity(item) || !drop || !resources.place('empty-bottle', 1, drop))
+            return 'Libere espaço para a garrafa vazia.'
+          pack.remove(item, 1)
+          syncResources()
+          leftOnGround = true
+        }
+        survival.drink(item === 'treated-water' ? 66 : 42)
+        feedback(true)
+        return leftOnGround
+          ? 'Você bebeu. A garrafa vazia ficou no chão.'
+          : 'Você bebeu da garrafa.'
+      },
+    }
+  }
+
   highlights.set('lake', [water])
   interactions.register({
     id: 'lake',
     areas: lake.map(({ x, z, radius }) => ({ x, z, radius: radius + 0.94 })),
-    label: () => 'Encher garrafa',
+    label: () => (pack.quantity('water-filter') ? 'Encher com água tratada' : 'Encher garrafa'),
     align: (_p, area) => ({ face: area }),
     available: grounded,
     duration: () => (pack.quantity('empty-bottle') ? 2 : 0),
     gesture: 'fill-bottle',
     execute: () => {
       const hasBottle = pack.quantity('empty-bottle') > 0
-      const filled = pack.replaceHeldOne('empty-bottle', 'water-bottle')
+      const treated = pack.quantity('water-filter') > 0
+      const filled = pack.replaceHeldOne('empty-bottle', treated ? 'treated-water' : 'water-bottle')
       feedback(filled)
       return filled
-        ? 'Garrafa preenchida'
+        ? treated
+          ? 'Garrafa preenchida com água tratada.'
+          : 'Garrafa preenchida'
         : hasBottle
           ? 'Mochila cheia'
           : 'É preciso uma garrafa vazia'
     },
-    secondary: {
-      label: () => (pack.equipped === 'water-bottle' ? 'Beber da garrafa' : 'Beber do lago'),
-      duration: 2,
-      gesture: 'drink-water',
-      execute: () =>
-        pack.equipped === 'water-bottle' ? 'Você bebeu da garrafa.' : 'Você bebeu do lago.',
+    get secondary() {
+      const equipped = pack.equipped
+      if (equipped === 'water-bottle' || equipped === 'treated-water')
+        return bottleAction(equipped, 0)
+      return {
+        label: () => 'Beber do lago',
+        duration: 2,
+        gesture: 'drink-water' as const,
+        execute: () => {
+          if (survival.hydration >= 100) return 'Você já está bem hidratado.'
+          survival.drink(24)
+          return 'Você bebeu do lago.'
+        },
+      }
     },
   })
+  const fireMesh = meshByName('camp-fire-lit')
+  fireMesh.setEnabled(false)
+  highlights.set('camp-fire', [meshByName('camp-fire-ring')])
+  interactions.register({
+    id: 'camp-fire',
+    areas: [{ ...campFire, radius: 0.86 }],
+    available: grounded,
+    align: () => ({ face: campFire }),
+    label: () => 'Aquecer-se na fogueira',
+    duration: () =>
+      pack.quantity('kindling') && survival.energy < 100 && survival.fireSeconds <= 0 ? 3 : 0,
+    gesture: 'camp-rest',
+    execute: () => {
+      if (survival.fireSeconds > 0) return 'A fogueira ainda está acesa.'
+      if (survival.energy >= 100) return 'Você já está com energia suficiente.'
+      if (!pack.remove('kindling', 1)?.removed)
+        return 'Prepare lenha na bancada para acender a fogueira.'
+      survival.warmUp()
+      fireMesh.setEnabled(true)
+      feedback(true)
+      return 'Você se aqueceu e recuperou energia.'
+    },
+  })
+  for (const note of fieldNotes) {
+    const indoor = 'insideHouse' in note
+    highlights.set(note.id, [meshByName(indoor ? 'house-chest' : note.id)])
+    interactions.register({
+      id: note.id,
+      areas: [{ ...note.stand, radius: 0.47 }],
+      align: () => ({ face: note.point }),
+      available: () => grounded() && (!indoor || !houseLock.locked),
+      reachable: (p) =>
+        indoor
+          ? Math.abs(p.x - house.x) < house.width / 2 && Math.abs(p.z - house.z) < house.depth / 2
+          : note.id !== 'shelter-note' || traversal.crouched,
+      label: () => `Ler: ${note.title}`,
+      execute: () => {
+        chapter.readNote(note.id)
+        return `${note.title}: ${note.text}`
+      },
+    })
+  }
   for (const { id, name, door, area, onLevel, lock } of doorways) {
     if (door === driverDoor) continue
     const details = lockDetails.filter(({ state }) => state === lock?.state)
@@ -433,10 +559,13 @@ export function createWorldActions(
           door.toggle()
           return
         }
-        if (!lock.state.unlock(pack.equipped))
+        if (!lock.state.unlock(pack.equipped)) {
+          if (!pack.quantity(lock.state.tool) && chapter.record('lock-inspected'))
+            return `É preciso um ${tool}. A bancada do galpão pode ajudar.`
           return pack.quantity(lock.state.tool)
             ? `Equipe o ${tool} para abrir.`
             : `É preciso um ${tool}.`
+        }
         syncLocks()
         door.toggle()
         chapter.record(lock.state === containerLock ? 'container-opened' : 'house-opened')
@@ -607,7 +736,10 @@ export function createWorldActions(
     }
   }
 
-  function restoreResources(preserveCampaign: boolean) {
+  function restoreResources(
+    preserveCampaign: boolean,
+    saved?: ReturnType<WorldResources['snapshot']>,
+  ) {
     interactions.reset()
     opened = undefined
     craftingRequested = false
@@ -618,10 +750,11 @@ export function createWorldActions(
       highlights.delete(id)
     }
     resourceMeshes.clear()
-    resources.reset(undefined, preserveCampaign)
+    if (saved) resources.restore(saved)
+    else resources.reset(undefined, preserveCampaign)
     syncResources()
   }
-  function reset() {
+  function reset(savedResources?: ReturnType<WorldResources['snapshot']>) {
     boardsRemoved = firstBoard = boardWork = 0
     for (const { door, lock } of doorways) {
       door.reset()
@@ -631,8 +764,46 @@ export function createWorldActions(
     traversal.reset()
     truck.reset()
     chapter.reset()
+    survival.reset()
+    fireMesh.setEnabled(false)
     truckView.reset()
-    restoreResources(false)
+    restoreResources(false, savedResources)
+  }
+  function checkpoint() {
+    return {
+      chapter: chapter.snapshot(),
+      resources: resources.snapshot(),
+      doors: doorways
+        .filter(({ door }) => door !== driverDoor)
+        .map(({ id, door }) => ({ id, open: door.open })),
+      houseLocked: houseLock.locked,
+      containerLocked: containerLock.locked,
+      boardsRemoved,
+      truck: { batteryInstalled: truck.batteryInstalled, fueled: truck.fueled },
+      survival: {
+        hydration: survival.hydration,
+        energy: survival.energy,
+        fireSeconds: survival.fireSeconds,
+      },
+    }
+  }
+  function loadCheckpoint(saved: ReturnType<typeof checkpoint>) {
+    reset(saved.resources)
+    if (!saved.houseLocked) houseLock.unlock(houseLock.tool)
+    if (!saved.containerLocked) containerLock.unlock(containerLock.tool)
+    boardsRemoved = firstBoard = boardWork = saved.boardsRemoved
+    for (const { id, open } of saved.doors) {
+      if (!open) continue
+      const { door } = doorways.find((entry) => entry.id === id)!
+      door.toggle()
+      door.update(1)
+    }
+    syncLocks()
+    truck.restore(saved.truck)
+    truckView.setBatteryInstalled(saved.truck.batteryInstalled)
+    chapter.restore(saved.chapter)
+    Object.assign(survival, saved.survival)
+    fireMesh.setEnabled(survival.fireSeconds > 0)
   }
   syncResources()
   return {
@@ -643,9 +814,17 @@ export function createWorldActions(
     traversal,
     truck,
     chapter,
+    survival,
+    updateSurvival(seconds: number, distance: number) {
+      survival.update(seconds, distance)
+      if (survival.fireSeconds <= 0 && fireMesh.isEnabled()) fireMesh.setEnabled(false)
+    },
+    useItem,
     driverDoor,
     resources,
     reset,
+    checkpoint,
+    loadCheckpoint,
     syncLocks,
     get boardGesture() {
       if (

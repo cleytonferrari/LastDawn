@@ -1,6 +1,6 @@
 import type { Shapes } from '../graphics/shapes.ts'
 import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
-import { clearing, container, edge, house, pathDistance, roadZ } from './layout.ts'
+import { clearing, container, edge, house, pathDistance, roadZ, truckPosition } from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { groundHeight } from './terrain.ts'
 
@@ -82,6 +82,20 @@ export function asphaltDetails(shapes: Shapes) {
       )
     }
   }
+  const { x, z } = truckPosition
+  for (const lane of [-0.59, 0.65])
+    for (const [offset, length, angle] of [
+      [-3.69, 1.22, -0.04],
+      [-2.79, 0.49, -0.09],
+      [-2.3, 0.29, -0.13],
+    ])
+      chip(shapes, '#4b4640', x + offset, 0.079, z + lane, length, 0.09, 'xz', angle)
+  for (const [dx, dz, width] of [
+    [1.38, 0.04, 0.7],
+    [1.75, 0.24, 0.35],
+    [1.94, 0.37, 0.16],
+  ])
+    chip(shapes, '#45433b', x + dx, 0.0795, z + dz, width, width * 0.68, 'xz', -0.21)
 }
 
 // As bordas da via, a fachada e as paredes acumulam detritos; as rotas ficam abertas.

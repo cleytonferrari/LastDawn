@@ -1,19 +1,21 @@
 import type { AudioManager } from '../audio/manager.ts'
 import { catalog, categories } from '../items/catalog.ts'
+import { recipes } from '../items/crafting.ts'
 import { canEquip } from '../items/equipment.ts'
 import { Inventory, inventoryColumns, quickSlots } from '../items/inventory.ts'
 import { drawSlot, iconUrl } from './itemSlots.ts'
 import { bindQuantity } from './quantity.ts'
 
 export type InventoryCommand = 'previous' | 'next' | 'left' | 'right' | 'confirm' | 'back'
-type Action = 'move' | 'split' | 'bind' | 'unlink' | 'discard' | 'equip'
-type Operation = { action: Action; source: number }
+type Action = 'move' | 'split' | 'bind' | 'unlink' | 'discard' | 'equip' | 'organize' | 'use'
+type Operation = { action: Exclude<Action, 'equip' | 'organize' | 'use'>; source: number }
 
 export function bindInventory(
   inventory: Inventory,
   audio: AudioManager,
   discard: (index: number, quantity: number) => number,
   notify: (message: string) => void,
+  use: (id: keyof typeof catalog) => string | undefined,
 ) {
   const root = document.querySelector<HTMLElement>('#inventory')!
   const capacity = root.querySelector('#pack-capacity')!
@@ -24,6 +26,7 @@ export function bindInventory(
   const message = root.querySelector('#pack-message')!
   const actions = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-pack-action]'))
   const equipButton = root.querySelector<HTMLButtonElement>('[data-pack-action=equip]')!
+  const useButton = root.querySelector<HTMLButtonElement>('[data-pack-action=use]')!
   const closeButton = root.querySelector<HTMLButtonElement>('.pack-close')!
   const amount = bindQuantity(root.querySelector('.pack-operations')!)
   let selected = 0
@@ -64,12 +67,20 @@ export function bindInventory(
     category.textContent = item
       ? categories[item.category] + (equipped ? ' · Em mãos' : '')
       : 'INVENTÁRIO'
-    description.textContent = item
-      ? `${item.description} ${stack.quantity} de ${item.maxStack} nesta pilha.${item.usable ? ' Uso indisponível nesta fase.' : ''}`
-      : 'Selecione uma pilha para ver seus detalhes e organizar a mochila.'
+    if (stack && item) {
+      const uses = Object.values(recipes)
+        .filter(({ materials, tools }) =>
+          [...materials, ...tools].some(({ id }) => id === stack.id),
+        )
+        .map(({ name }) => name)
+      description.textContent = `${item.description} ${stack.quantity} de ${item.maxStack} nesta pilha.${uses.length ? ` Na bancada: ${uses.join(', ')}.` : ''}`
+    } else
+      description.textContent = 'Selecione uma pilha para ver seus detalhes e organizar a mochila.'
     preview.hidden = !stack
     if (stack) preview.src = iconUrl(stack)
     equipButton.textContent = equipped ? 'Guardar' : 'Equipar'
+    useButton.textContent =
+      stack?.id === 'canned-food' ? 'Comer' : item?.usable ? 'Beber' : 'Consumir'
     const unavailable: Record<Action, boolean> = {
       move: !stack,
       split: !stack || stack.quantity < 2,
@@ -77,6 +88,8 @@ export function bindInventory(
       unlink: shortcuts.every((_, i) => !inventory.quick(i)),
       discard: !stack,
       equip: !stack || !canEquip(stack.id),
+      organize: inventory.occupied === 0,
+      use: !item?.usable,
     }
     actions.forEach((button) =>
       button.setAttribute(
@@ -116,6 +129,27 @@ export function bindInventory(
   function start(action: Action) {
     amount.close()
     const stack = inventory.slot(selected)
+    if (action === 'use') {
+      if (!stack || !catalog[stack.id].usable) {
+        report('Selecione um alimento ou uma garrafa com água.', false)
+        return
+      }
+      const blocker = use(stack.id)
+      if (blocker) report(blocker, false)
+      return
+    }
+    if (action === 'organize') {
+      if (!inventory.occupied) {
+        report('A mochila está vazia.', false)
+        return
+      }
+      operation = undefined
+      inventory.organize()
+      selected = stack ? slots.findIndex((_, index) => inventory.slot(index)?.id === stack.id) : 0
+      refresh()
+      report('Mochila organizada.', true)
+      return
+    }
     if (action === 'equip') {
       if (!stack || !canEquip(stack.id)) {
         report('Selecione um item que possa ser equipado.', false)

@@ -31,17 +31,53 @@ export function buildItem(shapes: Shapes, id: ItemId) {
       cylinder('#d0c1a4', 0.08, 0.541, 0.01, 0.29, 0.038, 0.24, 7).scaling.z = 0.64
       break
     case 'water-bottle':
+    case 'treated-water':
     case 'empty-bottle': {
-      const full = id === 'water-bottle'
+      const full = id !== 'empty-bottle'
       const body = full ? '#60868a' : '#919688'
       cylinder(body, 0, -0.24, 0, 0.72, 0.89, 0.76, 7)
       cylinder(full ? '#8eaaa3' : '#a9aa99', 0, 0.375, 0, 0.76, 0.35, 0.29, 7)
       cylinder(body, 0, 0.56, 0, 0.28, 0.2, 0.27, 7)
-      cylinder(full ? '#3f5556' : '#766049', 0, 0.661, 0, 0.33, 0.14, 0.33, 8)
-      cylinder(full ? '#949b81' : '#b0a586', 0, -0.02, 0, 0.78, 0.28, 0.78, 7)
+      cylinder(
+        id === 'treated-water' ? '#d9cdbc' : full ? '#3f5556' : '#766049',
+        0,
+        0.661,
+        0,
+        0.33,
+        0.14,
+        0.33,
+        8,
+      )
+      cylinder(
+        id === 'treated-water' ? '#c6d0b7' : full ? '#949b81' : '#b0a586',
+        0,
+        -0.02,
+        0,
+        0.78,
+        0.28,
+        0.78,
+        7,
+      )
       cylinder(full ? '#527477' : '#747a6f', 0, -0.56, 0, 0.74, 0.09, 0.74, 7)
       break
     }
+    case 'water-filter':
+      cylinder('#636b5d', 0, -0.06, 0, 0.58, 0.88, 0.75, 8)
+      cylinder('#a3967b', 0, 0.42, 0, 0.62, 0.14, 0.67, 8)
+      cylinder('#435046', 0, 0.51, 0, 0.38, 0.06, 0.38, 8)
+      cylinder('#b4a489', 0, 0.14, 0, 0.63, 0.19, 0.61, 8)
+      break
+    case 'kindling':
+      for (const [y, z, angle] of [
+        [-0.14, -0.13, 0.12],
+        [-0.14, 0.15, -0.07],
+        [0.06, 0.04, -0.1],
+        [0.18, -0.05, 0.16],
+      ])
+        box('#98744d', 0, y, z, 1.22, 0.17, 0.18).rotation.y = angle
+      for (const x of [-0.34, 0.34])
+        box('#c1ad8c', x, 0.03, 0, 0.099, 0.51, 0.53).rotation.x = -0.15
+      break
     case 'cloth':
       box('#726a56', 0, -0.21, 0, 1.12, 0.22, 0.88).rotation.y = 0.08
       box('#9c9073', 0.06, -0.008, 0.04, 1.18, 0.22, 0.81).rotation.y = -0.16

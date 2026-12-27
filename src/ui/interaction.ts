@@ -14,7 +14,7 @@ export function bindInteraction({
   let timer: number | undefined
   let lastNotice = ''
   let lastNoticeAt = -Infinity
-  function notify(message?: string | void) {
+  function notify(message?: string | void, duration = 2600) {
     if (!message) return
     const now = performance.now()
     if (message === lastNotice && now - lastNoticeAt < 3200) return
@@ -23,10 +23,10 @@ export function bindInteraction({
     notice.textContent = message
     notice.classList.add('visible')
     window.clearTimeout(timer)
-    timer = window.setTimeout(() => notice.classList.remove('visible'), 2600)
+    timer = window.setTimeout(() => notice.classList.remove('visible'), duration)
   }
   function update(gamepad: boolean, message?: string | void) {
-    notify(message)
+    notify(message, message && message.length > 75 ? 5200 : 2600)
     const { selected, progress } = interactions
     const id = selected?.id
     if (previous !== id) {

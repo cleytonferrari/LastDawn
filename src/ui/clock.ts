@@ -41,6 +41,11 @@ export function bindClock(time: WorldTime, wind: Wind, playing: () => boolean) {
     if (event.target instanceof HTMLInputElement && event.target !== field) readEffects()
   })
   const stats = panel.querySelector<HTMLElement>('#time-fps')!
+  const frameRate = document.querySelector<HTMLElement>('#frame-rate')!
+  const showFrameRate = get('show-frame-rate')
+  showFrameRate.onchange = () => {
+    frameRate.hidden = !showFrameRate.checked
+  }
   panel.querySelector<HTMLButtonElement>('#clear-fps')!.onclick = () => {
     frames.reset()
     showStats()
@@ -103,6 +108,7 @@ export function bindClock(time: WorldTime, wind: Wind, playing: () => boolean) {
     panel.hidden = true
     frames.reset()
     panel.reset()
+    showFrameRate.checked = !frameRate.hidden
     readEffects()
     update()
   }

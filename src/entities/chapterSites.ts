@@ -1,7 +1,9 @@
 import { pick, seededRandom, weathered, chip } from '../graphics/weathering.ts'
 import type { Shapes } from '../graphics/shapes.ts'
+import { paintStencil } from '../graphics/stencil.ts'
 import {
   campsite,
+  campFire,
   chapterSites,
   fuelStation,
   fuelTank,
@@ -26,6 +28,9 @@ export function buildWorkshop(shapes: Shapes, obstacles: Obstacle[]) {
   const walls = roomWalls(workshop, opening)
   group('workshop-floor', false)
   box('#8d8170', x, workshopFloor - 0.03, z, width, 0.06, depth)
+  for (const sign of [-1, 1])
+    for (const dz of [-0.95, -0.63, -0.33, 0.04])
+      box('#a78a50', x + sign * 0.67, workshopFloor + 0.003, z + dz, 0.055, 0.004, 0.24)
   buildRoomBase(
     shapes,
     'workshop',
@@ -60,9 +65,21 @@ export function buildWorkshop(shapes: Shapes, obstacles: Obstacle[]) {
     if (name === 'front') {
       const front = walls.front[0].z
       box(timber, x, 2.09, front, opening + 0.2, 0.24, 0.19)
-      box('#b2a183', x, 1.94, front - 0.108, 0.72, 0.12, 0.025)
-      for (const offset of [-0.27, -0.09, 0.1, 0.24])
-        box('#63594b', x + offset, 1.94, front - 0.125, 0.09, 0.024, 0.01)
+      for (const sign of [-1, 1] as const) {
+        box(steel, x, 2.09, front + sign * 0.11, 1.42, 0.25, 0.035)
+        paintStencil(
+          shapes,
+          'OFICINA',
+          { x, y: 2.184, z: front + sign * 0.132 },
+          0.047,
+          '#d6c099',
+          sign,
+        )
+      }
+      for (const y of [1.88, 1.93, 1.98])
+        box('#696858', x, y, front + 0.054, opening + 0.06, 0.047, 0.064)
+      for (const sign of [-1, 1])
+        box(steel, x + sign * (opening / 2 + 0.035), 1.01, front + 0.02, 0.065, 1.98, 0.105)
     }
   }
   group('workshop-roof')
@@ -90,6 +107,17 @@ export function buildWorkshop(shapes: Shapes, obstacles: Obstacle[]) {
   box(steel, bx - 0.63, 1.09, bz - 0.19, 0.27, 0.14, 0.24)
   box('#79705d', bx - 0.63, 1.19, bz - 0.19, 0.31, 0.075, 0.16)
   box('#5b5545', bx + 0.2, 1.025, bz, 0.66, 0.015, 0.32)
+  box('#a18452', bx, 0.98, bz - bd / 2 - 0.006, 0.92, 0.055, 0.018)
+  box('#555449', bx, 1.42, z + depth / 2 - 0.13, 1.2, 0.45, 0.08)
+  for (const [dx, angle, length] of [
+    [-0.33, -0.23, 0.24],
+    [0.11, 0.1, 0.32],
+    [0.36, 0.28, 0.19],
+  ]) {
+    const boardZ = z + depth / 2 - 0.19
+    box('#a09b85', bx + dx, 1.43, boardZ, 0.033, length, 0.03).rotation.z = angle
+    box('#9b7855', bx + dx, 1.43 - length * 0.39, boardZ - 0.012, 0.066, 0.079, 0.034)
+  }
   const cabinet = { x: x - 1.66, z: z + 0.93, width: 0.64, depth: 0.68 }
   group('workshop-cabinet')
   obstacles.push(cabinet)
@@ -119,7 +147,15 @@ export function buildCampsite(shapes: Shapes, obstacles: Obstacle[]) {
   box(timber, x, 0.63, z - 0.45, 0.075, 1.25, 0.075)
   box(timber, x, 0.63, z + 1.39, 0.075, 1.25, 0.075)
   box('#4e483e', x, 1.2, z + 0.47, 0.07, 0.065, 2)
-  box('#555446', x - 0.26, 0.09, z + 0.2, 0.51, 0.17, 1.22)
+  box('#696b51', x - 0.26, 0.09, z + 0.2, 0.51, 0.17, 1.22)
+  cylinder('#a49570', x - 0.26, 0.15, z + 0.68, 0.26, 0.49, 0.25, 8).rotation.z = Math.PI / 2
+  for (const dz of [-0.13, 0.01, 0.24]) box('#5b5948', x - 0.26, 0.176, z + dz, 0.44, 0.012, 0.023)
+  // Uma emenda e a ripa apoiada deixam à vista o reparo interrompido.
+  box('#a5976c', x + 0.62, 0.55, z - 0.08, 0.26, 0.023, 0.39).rotation.z = -0.79
+  box('#7c6449', x + 0.96, 0.32, z + 0.22, 0.067, 0.66, 0.091).rotation.z = 0.39
+  shapes.bend(0.44)
+  box('#8f835c', x - 0.27, 0.71, z - 0.456, 0.22, 0.34, 0.033).rotation.z = -0.64
+  box('#817755', x - 0.21, 0.91, z - 0.445, 0.11, 0.25, 0.038).rotation.z = -0.64
   const hammer = chapterSites['camp-hammer']
   const crateZ = hammer.z + 0.71
   group('camp-supply-crate')
@@ -128,8 +164,7 @@ export function buildCampsite(shapes: Shapes, obstacles: Obstacle[]) {
   box('#9a805e', hammer.x, 0.475, crateZ, 0.68, 0.04, 0.58)
   for (const dx of [-0.23, 0.23]) box('#6c5a43', hammer.x + dx, 0.51, crateZ, 0.07, 0.05, 0.6)
   group('camp-fire-ring', false)
-  const fireX = x + 0.86
-  const fireZ = z - 1.29
+  const { x: fireX, z: fireZ } = campFire
   cylinder('#574a3d', fireX, 0.014, fireZ, 0.71, 0.018, 0.69, 9)
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4
@@ -146,6 +181,13 @@ export function buildCampsite(shapes: Shapes, obstacles: Obstacle[]) {
   }
   for (const angle of [-0.6, 0.8])
     box('#3e3830', fireX, 0.054, fireZ, 0.44, 0.065, 0.073).rotation.y = angle
+  cylinder('#48483e', fireX + 0.24, 0.12, fireZ + 0.22, 0.3, 0.15, 0.24, 8)
+  cylinder('#6b6752', fireX + 0.24, 0.199, fireZ + 0.22, 0.31, 0.025, 0.31, 8)
+  box('#4a4538', fireX + 0.24, 0.223, fireZ + 0.22, 0.065, 0.029, 0.043)
+  group('camp-fire-lit', false)
+  cylinder('#ac5e38', fireX, 0.168, fireZ, 0.245, 0.23, 0.024, 5).rotation.z = 0.18
+  cylinder('#d4984d', fireX - 0.09, 0.215, fireZ - 0.035, 0.155, 0.32, 0, 5).rotation.z = -0.2
+  cylinder('#dbaf68', fireX + 0.038, 0.104, fireZ + 0.035, 0.16, 0.121, 0.03, 4)
 }
 
 export function buildWreck(shapes: Shapes, obstacles: Obstacle[]) {
@@ -193,6 +235,8 @@ export function buildFuelStation(shapes: Shapes, obstacles: Obstacle[]) {
   group('fuel-forecourt', false)
   box('#a29982', x, 0.007, z, width, 0.018, depth)
   for (const dx of [-1.46, 0, 1.46]) box('#807867', x + dx, 0.018, z, 0.024, 0.009, depth)
+  for (const dz of [-0.26, 0.12, 0.41])
+    chip(shapes, '#696154', x - 0.62 + dz * 0.8, 0.021, z + dz, 0.48 - dz * 0.3, 0.26, 'xz', 0.4)
   for (const dx of [-1.87, 1.87]) {
     for (const dz of [-1.31, 1.31]) {
       group('fuel-column')
@@ -204,9 +248,12 @@ export function buildFuelStation(shapes: Shapes, obstacles: Obstacle[]) {
   }
   group('fuel-canopy')
   box('#6b6655', x, 2.5, z, width + 0.33, 0.18, depth + 0.25)
-  for (const dz of [-1, 1]) {
+  for (const dz of [-1, 1] as const) {
     box('#93614d', x, 2.54, z + dz * (depth / 2 + 0.13), width + 0.33, 0.25, 0.09)
     box('#b5a078', x, 2.51, z + dz * (depth / 2 + 0.185), width + 0.33, 0.048, 0.026)
+    const fascia = z + dz * (depth / 2 + 0.189)
+    box('#605747', x, 2.56, fascia, 1.43, 0.29, 0.027)
+    paintStencil(shapes, 'POSTO', { x, y: 2.65, z: fascia + dz * 0.019 }, 0.049, '#dbc28b', dz)
   }
   for (const dx of [-1, 0.1, 1.46])
     box(dx > 1 ? '#817361' : '#79705e', x + dx, 2.616, z, 0.79, 0.062, depth + 0.04).rotation.y =
@@ -219,17 +266,19 @@ export function buildFuelStation(shapes: Shapes, obstacles: Obstacle[]) {
   box('#ada18b', pump.x, 0.91, pump.z + 0.212, 0.42, 0.43, 0.037)
   box('#4d514c', pump.x, 1.015, pump.z + 0.237, 0.29, 0.105, 0.02)
   box('#504737', pump.x + 0.29, 0.54, pump.z + 0.09, 0.027, 0.59, 0.035).rotation.z = 0.09
+  box('#39382e', pump.x + 0.31, 0.235, pump.z + 0.22, 0.031, 0.34, 0.037).rotation.x = -0.55
+  box('#4f4a3b', pump.x + 0.33, 0.075, pump.z + 0.37, 0.037, 0.038, 0.24).rotation.y = -0.35
   box('#615347', pump.x, 0.16, pump.z, 0.6, 0.062, 0.46)
 
   group('fuel-reservoir')
   obstacles.push(fuelTank)
   const { x: tx, z: tz } = fuelTank
-  cylinder('#8d7656', tx, 0.64, tz, 0.82, 1.86, 0.82, 10).rotation.z = Math.PI / 2
+  cylinder('#aa884e', tx, 0.64, tz, 0.82, 1.86, 0.82, 10).rotation.z = Math.PI / 2
   for (const dx of [-0.59, 0.61]) {
     box(steel, tx + dx, 0.17, tz, 0.2, 0.31, 0.76)
     cylinder('#6e5946', tx + dx, 0.64, tz, 0.85, 0.087, 0.85, 10).rotation.z = Math.PI / 2
   }
   box('#564c3e', tx + 0.42, 0.55, tz + 0.44, 0.08, 0.09, 0.19)
-  box('#aa7650', tx + 0.42, 0.62, tz + 0.5, 0.27, 0.058, 0.07)
+  box('#aa6548', tx + 0.42, 0.62, tz + 0.5, 0.27, 0.058, 0.07)
   cylinder(steel, tx - 0.3, 1.08, tz, 0.18, 0.16)
 }

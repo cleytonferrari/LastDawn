@@ -6,26 +6,13 @@ import {
 } from '../entities/chapterSites.ts'
 import { pine } from '../entities/vegetation.ts'
 import type { Shapes } from '../graphics/shapes.ts'
+import { paintStencil } from '../graphics/stencil.ts'
 import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
 import { edge, mapBounds, roadZ } from './layout.ts'
 import type { Obstacle } from './movement.ts'
 import { groundHeight } from './terrain.ts'
 import type { Overhead } from './traversal.ts'
-
-// Letra de estêncil na própria malha da placa, junto com a tinta desbotada.
-const glyphs: Record<string, string> = {
-  V: '101101101101010',
-  I: '111010010010111',
-  L: '100100100100111',
-  A: '010101111101101',
-  N: '101111111111101',
-  O: '111101101101111',
-  2: '111001111100111',
-  4: '101101111001001',
-  K: '101101110101101',
-  M: '101111111101101',
-  ' ': '000000000000000',
-}
+import { fieldNotes, shelter } from './fieldNotes.ts'
 
 function destinationSign(shapes: Shapes, obstacles: Obstacle[], overhead: Overhead[]) {
   const { box, group } = shapes
@@ -40,26 +27,8 @@ function destinationSign(shapes: Shapes, obstacles: Obstacle[], overhead: Overhe
   overhead.push(panel)
   box('#77735d', panel.x, panel.bottom + 0.38, panel.z, panel.width, 0.76, panel.depth)
   box('#56664d', x, 1.68, z - 0.125, 1.85, 0.69, 0.026)
-  for (const { text, y, size, center } of [
-    { text: 'VILA NOVA', y: 1.94, size: 0.05, center: x },
-    { text: '24 KM', y: 1.61, size: 0.044, center: x - 0.23 },
-  ]) {
-    const left = center - ((text.length * 4 - 1) * size) / 2
-    for (const [i, letter] of [...text].entries()) {
-      for (const [pixel, paint] of [...glyphs[letter]].entries()) {
-        if (paint === '0') continue
-        box(
-          '#cfbf98',
-          left + (i * 4 + (pixel % 3)) * size,
-          y - Math.floor(pixel / 3) * size,
-          z - 0.142,
-          size * 1.01,
-          size * 1.01,
-          0.009,
-        )
-      }
-    }
-  }
+  paintStencil(shapes, 'VILA NOVA', { x, y: 1.94, z: z - 0.142 }, 0.05, '#cfbf98', -1)
+  paintStencil(shapes, '24 KM', { x: x - 0.23, y: 1.61, z: z - 0.142 }, 0.044, '#cfbf98', -1)
   box('#cfbf98', x + 0.46, 1.52, z - 0.142, 0.38, 0.044, 0.009)
   for (const sign of [-1, 1])
     box('#cfbf98', x + 0.59, 1.52 + sign * 0.048, z - 0.142, 0.15, 0.039, 0.009).rotation.z =
@@ -75,6 +44,42 @@ export function buildChapterExpansion(shapes: Shapes, obstacles: Obstacle[], ove
   destinationSign(shapes, obstacles, overhead)
 
   const { box, group, cylinder, bend } = shapes
+  const { x: sx, z: sz, width: sw, depth: sd } = shelter
+  const bottom = groundHeight(sx, sz) + 1.46
+  group('field-shelter-roof')
+  overhead.push({ ...shelter, bottom, manualCrouch: true })
+  box('#6f6854', sx, bottom + 0.085, sz, sw, 0.17, sd)
+  for (let i = -3; i <= 3; i++) box('#82735a', sx + i * 0.23, bottom + 0.178, sz, 0.034, 0.026, sd)
+  for (const sign of [-1, 1]) {
+    const wall = { x: sx + sign * (sw / 2 - 0.06), z: sz, width: 0.12, depth: sd }
+    group(sign < 0 ? 'field-shelter-left' : 'field-shelter-right')
+    obstacles.push(wall)
+    box('#726350', wall.x, bottom / 2, sz, wall.width, bottom, sd)
+  }
+  const back = { x: sx, z: sz + sd / 2 - 0.055, width: sw, depth: 0.11 }
+  group('field-shelter-back')
+  obstacles.push(back)
+  box('#6d5e4b', back.x, bottom / 2, back.z, back.width, bottom, back.depth)
+  group('shelter-supplies-box')
+  box('#635542', sx - 0.32, 0.18, sz + 0.61, 0.59, 0.34, 0.24)
+  box('#947c57', sx - 0.32, 0.36, sz + 0.61, 0.62, 0.047, 0.27)
+  box('#a6997e', sx - 0.32, 0.271, sz + 0.475, 0.17, 0.077, 0.014)
+  box('#635542', sx + 0.2, 0.18, sz + 0.61, 0.33, 0.34, 0.24)
+  for (const {
+    id,
+    point: { x, y, z },
+  } of fieldNotes) {
+    if (id === 'house-photo') continue
+    group(id, false)
+    if (id === 'workshop-log') {
+      box('#cdc0a2', x, y, z - 0.018, 0.22, 0.27, 0.032).rotation.z = -0.11
+      for (const dy of [-0.056, 0, 0.056])
+        box('#7d725a', x, y + dy, z - 0.037, 0.142, 0.015, 0.008).rotation.z = -0.11
+    } else {
+      box('#c9b99b', x, y, z, 0.21, 0.023, 0.16).rotation.y = -0.22
+      box('#8e8063', x + 0.01, y + 0.013, z, 0.13, 0.004, 0.039).rotation.y = -0.22
+    }
+  }
   const random = seededRandom(229)
   group('east-road-weathering', false)
   for (let x = 11.84; x < mapBounds.maxX - 0.3; x += 1.48) {

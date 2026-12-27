@@ -5,6 +5,9 @@ export type InteractionGesture =
   | 'drink-water'
   | 'search'
   | 'craft'
+  | 'assemble'
+  | 'eat'
+  | 'camp-rest'
   | 'pry'
   | 'install-battery'
   | 'fill-fuel-can'
@@ -14,6 +17,7 @@ type Action = {
   duration?: number | (() => number)
   execute: (position: Point) => string | void
   gesture?: InteractionGesture
+  heldItem?: HandItem
   canContinue?: () => boolean
   onProgress?: (progress: number) => void
 }
@@ -65,6 +69,10 @@ export class Interactions {
     return !!this.active?.aligning
   }
 
+  get busy() {
+    return this.active !== undefined
+  }
+
   // Confirma uma ação temporizada escolhida em uma interface do alvo.
   start(id: string, action: Action, position: Point, yaw: number) {
     if (this.active) return false
@@ -73,6 +81,14 @@ export class Interactions {
     const duration = typeof action.duration === 'function' ? action.duration() : action.duration
     if (!duration || !Number.isFinite(duration) || duration < 0) return false
     this.begin(choice, action, duration, position)
+    return true
+  }
+
+  startPersonal(action: Action & { duration: number; available: () => boolean }, position: Point) {
+    if (this.active || !action.available()) return false
+    const area = { x: position.x, z: position.z, radius: 0.001 }
+    const target = { ...action, id: 'personal', areas: [area] }
+    this.begin({ target, area }, action, action.duration, position)
     return true
   }
 
@@ -180,3 +196,4 @@ export class Interactions {
     return message
   }
 }
+import type { HandItem } from '../items/equipment.ts'

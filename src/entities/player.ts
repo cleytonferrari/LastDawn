@@ -172,6 +172,7 @@ export function createPlayer(
     duck = 0,
     cabin?: TruckRecovery,
     doorReach = 0,
+    actionItem?: HandItem,
   ) {
     const filling = gesture === 'fill-bottle'
     const drinking = gesture === 'drink-water'
@@ -179,7 +180,9 @@ export function createPlayer(
     const fillingFuel = gesture === 'fill-fuel-can'
     const refueling = gesture === 'refuel-truck'
     const seating = gesture === 'truck-seat' ? progress : 0
-    const bottleDrink = drinking && equipped === 'water-bottle'
+    const drinkItem = actionItem ?? equipped
+    const bottleDrink = drinking && (drinkItem === 'water-bottle' || drinkItem === 'treated-water')
+    const eating = gesture === 'eat'
     const reachingWater = filling || (drinking && !bottleDrink)
     const prying = gesture === 'pry'
     let held: HandItem | undefined
@@ -188,7 +191,9 @@ export function createPlayer(
     else if (installing) held = 'car-battery'
     else if (fillingFuel) held = 'empty-fuel-can'
     else if (refueling) held = 'filled-fuel-can'
-    else if (bottleDrink || prying || (!gesture && !pose)) held = equipped
+    else if (bottleDrink) held = drinkItem
+    else if (eating) held = 'canned-food'
+    else if (prying || (!gesture && !pose)) held = equipped
     const heldHand = held && handGrips[held].hand
     let wristPitch = 0
     const distance = Math.hypot(dx, dz)
@@ -196,7 +201,7 @@ export function createPlayer(
     const blend = seconds ? 1 - Math.exp(-16 * seconds) : 1
     let yaw = facing ?? (walking ? Math.atan2(dx, dz) : undefined)
     let shore = Infinity
-    if (filling || drinking) {
+    if (reachingWater) {
       for (const arc of lake) {
         const dx = arc.x - root.position.x,
           dz = arc.z - root.position.z
@@ -244,7 +249,14 @@ export function createPlayer(
     const height = 0.67 * Math.cos(bend) - 0.25 * seating
     const lean = prying
       ? reach * 0.48 - pull * 0.22
-      : reach * (reachingWater ? (filling ? 1.09 : 1.22) : gesture === 'search' ? 0.72 : 0.24)
+      : reach *
+        (reachingWater
+          ? filling
+            ? 1.09
+            : 1.22
+          : gesture === 'search' || gesture === 'assemble' || gesture === 'camp-rest'
+            ? 0.72
+            : 0.24)
     torso.rotation.x += (Math.max(lean, crouch * 0.44) - torso.rotation.x) * blend
     torso.position.z = -0.36 * crouch
     torso.position.y +=
@@ -303,7 +315,7 @@ export function createPlayer(
       leg.position.z = torso.position.z
       let extension = reach * (1.4 + side * beat * 0.22)
       if (gesture === 'door') extension = reach * (1.85 - progress * 0.65 + side * 0.28)
-      if (bottleDrink || gesture === 'craft' || prying) extension = 0
+      if (bottleDrink || eating || gesture === 'craft' || prying) extension = 0
       if (carries) extension = side < 0 ? 0.02 : 0.23
       // No estribo os braços acompanham o corpo; só avançam ao chegar ao volante.
       if (gesture === 'truck-seat') {
@@ -389,7 +401,7 @@ export function createPlayer(
         leg.position.y = torso.position.y
         aim(leg, knee, 0, 0.09 - leg.position.y, 0.31, 0.27, 1)
         ankle.rotation.x = -leg.rotation.x - knee.rotation.x
-      } else if (bottleDrink && side > 0) {
+      } else if ((bottleDrink || eating) && side > 0) {
         const lateral = -0.19 * reach
         const forward = 0.07 + reach * 0.27
         const dy = -0.49 + reach * 0.64
@@ -434,9 +446,9 @@ export function createPlayer(
     }
     hold(held, wristPitch)
   }
-  function reset() {
-    const { x, z, yaw } = playerStart
-    root.position.set(x, groundHeight(x, z), z)
+  function reset(saved?: { x: number; y: number; z: number; yaw: number }) {
+    const { x, z, yaw } = saved ?? playerStart
+    root.position.set(x, saved?.y ?? groundHeight(x, z), z)
     root.rotation.y = yaw
     phase = time = stride = 0
     animate(0, 0, 0)

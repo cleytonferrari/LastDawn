@@ -25,6 +25,7 @@ export const workshopDoor = { x: workshop.x, z: workshop.z - workshop.depth / 2 
 export const workshopFloor = 0.035
 export const workbench = { x: 15.7, z: 1.65, width: 1.65, depth: 0.66, y: 1.02 }
 export const campsite = { x: 14.5, z: 5.5 }
+export const campFire = { x: campsite.x + 0.86, z: campsite.z - 1.29 }
 export const wreck = { x: 13.7, z: -6.85, width: 3.2, depth: 1.55 }
 export const fuelStation = { x: 19.05, z: -7.35, width: 4.6, depth: 3.3 }
 export const fuelTank = { x: 19.55, z: -8.35, width: 1.9, depth: 0.82 }

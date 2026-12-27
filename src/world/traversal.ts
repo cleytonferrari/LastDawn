@@ -14,7 +14,12 @@ import {
 
 type Point = { x: number; z: number }
 type Feet = Point & { y: number }
-export type Overhead = Point & { width: number; depth: number; bottom: number }
+export type Overhead = Point & {
+  width: number
+  depth: number
+  bottom: number
+  manualCrouch?: boolean
+}
 const standingHeight = 1.8
 const crouchedHeight = 1.22
 const tower = { x: -2, z: 1.55, width: 4.4, depth: 4.2 }
@@ -89,6 +94,7 @@ export class Traversal {
   platform?: Platform
   passage?: Passage
   pose?: ContactPose
+  crouched = false
   readonly towerSolids = [...platforms.tower.solids]
   private aligning = false
   private obstacles: Obstacle[]
@@ -105,6 +111,7 @@ export class Traversal {
     this.platform = this.passage = undefined
     this.pose = undefined
     this.aligning = false
+    this.crouched = false
   }
 
   private onContainerFloor(p: Point) {
@@ -128,6 +135,7 @@ export class Traversal {
   }
 
   ducking(p: Feet) {
+    if (this.crouched) return 1
     let duck = 0
     for (const ceiling of this.overhead) {
       if (p.y >= ceiling.bottom) continue
@@ -145,6 +153,23 @@ export class Traversal {
       duck = Math.max(duck, needed * t * t * (3 - 2 * t))
     }
     return duck
+  }
+
+  toggleCrouch(p: Feet) {
+    if (this.passage) return false
+    if (
+      this.crouched &&
+      this.overhead.some(
+        (ceiling) =>
+          ceiling.manualCrouch &&
+          p.y < ceiling.bottom &&
+          ceiling.bottom - p.y < standingHeight &&
+          rectangleGap(p, ceiling) < playerRadius,
+      )
+    )
+      return false
+    this.crouched = !this.crouched
+    return true
   }
 
   private walkGround(p: Feet, direction: Point, dt: number) {
@@ -166,7 +191,8 @@ export class Traversal {
         nearby.some(
           (ceiling) =>
             rectangleGap(sample, ceiling) < playerRadius &&
-            ceiling.bottom - sample.y < crouchedHeight,
+            ceiling.bottom - sample.y <
+              (ceiling.manualCrouch && !this.crouched ? standingHeight : crouchedHeight),
         )
       )
         break
@@ -188,7 +214,7 @@ export class Traversal {
   resourcePosition({ x, z }: Point): ResourcePosition {
     const level = this.platform
     const y = level ? platforms[level].y : (this.indoorSupport({ x, z }) ?? groundHeight(x, z))
-    return { x, y, z, level }
+    return level ? { x, y, z, level } : { x, y, z }
   }
 
   canReachResource(from: Point, to: ResourcePosition) {

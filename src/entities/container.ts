@@ -1,4 +1,5 @@
 import type { Shapes } from '../graphics/shapes'
+import { paintStencil } from '../graphics/stencil.ts'
 import { chip, pick, seededRandom, weathered } from '../graphics/weathering.ts'
 import { container } from '../world/layout.ts'
 import { ladders } from '../world/traversal.ts'
@@ -24,7 +25,9 @@ export function shippingContainer(shapes: Shapes) {
   box(paint, back, 0.96, z, 0.1, 1.86, depth)
   group('container-floor')
   box(rust, x, 0.01, z, width, 0.02, depth)
-  for (const sign of [-1, 1]) {
+  for (const offset of [-0.21, 0.31])
+    chip(shapes, '#786655', x + 0.81, 0.022, z + offset, 1.92, 0.085, 'xz', offset * 0.23)
+  for (const sign of [-1, 1] as const) {
     group(`container-wall-${sign}`)
     const side = z + sign * (depth / 2 - 0.05)
     walls.push({ x, z: side, width, depth: 0.14 })
@@ -69,6 +72,9 @@ export function shippingContainer(shapes: Shapes) {
     for (const end of [-1, 1])
       box(rust, x + end * (width / 2 - 0.065), 0.965, side, 0.14, 1.93, 0.13)
     for (const y of [0.09, 1.84]) box(rust, x, y, side, width, 0.15, 0.13)
+    const label = { x: x + 1.26, y: 1.55, z: side + sign * 0.08 }
+    box('#775549', label.x, label.y - 0.074, label.z, 0.68, 0.28, 0.027)
+    paintStencil(shapes, 'C 42', { ...label, z: label.z + sign * 0.018 }, 0.038, '#bcab8d', sign)
   }
   group('container-wall--1-details')
   box('#a89779', x - 0.94, 1.22, z - depth / 2, 0.98, 0.48, 0.04)

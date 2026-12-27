@@ -8,6 +8,7 @@ import { createPlayer } from '../src/entities/player.ts'
 import { buildWorld } from '../src/world/world.ts'
 import { cells, cellsX, groundHeight } from '../src/world/terrain.ts'
 import {
+  campFire,
   chapterExit,
   chapterSites,
   clearing,
@@ -41,6 +42,9 @@ import { houseDoor, houseFloor, towerDoor } from '../src/world/roomLayout.ts'
 import { Inventory } from '../src/items/inventory.ts'
 import { truckAccess } from '../src/world/truck.ts'
 import { chapterHandoff, departureDuration, departureFrame } from '../src/world/chapterDeparture.ts'
+import { fieldNotes, shelter } from '../src/world/fieldNotes.ts'
+import { readCheckpoint, writeCheckpoint } from '../src/world/checkpoint.ts'
+import { WorldTime } from '../src/world/time.ts'
 
 // Monta as malhas e os colisores reais sem navegador, GPU ou ciclo de jogo.
 const engine = new NullEngine()
@@ -252,7 +256,7 @@ test('garrafa só é preenchida ao concluir; beber é independente da mochila', 
   actions.reset()
 })
 
-test('encher uma garrafa equipada mantém a cheia na mão e beber não muda a mochila', () => {
+test('encher e beber preservam o atalho da garrafa, devolvendo o recipiente vazio', () => {
   const { interactions } = actions
   const shore = { x: 8, z: 0 }
   backpack.add('empty-bottle', 1)
@@ -266,9 +270,195 @@ test('encher uma garrafa equipada mantém a cheia na mão e beber não muda a mo
   updateInteraction(shore, 0, false, true)
   assert.equal(interactions.activeAction.gesture, 'drink-water')
   assert.equal(interactions.update(shore, 0, false, false, 2), 'Você bebeu da garrafa.')
-  assert.equal(backpack.quantity('water-bottle'), 1)
+  assert.equal(backpack.quantity('water-bottle'), 0)
+  assert.equal(backpack.equipped, 'empty-bottle')
+  assert.equal(backpack.quick(0).id, 'empty-bottle')
   backpack.reset()
   actions.reset()
+})
+
+test('consumo pessoal pode ser cancelado e devolve no chão a garrafa que não cabe', (t) => {
+  const { interactions, survival } = actions
+  function reset() {
+    actions.reset()
+    backpack.reset()
+  }
+  reset()
+  t.after(reset)
+  const p = { x: -9.8, z: roadZ }
+  survival.hydration = 10
+  survival.energy = 10
+  backpack.add('water-bottle', 2)
+  backpack.add('canned-food', 1)
+  backpack.add('wood', backpack.available('wood'))
+  assert.equal(backpack.occupied, backpack.capacity)
+  assert.equal(actions.useItem('water-bottle', p, 0), undefined)
+  interactions.update(p, 0, true, false, 3)
+  assert.equal(backpack.quantity('water-bottle'), 2)
+  assert.equal(survival.hydration, 10)
+
+  assert.equal(actions.useItem('water-bottle', p, 0), undefined)
+  assert.match(interactions.update(p, 0, false, false, 2), /garrafa vazia ficou no chão/)
+  assert.equal(backpack.quantity('water-bottle'), 1)
+  assert.equal(survival.hydration, 52)
+  assert.ok(
+    [...actions.resources.loose.values()].some(
+      ({ id, item, position }) =>
+        id.startsWith('resource-dropped-') &&
+        item === 'empty-bottle' &&
+        actions.traversal.canReachResource(p, position),
+    ),
+  )
+  assert.equal(actions.useItem('canned-food', p, 0), undefined)
+  assert.equal(interactions.update(p, 0, false, false, 2.2), 'Você comeu e recuperou energia.')
+  assert.equal(backpack.quantity('canned-food'), 0)
+  assert.equal(survival.energy, 58)
+})
+
+test('filtro permanece na mochila, e a lenha da bancada permite usar a fogueira', (t) => {
+  const { interactions, survival } = actions
+  function reset() {
+    actions.reset()
+    backpack.reset()
+  }
+  reset()
+  t.after(reset)
+  backpack.add('wood', 3)
+  backpack.add('cloth', 3)
+  backpack.add('scrap', 2)
+  const bench = { ...chapterSites['workshop-bench'] }
+  for (const id of ['field-filter', 'kindling']) {
+    assert.equal(actions.startCraft(id, bench, 0), undefined)
+    updateInteraction(bench, 0, false)
+    interactions.update(bench, 0, false, false, 3)
+  }
+  assert.equal(backpack.quantity('hammer'), 0)
+  assert.equal(backpack.quantity('water-filter'), 1)
+  assert.equal(backpack.quantity('kindling'), 1)
+  assert.equal(backpack.quantity('cloth'), 0)
+  const shore = { x: 8, z: 0 }
+  backpack.add('empty-bottle', 1)
+  updateInteraction(shore, 0, true)
+  assert.match(interactions.update(shore, 0, false, false, 2), /água tratada/)
+  assert.equal(backpack.quantity('treated-water'), 1)
+  assert.equal(backpack.quantity('water-filter'), 1)
+
+  survival.energy = 30
+  const p = { x: campFire.x, z: campFire.z - 0.6 }
+  updateInteraction(p, 0, true)
+  assert.equal(interactions.activeAction.gesture, 'camp-rest')
+  interactions.update(p, 0, false, false, 3)
+  assert.equal(survival.energy, 65)
+  assert.equal(backpack.quantity('kindling'), 0)
+  assert.ok(scene.getMeshByName('camp-fire-lit').isEnabled())
+  actions.updateSurvival(46, 0)
+  assert.ok(!scene.getMeshByName('camp-fire-lit').isEnabled())
+})
+
+test('o abrigo só permite a entrada agachado; o bilhete é opcional e fica no diário', (t) => {
+  actions.reset()
+  t.after(() => actions.reset())
+  const { traversal, chapter, interactions } = actions
+  const note = fieldNotes.find(({ id }) => id === 'shelter-note')
+  const p = { x: note.stand.x, z: shelter.z - 1.32, y: 0 }
+  p.y = traversal.groundY(p)
+  const north = { x: 0, z: 1 }
+  traversal.update(p, north, 1)
+  assert.ok(p.z < shelter.z - shelter.depth / 2)
+  assert.equal(interactions.objects.get(note.id).reachable(p), false)
+  assert.ok(traversal.toggleCrouch(p))
+  traversal.update(p, north, (note.stand.z - p.z) / walkSpeed)
+  assert.ok(Math.abs(p.z - note.stand.z) < 1e-5)
+  assert.equal(traversal.toggleCrouch(p), false)
+  assert.match(updateInteraction(p, 0, true), /Bilhete do abrigo/)
+  assert.ok(chapter.discoveries.some((line) => line.includes('Vila Nova')))
+  assert.equal(chapter.has('truck-inspected'), false)
+  traversal.update(p, { x: 0, z: -1 }, 1)
+  assert.ok(traversal.toggleCrouch(p))
+})
+
+test('save local reconstrói as portas, os recursos e o veículo e rejeita dados incompatíveis', (t) => {
+  function reset() {
+    actions.reset()
+    backpack.reset()
+  }
+  reset()
+  t.after(reset)
+  const { traversal, chapter, interactions, truck, survival } = actions
+  const gate = { x: -1.13, z: container.z }
+  openWithCrowbar(gate)
+  actions.doors.update(1)
+  const inside = { x: container.x - 1, z: container.z }
+  updateInteraction(inside, 0, true)
+  interactions.update(inside, 0, false, false, 2)
+  const prateleira = actions.takeOpened()
+  assert.ok(prateleira.discovered)
+  backpack.add('truck-key', 1)
+  backpack.add('water-bottle', 1)
+  backpack.link(1, 'water-bottle')
+  backpack.equipQuick(1)
+  backpack.add('car-battery', 1)
+  assert.ok(truck.installBattery(backpack))
+  assert.ok(actions.spawn('cloth', 1, gate, 0))
+  assert.ok(actions.resources.collect('resource-initial-0', backpack))
+  const dropped = [...actions.resources.loose.values()].find(({ id }) =>
+    id.startsWith('resource-dropped-'),
+  )
+  chapter.readNote('workshop-log')
+  survival.hydration = 36
+  survival.warmUp()
+  const player = { ...gate, y: traversal.groundY(gate), yaw: 0, level: null, crouched: false }
+  const snapshot = {
+    player,
+    totalMinutes: 1762,
+    inventory: backpack.snapshot(),
+    world: actions.checkpoint(),
+  }
+  let raw = null
+  const storage = {
+    getItem: () => raw,
+    setItem: (_key, value) => {
+      raw = value
+    },
+  }
+  assert.equal(writeCheckpoint(storage, snapshot), true)
+  const good = raw
+  const { state } = readCheckpoint(storage, backpack.capacity)
+  assert.deepEqual(state, snapshot)
+  reset()
+  assert.ok(actions.resources.loose.has('resource-initial-0'))
+  assert.ok(!actions.doors.open && !truck.batteryInstalled)
+  actions.loadCheckpoint(state.world)
+  backpack.restore(state.inventory)
+  const time = new WorldTime()
+  time.restore(state.totalMinutes)
+  assert.equal(time.day, 2)
+  assert.equal(time.totalMinutes, 1762)
+  assert.ok(actions.doors.open && !actions.doors.moving)
+  assert.ok(!actions.doorways.find(({ id }) => id === 'container').lock.state.locked)
+  assert.ok(truck.batteryInstalled && scene.getMeshByName('truck-battery').isEnabled())
+  assert.equal(backpack.equipped, 'water-bottle')
+  assert.equal(backpack.quick(1).quantity, 1)
+  assert.deepEqual(actions.resources.loose.get(dropped.id), dropped)
+  assert.ok(!actions.resources.loose.has('resource-initial-0'))
+  assert.equal(survival.hydration, 36)
+  assert.ok(chapter.discoveries.some((line) => line.includes('Registro da oficina')))
+  assert.ok(actions.resources.containers.get('container-storage').discovered)
+  assert.ok(actions.spawn('cloth', 1, player, Math.PI))
+  assert.ok(actions.resources.loose.has('resource-dropped-1'))
+  assert.equal(
+    writeCheckpoint(storage, { ...state, player: { ...state.player, x: Infinity } }),
+    false,
+  )
+  assert.equal(raw, good)
+  const edited = JSON.parse(good)
+  edited.state.inventory.slots[0].quantity = 1000
+  raw = JSON.stringify(edited)
+  assert.equal(readCheckpoint(storage, backpack.capacity).state, undefined)
+  raw = good.replace('"version":1', '"version":0')
+  assert.equal(readCheckpoint(storage, backpack.capacity).state, undefined)
+  raw = '{'
+  assert.equal(readCheckpoint(storage, backpack.capacity).state, undefined)
 })
 
 test('o rig reutiliza os modelos nas palmas e guarda o equipamento nas ações contextuais', () => {
@@ -1134,3 +1324,112 @@ test('o martelo e a barra usam busca e transferência nas aproximações da faix
   }
   actions.reset()
 })
+
+// Os deslocamentos entre locais são abreviados. A partida e o saque são contínuos.
+for (const earlyFuel of [false, true]) {
+  test(`capítulo 01: do saque à saída, ${earlyFuel ? 'combustível primeiro' : 'diagnóstico primeiro'}`, (t) => {
+    const { interactions, traversal, truck, driverDoor, chapter } = actions
+    function reset() {
+      backpack.reset()
+      actions.reset()
+    }
+    reset()
+    t.after(reset)
+
+    function act(p, yaw = 0) {
+      updateInteraction(p, yaw, true)
+      return interactions.update(p, yaw, false, false, 4)
+    }
+    function collect(p, item, yaw = 0) {
+      act({ ...p }, yaw)
+      const storage = actions.takeOpened()
+      assert.equal(storage?.campaignItem, item)
+      const source = storage.inventory
+      const index = Array.from({ length: source.capacity }, (_, i) => i).find(
+        (i) => source.slot(i)?.id === item,
+      )
+      assert.equal(source.transfer(index, backpack), 1)
+      assert.equal(source.quantity(item), 0)
+      assert.equal(backpack.quantity(item), 1)
+    }
+    function open(id, point) {
+      const { door } = actions.doorways.find((entry) => entry.id === id)
+      act(point)
+      door.update(1, point)
+      assert.ok(door.open && !door.moving, id)
+    }
+    function enterOrExit(p, exit) {
+      updateInteraction(p, Math.PI, !exit, exit)
+      driverDoor.update(1, p)
+      truck.updateCabin(p, 2, driverDoor)
+      driverDoor.update(1)
+      truck.updateCabin(p, 0, driverDoor)
+      assert.equal(truck.cabin, exit ? 'outside' : 'seated')
+    }
+    function ignition(expected) {
+      const p = { ...truckAccess.step, y: traversal.groundY(truckAccess.step) }
+      p.z += 0.025
+      enterOrExit(p, false)
+      assert.equal(updateInteraction(p, Math.PI, true), expected)
+      if (!truck.engineRunning) enterOrExit(p, true)
+    }
+    function key() {
+      traversal.platform = 'tower'
+      const y = platforms.tower.y
+      open('tower-access', { x: towerDoor.x + 0.08, y, z: towerDoor.z - 0.55 })
+      collect({ x: -1.92, y, z: 1.64 }, 'truck-key', Math.PI / 2)
+      traversal.platform = undefined
+    }
+    function fuel() {
+      open('container', { x: -1.13, z: container.z })
+      collect({ x: container.x - 1, z: container.z }, 'empty-fuel-can')
+      act({ ...chapterSites['station-fuel'] })
+      assert.equal(backpack.quantity('filled-fuel-can'), 1)
+      act({ ...truckAccess.fuel })
+      assert.ok(truck.fueled)
+      assert.equal(backpack.quantity('empty-fuel-can'), 1)
+    }
+
+    if (!earlyFuel) {
+      ignition('Falta a chave da caminhonete.')
+      key()
+      ignition('Falta a bateria da caminhonete.')
+    }
+    collect(chapterSites['camp-hammer'], 'hammer')
+    collect(chapterSites['wreck-metal'], 'metal-bar')
+    const bench = { ...chapterSites['workshop-bench'] }
+    act(bench)
+    assert.ok(actions.takeCraftingRequest())
+    assert.equal(actions.startCraft('improvised-crowbar', bench, 0), undefined)
+    updateInteraction(bench, 0, false)
+    interactions.update(bench, 0, false, false, 4)
+    assert.ok(chapter.has('crowbar-made'))
+    assert.equal(backpack.quantity('metal-bar'), 0)
+    backpack.equip('crowbar')
+    if (earlyFuel) fuel()
+    open('house-entry', { x: houseDoor.x + 0.1, z: houseDoor.z - 0.52 })
+    collect({ x: -8.39, y: houseFloor, z: -0.17 }, 'car-battery', Math.PI / 2)
+    act({ ...truckAccess.battery })
+    assert.ok(truck.batteryInstalled)
+    assert.equal(backpack.quantity('car-battery'), 0)
+    if (earlyFuel) {
+      assert.equal(chapter.has('truck-inspected'), false)
+      key()
+    } else {
+      ignition('Falta combustível.')
+      fuel()
+    }
+    ignition('Motor ligado.')
+    const end = departureFrame(departureDuration)
+    const result = chapterHandoff(end, { totalMinutes: 540 }, backpack, truck)
+    assert.equal(result.destination, 'Vila Nova')
+    assert.ok(result.truck.engineRunning && result.truck.fueled && result.truck.batteryInstalled)
+    assert.deepEqual(
+      result.inventory.slots
+        .filter(Boolean)
+        .map((s) => s.id)
+        .sort(),
+      ['crowbar', 'empty-fuel-can', 'hammer', 'truck-key'],
+    )
+  })
+}

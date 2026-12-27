@@ -5,10 +5,16 @@ import type { bindCrafting } from './crafting'
 import type { Storage } from '../world/resources'
 
 export type Command =
-  InventoryCommand | 'options' | 'inventory' | 'quick-previous' | 'quick-next' | 'alternate'
+  | InventoryCommand
+  | 'options'
+  | 'inventory'
+  | 'quick-previous'
+  | 'quick-next'
+  | 'alternate'
+  | 'objectives'
 
 export function createScreens(
-  onStart: () => void,
+  onStart: (continuing: boolean) => void,
   onPlaying: (playing: boolean) => void,
   inventory: ReturnType<typeof bindInventory>,
   transfer: ReturnType<typeof bindTransfer>,
@@ -33,7 +39,7 @@ export function createScreens(
     if (previous === 'playing' && action === 'transfer' && !storage) return
     flow.send(action)
     if (previous === flow.screen) return
-    if (action === 'start') onStart()
+    if (action === 'start' || action === 'load') onStart(action === 'load')
     if (previous === 'playing' || previous === 'departure' || flow.playing) onPlaying(flow.playing)
     if (previous === 'inventory') inventory.close()
     if (previous === 'transfer') transfer.close()
@@ -46,7 +52,9 @@ export function createScreens(
     buttons =
       flow.playing || flow.screen === 'inventory' || flow.screen === 'transfer'
         ? []
-        : Array.from(active.querySelectorAll<HTMLButtonElement>('button'))
+        : Array.from(
+            active.querySelectorAll<HTMLButtonElement>('button:not([hidden]):not(:disabled)'),
+          )
     if (flow.screen === 'inventory') inventory.open()
     if (flow.screen === 'transfer' && storage) transfer.open(storage)
     if (flow.screen === 'crafting') crafting.refresh()
@@ -57,6 +65,10 @@ export function createScreens(
 
   function command(key: Command) {
     if (flow.screen === 'departure') return
+    if (key === 'objectives') {
+      if (flow.playing || flow.screen === 'objectives') send(key)
+      return
+    }
     if (flow.screen === 'transfer') {
       if (key === 'inventory') transfer.shortcut('all')
       else if (key === 'alternate') transfer.shortcut('quantity')
@@ -113,6 +125,11 @@ export function createScreens(
   }
   window.addEventListener('keydown', (event) => {
     if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented) return
+    if (event.code === 'KeyJ' && (flow.playing || flow.screen === 'objectives')) {
+      event.preventDefault()
+      if (!event.repeat) command('objectives')
+      return
+    }
     if (
       event.key === 'Tab' &&
       (flow.playing || flow.screen === 'inventory' || flow.screen === 'transfer')

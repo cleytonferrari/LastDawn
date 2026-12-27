@@ -135,6 +135,9 @@ progress::-moz-progress-bar {
     transform 0.18s,
     color 0.18s;
 }
+.actions button[hidden] {
+  display: none;
+}
 #menu button {
   justify-content: flex-start;
 }
@@ -142,11 +145,11 @@ progress::-moz-progress-bar {
   width: 1.15em;
   height: 1.15em;
 }
-.actions button:first-child {
+.actions button:nth-child(1 of :not([hidden])) {
   background: #213833;
   color: #fff8dc;
 }
-.actions button:first-child svg {
+.actions button:nth-child(1 of :not([hidden])) svg {
   color: #ffa451;
 }
 .actions button:focus,
